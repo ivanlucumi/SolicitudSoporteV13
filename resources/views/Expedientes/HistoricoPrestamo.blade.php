@@ -13,10 +13,17 @@
     <div class="" style="text-align: center">
         <nav class="navbar navbar-light bg-light">
           <form action="{{ route('expediente.historial.prestamo') }}" method="GET" class="form-inline">
-            <input class="form-control mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado" autocomplete="off" aria-label="Search" type="text" name="radicado" id="radicado" value="{{ request('radicado') }}">
+            <input class="form-control mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado/NI" autocomplete="off" aria-label="Search" type="text" name="radicado" id="radicado" value="{{ request('radicado') }}">
             <input class="form-control mr-sm-2 shadow" placeholder="Buscar demandante/demandado" autocomplete="off" aria-label="Search" type="text" name="nombre" id="nombre" value="{{ request('nombre') }}">
+            <label class="mr-2 ml-2">Desde:</label>
+            <input class="form-control mr-sm-2 shadow" type="date" name="fecha_inicio" value="{{ request('fecha_inicio') }}">
+            <label class="mr-2">Hasta:</label>
+            <input class="form-control mr-sm-2 shadow" type="date" name="fecha_fin" value="{{ request('fecha_fin') }}">
             
-            <button class="btn btn-warning my-2 my-sm-0 shadow" type="submit">BUSCAR EN HISTORIAL</button>
+            <button class="btn btn-warning my-2 my-sm-0 shadow" type="submit">BUSCAR</button>
+            <a href="{{ route('expediente.historial.prestamo.excel', ['radicado' => request('radicado'), 'nombre' => request('nombre'), 'fecha_inicio' => request('fecha_inicio'), 'fecha_fin' => request('fecha_fin')]) }}" class="btn btn-success my-2 my-sm-0 shadow ml-2" style="margin-left: 10px;">
+                <i class="fa fa-file-excel"></i> EXCEL
+            </a>
           </form>
         </nav>
         @error('radicado')

@@ -11,7 +11,7 @@
                 <span aria-hidden="true">&times;</span>
             </button>
 
-            {{ session($key) }}
+            {!! session($key) !!}
         </div>
     @endif
 

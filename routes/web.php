@@ -268,11 +268,11 @@ Route::get('/solicitud/ingreso/validar', [AutorizacionIngresoController::class, 
 Route::post('/solicitud/ingreso/validar', [AutorizacionIngresoController::class, 'procesarFormularioValidacion'])->name('solicitud_ingreso.validar_post');
 Route::get('/solicitud/ingreso/validar/{seguimiento}', [AutorizacionIngresoController::class, 'validarQr'])->name('solicitud_ingreso.qr');
 
+Route::get('/reporte-danos/buscar-empleado', [ReporteFallasController::class, 'buscarEmpleado'])->name('reporte.danos.buscar_empleado')->middleware(Authenticate::class);;
+
 Route::middleware(['auth', 'usuario'])->group(function() {
     Route::get('/reporte-danos', [ReporteFallasController::class, 'index'])->name('reporte.danos.index');
     Route::post('/guardar-fallas', [ReporteFallasController::class, 'store'])->name('reporte.danos.store');
-    Route::get('/reporte-danos/buscar-empleado', [ReporteFallasController::class, 'buscarEmpleado'])->name('reporte.danos.buscar_empleado');
-
     // PRÉSTAMO DE EQUIPOS (Usuario)
     Route::get('/prestamo-equipos', [PrestamoEquiposController::class, 'index'])->name('prestamo.equipos.index');
     Route::get('/prestamo-equipos/crear', [PrestamoEquiposController::class, 'create'])->name('prestamo.equipos.create');
@@ -671,11 +671,13 @@ Route::group(['prefix' => 'registro/expedientes'], function()
     Route::post('/prestamo', [EstadoExpedienteController::class,'registro_prestamos'])->name('expediente.registrar.prestamo');
     Route::get('/expedientes', [EstadoExpedienteController::class,'registro_expedientes'])->name('expediente.registrar.expediente');
     Route::post('/registrar/expedientes', [EstadoExpedienteController::class,'save_registro_expedientes'])->name('expediente.save.expediente');
+    Route::get('/importaciones', [EstadoExpedienteController::class,'historialImportaciones'])->name('expediente.importaciones');
     Route::post('/importar/expedientes', [EstadoExpedienteController::class,'importarExcel'])->name('expediente.importar.excel');
     Route::get('/plantilla/expedientes', [EstadoExpedienteController::class,'descargarPlantilla'])->name('expediente.descargar.plantilla');
     Route::get('/editar/expedientes/{id}', [EstadoExpedienteController::class,'editar_registro_expedientes'])->name('expediente.editar.expediente');
     Route::put('/actualizar/expedientes/{id}', [EstadoExpedienteController::class,'update_registro_expedientes'])->name('expediente.actualizar.expediente');
     Route::get('/historial/prestamo', [EstadoExpedienteController::class,'historial_prestamos'])->name('expediente.historial.prestamo');
+    Route::get('/historial/prestamo/excel', [EstadoExpedienteController::class,'exportar_historial_prestamos'])->name('expediente.historial.prestamo.excel');
 	Route::post('eliminar/expediente/',        [EstadoExpedienteController::class,'destroy'])->name('delete.registro.expediente');
 });
 
@@ -2912,4 +2914,21 @@ Route::middleware(['auth'])->group(function () {
 
 Route::get('/test-error-log', function () {
     throw new \Exception('Esta es una prueba de error forzado para el sistema de logs por correo. Puedes ignorar o eliminar este mensaje.');
+});
+
+// ==========================================
+// MÓDULO VOTACIONES
+// ==========================================
+Route::group(['prefix' => 'votacion'], function() {
+    Route::get('/login', [App\Http\Controllers\VotacionController::class, 'login'])->name('votacion.login');
+    Route::post('/auth', [App\Http\Controllers\VotacionController::class, 'auth'])->name('votacion.auth');
+    Route::get('/candidatos', [App\Http\Controllers\VotacionController::class, 'candidatos'])->name('votacion.candidatos');
+    Route::post('/votar', [App\Http\Controllers\VotacionController::class, 'votar'])->name('votacion.votar');
+});
+
+Route::group(['prefix' => 'admin/votacion', 'middleware' => 'auth'], function() {
+    Route::get('/candidatos', [App\Http\Controllers\VotacionController::class, 'indexCandidatos'])->name('votacion.candidatos.index');
+    Route::post('/candidatos', [App\Http\Controllers\VotacionController::class, 'storeCandidato'])->name('votacion.candidatos.store');
+    Route::delete('/candidatos/{id}', [App\Http\Controllers\VotacionController::class, 'destroyCandidato'])->name('votacion.candidatos.destroy');
+    Route::get('/resultados', [App\Http\Controllers\VotacionController::class, 'resultados'])->name('votacion.resultados');
 });

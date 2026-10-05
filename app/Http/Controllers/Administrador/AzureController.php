@@ -64,6 +64,13 @@ class AzureController extends Controller
 
         } catch (\Exception $e) {
             Log::error("Error en subirBackup: " . $e->getMessage());
+            
+            // Garantizar la eliminación del archivo si hubo un fallo subiéndolo a Azure
+            if (isset($localFilePath) && file_exists($localFilePath)) {
+                @unlink($localFilePath);
+                Log::info("Archivo local eliminado tras error en subida: {$localFilePath}");
+            }
+
             return response()->json([
                 'ok' => false,
                 'mensaje' => $e->getMessage()
@@ -135,6 +142,13 @@ class AzureController extends Controller
 
         } catch (\Exception $e) {
             Log::error("Error generando backup de BD: " . $e->getMessage());
+            
+            // Garantizar eliminación del archivo generado parcial o localmente para no llenar disco
+            if (isset($localFilePath) && file_exists($localFilePath)) {
+                @unlink($localFilePath);
+                Log::info("Archivo local eliminado tras error de generación/subida: {$localFilePath}");
+            }
+
             return response()->json([
                 'ok' => false,
                 'mensaje' => "Error al generar el backup: " . $e->getMessage()

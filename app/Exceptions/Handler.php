@@ -58,21 +58,22 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $e)
     {
+        if ($e instanceof \Illuminate\Http\Exceptions\PostTooLargeException) {
+            return redirect()->route('expediente.registrar.expediente')->with('error', 'El archivo que intenta subir es demasiado grande y excede el límite de configuración del servidor en producción (post_max_size).');
+        }
+
         if ($e instanceof \Illuminate\Session\TokenMismatchException || ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpException && $e->getStatusCode() === 419)) {
             
-            // Si el usuario estaba logueado, cerramos la sesión
-            if (\Illuminate\Support\Facades\Auth::check()) {
-                \Illuminate\Support\Facades\Auth::logout();
+            // PREVENIR LOGOUT SI ES LA RUTA DE IMPORTACIÓN
+            if ($request->is('*importar*')) {
+                return redirect()->route('expediente.registrar.expediente')->with('error', 'El servidor rechazó el archivo (probablemente por su tamaño) o la petición caducó. Por favor intente dividir el archivo.');
             }
 
-            // CRÍTICO: Limpiar sesión y regenerar token INCLUSO SI ES INVITADO (ej. en el Login).
-            // Esto evita el bucle infinito cuando el token expira estando en la pantalla de login.
-            if ($request->hasSession()) {
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-            }
-
-            return redirect()->route('login')->with('error', 'Su sesión expiró por inactividad. Por favor, intente iniciar sesión nuevamente.');
+            // Ya NO cerramos la sesión globalmente (Auth::logout()) ni invalidamos la sesión.
+            // Hacerlo causaba que si una petición AJAX fallaba por CSRF durante la importación, 
+            // el usuario perdiera su sesión en toda la plataforma.
+            
+            return redirect()->back()->with('error', 'Su petición expiró por inactividad de la página. Por favor, intente la acción nuevamente.');
         }
 
         return parent::render($request, $e);

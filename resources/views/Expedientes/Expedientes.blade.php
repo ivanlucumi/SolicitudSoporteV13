@@ -124,7 +124,7 @@
                   @if($expedientes != null)
                       @foreach($expedientes as $expediente)
                               <tbody data-id="{!!$expediente->id!!}"  class="buscar">
-                                      <tr class="table-light">
+                                      <tr class="table-light" style="{{ $expediente->estado == 'EN PRESTAMO' ? 'color: red;' : '' }}">
                                         <th scope="row"> {{$expediente->radicado}} </th>
                                           <th scope="row"> {{$expediente->ni}} </th>
                                           <th scope="row">
@@ -198,7 +198,7 @@
 <div class="modal fade" id="ModalImportarExcel" tabindex="-1" role="dialog" aria-labelledby="ModalImportarExcelLabel">
   <div class="modal-dialog" role="document">
     <div class="modal-content">
-      <form action="{{ route('expediente.importar.excel') }}" method="POST" enctype="multipart/form-data">
+      <form id="formImportarExcel" action="{{ route('expediente.importar.excel') }}" method="POST" enctype="multipart/form-data">
         @csrf
         <div class="modal-header" style="background-color: #004182; color: #fff;">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: #fff;"><span aria-hidden="true">&times;</span></button>
@@ -211,17 +211,34 @@
             <input type="file" class="form-control" name="archivo_excel" id="archivo_excel" accept=".xlsx, .xls, .csv" required>
           </div>
           <div class="alert alert-info">
-            <i class="fa fa-info-circle"></i> Los expedientes con un Radicado y Sede que ya existan en la base de datos serán omitidos automáticamente para evitar duplicados.
+            <i class="fa fa-info-circle"></i> A partir de esta actualización, si sube un expediente con un Radicado y Sede que ya existen, se permitirá la duplicación en la base de datos de manera automática.
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-          <button type="submit" class="btn btn-primary"><i class="fa fa-upload"></i> Subir e Importar</button>
+          <button type="submit" id="btnSubmitImport" class="btn btn-primary"><i class="fa fa-upload"></i> Subir e Importar</button>
         </div>
       </form>
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var formImport = document.getElementById('formImportarExcel');
+    if(formImport) {
+        formImport.addEventListener('submit', function() {
+            var btnSubmit = document.getElementById('btnSubmitImport');
+            if(btnSubmit) {
+                setTimeout(function() {
+                    btnSubmit.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Procesando...';
+                    btnSubmit.disabled = true;
+                }, 10);
+            }
+        });
+    }
+});
+</script>
 
 @include('Expedientes.ModalExpedientes')
 

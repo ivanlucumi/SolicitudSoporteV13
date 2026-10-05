@@ -10,8 +10,8 @@
     <div class="" style="text-align: center">
             <nav class="navbar navbar-light bg-light">
               <form action="{{ route('expediente.pestamo') }}" method="GET" class="form-inline">
-                <input class="form-control mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado" autocomplete="off" aria-label="Search" type="text" name="radicado" id="radicado" value="{{ request('radicado') }}">
-                <input class="form-control mr-sm-2 shadow" placeholder="Buscar demandante/demandado" autocomplete="off" aria-label="Search" type="text" name="nombre" id="nombre" value="{{ request('nombre') }}">
+                <input class="form-control mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por Radicado / NI" autocomplete="off" aria-label="Search" type="text" name="radicado" id="radicado" value="{{ request('radicado') }}">
+                <input class="form-control mr-sm-2 shadow" placeholder="Buscar Demandante / Demandado" autocomplete="off" aria-label="Search" type="text" name="nombre" id="nombre" value="{{ request('nombre') }}">
                 
                 <button class="btn btn-warning my-2 my-sm-0 shadow" type="submit">BUSCAR EXPEDIENTE EN PRÉSTAMO</button>
               </form>
@@ -58,6 +58,7 @@
                         <th>SEDE</th>
                         <th>PREST&Oacute;</th>
                         <th>FECHA</th>
+                        <th>FECHA ESPERADA</th>
                         <th>OBSERVACIONES</th>
                         <th>QUIEN PRESTA</th>
                         <th>ACCI&Oacute;N</th>
@@ -68,7 +69,10 @@
                   @if($prestamos != null)
                       @foreach($prestamos as $solicitud)
                               <tbody data-id="{!!$solicitud->id!!}"  class="buscar">
-                                      <tr class="table-light">
+                                      @php
+                                          $isOverdue = $solicitud->fecha_esperada_devolucion && \Carbon\Carbon::parse($solicitud->fecha_esperada_devolucion)->isPast();
+                                      @endphp
+                                      <tr class="table-light" style="{{ $isOverdue ? 'color: red;' : '' }}">
                                         <th scope="row"> {{$solicitud->Expediente->radicado}} </th>
                                           <th scope="row"> {{$solicitud->Expediente->ni}} </th>
                                           <th scope="row">
@@ -83,6 +87,17 @@
                                             {{$solicitud->prestado_a_despacho}}
 
                                         </th>
+                                          <th scope="row">
+                                            @if($solicitud->fecha_esperada_devolucion)
+                                                @if(\Carbon\Carbon::parse($solicitud->fecha_esperada_devolucion)->isPast())
+                                                    <span style="color: red; font-weight: bold;">{{$solicitud->fecha_esperada_devolucion}} (Vencido)</span>
+                                                @else
+                                                    {{$solicitud->fecha_esperada_devolucion}}
+                                                @endif
+                                            @else
+                                                N/A
+                                            @endif
+                                          </th>
                                           <th scope="row"> {{$solicitud->observaciones}} </th>
                                           <th scope="row"> {{$solicitud->quien_presta}} </th>
                                           <th scope="row">

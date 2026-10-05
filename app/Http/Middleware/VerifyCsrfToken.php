@@ -16,5 +16,6 @@ class VerifyCsrfToken extends Middleware
         'carnet/consultar',
         'carnet/*',
         'acortador/shorten',
+        'registro/expedientes/importar/expedientes',
     ];
 }

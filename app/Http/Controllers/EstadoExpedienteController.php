@@ -23,9 +23,6 @@ class EstadoExpedienteController extends Controller
 {
     public function __construct(){
         $this->middleware('auth');
-        //$this->middleware('checarsesion');
-        //$this->middleware('cambiopass');
-        //$this->middleware('administrador');
 
     }
 
@@ -36,12 +33,16 @@ class EstadoExpedienteController extends Controller
          if(!empty($request->radicado) || !empty($request->nombre)){
             $expedientes = EstadoExpediente::where('estado','EN PRESTAMO');
             
-            if(!empty($request->radicado)){
-                $expedientes->where('radicado', 'like', '%'.$request->radicado.'%');
-            }
-            if(!empty($request->nombre)){
-                $expedientes->where('nombre_procesado', 'like', '%'.$request->nombre.'%');
-            }
+            $expedientes->where(function($q) use ($request) {
+                if(!empty($request->radicado)){
+                    // Se usa like para permitir búsquedas parciales
+                    $q->where('radicado', 'like', '%'.$request->radicado.'%');
+                    $q->orWhere('ni', 'like', '%'.$request->radicado.'%'); // Buscar radicado en NI también
+                }
+                if(!empty($request->nombre)){
+                    $q->orWhere('nombre_procesado', 'like', '%'.$request->nombre.'%');
+                }
+            });
             
             $expedientes = $expedientes->select('id')->get();
             
@@ -59,7 +60,17 @@ class EstadoExpedienteController extends Controller
         }
         
         
-        $despachos = Despacho::orderby('nombreDespacho','ASC')->pluck('nombreDespacho','codigoDespacho');
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('estado_expedientes_prestamo', 'fecha_esperada_devolucion')) {
+            \Illuminate\Support\Facades\Schema::table('estado_expedientes_prestamo', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $table->date('fecha_esperada_devolucion')->nullable()->after('fecha_devolucion');
+            });
+        }
+
+        $despachos = Despacho::where(function($query) {
+            $query->whereNull('estado')
+                  ->orWhereRaw("LOWER(TRIM(estado)) != 'inactivo'");
+        })->orderby('nombreDespacho','ASC')->pluck('nombreDespacho','codigoDespacho');
+        
         return view('Expedientes.prestamos',compact('prestamos','despachos'));
     }
 
@@ -132,6 +143,7 @@ class EstadoExpedienteController extends Controller
         //dd($expediente);
 
         $despacho = Despacho::where('codigoDespacho',$request->prestado_a_despacho)->first();
+        $nombreDespacho = $despacho ? $despacho->nombreDespacho : $request->prestado_a_despacho;
 
         $prestar = new EstadoExpedientePrestamo ();
         $prestar->id_expediente =$id_expe;
@@ -139,8 +151,9 @@ class EstadoExpedienteController extends Controller
         $prestar->prestado_a_cedula =$request->prestado_a_cedula;
         $prestar->prestado_a_nombre =$request->prestado_a_nombre;
         $prestar->id_despacho =$request->prestado_a_despacho;
-        $prestar->prestado_a_despacho =$despacho->nombreDespacho;
+        $prestar->prestado_a_despacho =$nombreDespacho;
         $prestar->observaciones =$request->observaciones;
+        $prestar->fecha_esperada_devolucion = $request->fecha_esperada_devolucion;
         $prestar->estado= "EN PRESTAMO";
         $prestar->prestado_a_fecha = Carbon::now();
         $prestar->user_id =  auth()->user()->id;
@@ -148,35 +161,48 @@ class EstadoExpedienteController extends Controller
         $prestar->save();
 
         Session::flash('success','SE REGISTRO EL PRESTAMO DEL EXPEDIENTE DE FORMA EXITOSA');
-        return redirect()->back();
+        return redirect()->route('expediente.registrar.expediente');
     }
 
 
     public function historial_prestamos(Request $request)
     {
-        $request->validate([
-            'radicado' => 'nullable|digits:23'
-        ], [
-            'radicado.digits' => 'El radicado debe tener exactamente 23 dígitos.'
-        ]);
-
+        // Se remueve la validación restrictiva de 23 dígitos para permitir búsquedas parciales
         $query = EstadoExpedientePrestamo::with('Expediente');
 
         if(!empty($request->radicado) || !empty($request->nombre)){
             $query->whereHas('Expediente', function($q) use ($request) {
-                if(!empty($request->radicado)){
-                    $q->where('radicado', $request->radicado);
-                }
-                if(!empty($request->nombre)){
-                    $q->where('nombre_procesado', 'like', '%'.$request->nombre.'%');
-                }
+                $q->where(function($subq) use ($request) {
+                    if(!empty($request->radicado)){
+                        $subq->where('radicado', 'like', '%'.$request->radicado.'%')
+                             ->orWhere('ni', 'like', '%'.$request->radicado.'%');
+                    }
+                    if(!empty($request->nombre)){
+                        $subq->orWhere('nombre_procesado', 'like', '%'.$request->nombre.'%');
+                    }
+                });
             });
+        }
+
+        if (!empty($request->fecha_inicio)) {
+            $query->whereDate('fecha_devolucion', '>=', $request->fecha_inicio);
+        }
+        if (!empty($request->fecha_fin)) {
+            $query->whereDate('fecha_devolucion', '<=', $request->fecha_fin);
         }
 
         $prestamos = $query->orderBy('id', 'DESC')->paginate(1000);
         
         //dd($prestamos);
         return view('Expedientes.HistoricoPrestamo',compact('prestamos'));
+    }
+
+    public function exportar_historial_prestamos(Request $request)
+    {
+        return \Maatwebsite\Excel\Facades\Excel::download(
+            new \App\Exports\ExpedienteHistorialExport($request->radicado, $request->nombre, $request->fecha_inicio, $request->fecha_fin), 
+            'Historial_Prestamos_'.date('Ymd_His').'.xlsx'
+        );
     }
 
     public function registro_expedientes(Request $request)
@@ -331,34 +357,97 @@ class EstadoExpedienteController extends Controller
         return redirect()->route('expediente.registrar.expediente');
     }
 
+    public function historialImportaciones(Request $request)
+    {
+        $importaciones = \App\Models\HistorialImportacion::with('user')->orderBy('id', 'DESC')->paginate(20);
+        return view('Expedientes.HistorialImportaciones', compact('importaciones'));
+    }
+
     public function importarExcel(Request $request)
     {
+        // Evitar que la página colapse por timeout
+        set_time_limit(0);
+
         $request->validate([
-            'archivo_excel' => 'required|mimes:xlsx,xls,csv|max:10240', // Max 10MB
+            'archivo_excel' => 'required|file|max:10240', // Max 10MB
         ]);
 
+        $extension = $request->file('archivo_excel')->getClientOriginalExtension();
+        if (!in_array(strtolower($extension), ['xls', 'xlsx', 'csv'])) {
+            return redirect()->back()->withErrors(['archivo_excel' => 'El archivo debe ser de tipo xls, xlsx, o csv.']);
+        }
+
         try {
-            $import = new ExpedienteImport();
+            $userName = auth()->user()->name . " " . auth()->user()->lastname;
+
+            // Crear el registro del historial
+            $historial = \App\Models\HistorialImportacion::create([
+                'nombre_archivo' => $request->file('archivo_excel')->getClientOriginalName(),
+                'estado' => 'PROCESANDO',
+                'user_id' => auth()->user()->id
+            ]);
+
+            // Desbloquear la sesión de inmediato para evitar que peticiones AJAX o pestañas nuevas se queden colgadas (Session Locking).
+            session()->save();
+
+            // Ejecutar la importación (usará chunks automáticamente gracias a WithChunkReading)
+            $import = new ExpedienteImport($userName, $historial);
             Excel::import($import, $request->file('archivo_excel'));
 
-            $msg = "Importación completada: {$import->insertados} expedientes registrados correctamente.";
-            if ($import->omitidos > 0) {
-                $msg .= " Se omitieron {$import->omitidos} expedientes por estar duplicados (mismo radicado y sede).";
-            }
-            if ($import->fallas > 0) {
-                $msg .= " Se detectaron {$import->fallas} errores que impidieron la carga de algunas filas.";
-            }
-
-            Session::flash('success', $msg);
+            // Generar reporte
+            $reporte = "REPORTE DE IMPORTACIÓN DE EXPEDIENTES\n";
+            $reporte .= "Archivo: {$historial->nombre_archivo}\n";
+            $reporte .= "Fecha: " . now()->format('Y-m-d H:i:s') . "\n";
+            $reporte .= str_repeat("=", 50) . "\n\n";
+            $reporte .= "TOTAL INSERTADOS: {$import->insertados}\n";
+            $reporte .= "TOTAL OMITIDOS (Duplicados): {$import->omitidos}\n";
+            $reporte .= "TOTAL FALLAS (Errores de validación): {$import->fallas}\n\n";
             
+            $reporte .= "--- DETALLE DE ÉXITOS ---\n";
+            if (!empty($import->detalles_exito)) {
+                $reporte .= implode("\n", $import->detalles_exito) . "\n";
+            } else {
+                $reporte .= "Ninguno.\n";
+            }
+            
+            $reporte .= "\n--- DETALLE DE OMITIDOS / ERRORES ---\n";
             if (!empty($import->detalles_errores)) {
-                Session::flash('import_errors', $import->detalles_errores);
+                $reporte .= implode("\n", $import->detalles_errores) . "\n";
+            } else {
+                $reporte .= "Ninguno.\n";
             }
 
-            return redirect()->back();
+            $fileName = 'reporte_importacion_' . $historial->id . '_' . time() . '.txt';
+            \Illuminate\Support\Facades\Storage::disk('Reportes')->put($fileName, $reporte);
+
+            // Actualizar historial a completado
+            $historial->insertados = $import->insertados;
+            $historial->omitidos = $import->omitidos;
+            $historial->fallas = $import->fallas;
+            $historial->ruta_reporte = 'reportes/' . $fileName;
+            $historial->estado = 'COMPLETADO';
+            $historial->save();
+
+            $msg = "Importación completada con éxito.<br><br>";
+            $msg .= "<strong>Insertados:</strong> {$import->insertados}<br>";
+            $msg .= "<strong>Omitidos (Duplicados):</strong> {$import->omitidos}<br>";
+            $msg .= "<strong>Errores (Validación):</strong> {$import->fallas}<br><br>";
+            $msg .= "<a href='".asset('reportes/'.$fileName)."' class='btn btn-info' target='_blank' download style='color: white;'><i class='fa fa-download'></i> Descargar Reporte TXT</a>";
+
+            return view('Expedientes.import_swal', [
+                'title' => '¡Proceso Finalizado!',
+                'html' => $msg,
+                'icon' => 'success',
+                'redirect' => route('expediente.registrar.expediente')
+            ]);
+
         } catch (\Throwable $e) {
-            Session::flash('error', 'Ocurrió un error al importar: ' . $e->getMessage() . ' en linea ' . $e->getLine() . ' de ' . basename($e->getFile()));
-            return redirect()->back();
+            return view('Expedientes.import_swal', [
+                'title' => 'Error en la Importación',
+                'html' => 'Ocurrió un error al subir el archivo:<br><br><code>' . $e->getMessage() . ' en la línea ' . $e->getLine() . '</code>',
+                'icon' => 'error',
+                'redirect' => route('expediente.registrar.expediente')
+            ]);
         }
     }
 

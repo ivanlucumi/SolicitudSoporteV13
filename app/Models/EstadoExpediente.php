@@ -97,8 +97,7 @@ class EstadoExpediente extends Model
     public function scopeRadicado($query, $radicado){
         //dd( $cuidad);
         if($radicado){
-            $query->where('radicado',$radicado);
-            //dd( $query);
+            $query->where('radicado','LIKE', '%' .$radicado.'%');
         }
     }
 
@@ -121,16 +120,21 @@ class EstadoExpediente extends Model
     public function scopeNi($query, $ni){
         //dd( $entidad);
         if($ni){
-            $query->where('ni',$ni);
-            //dd( $query);
+            $query->where('ni','LIKE', '%' .$ni.'%');
         }
     }
     public function scopeCaja($query, $caja){
         //dd( $entidad);
         if($caja){
-            $query->where('no_caja',$caja);
-            //dd( $query);
+            $query->where('no_caja','LIKE', '%' .$caja.'%');
         }
     }
 
+    public function prestamoActivo()
+    {
+        return $this->hasOne(EstadoExpedientePrestamo::class, 'id_expediente')
+                    ->where('estado', 'EN PRESTAMO')
+                    ->whereNull('quien_devuelve')
+                    ->latest('prestado_a_fecha');
+    }
 }

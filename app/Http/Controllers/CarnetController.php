@@ -148,16 +148,9 @@ class CarnetController extends Controller
                 $empleado->save();
             }
 
-            if (!empty($empleado->dispositivo_id)) {
-                if ($empleado->dispositivo_id !== $deviceId && $empleado->dispositivo_id !== $transfer) {
-                    return response()->json([
-                        'encontrado' => true,
-                        'activo'     => false,
-                        'status'     => 'error',
-                        'message'    => '❌ CARNET VINCULADO A OTRO DISPOSITIVO. Comuníquese con Recursos Humanos al correo cldisajcali@cendoj.ramajudicial.gov.co  para autorizar su liberación.'           
-                    ]);
-                }
-            } else if ($isStandalone) {
+            // SE QUITA LA VALIDACIÓN ESTRICTA DEL DISPOSITIVO
+            // Para que no bloquee el carnet en su uso diario
+            if (empty($empleado->dispositivo_id) && $isStandalone) {
                 $empleado->dispositivo_id = $transfer ? $transfer : $deviceId;
                 $empleado->save();
             }
@@ -213,11 +206,8 @@ class CarnetController extends Controller
              $empleado->save();
         }
 
-        if ($deviceId && !empty($empleado->dispositivo_id)) {
-            if ($empleado->dispositivo_id !== $deviceId && $empleado->dispositivo_id !== $transfer) {
-                return response()->json(['error' => 'bound_to_other_device'], 403);
-            }
-        } else if ($deviceId && $isStandalone && empty($empleado->dispositivo_id)) {
+        // SE QUITA LA VALIDACIÓN ESTRICTA DEL DISPOSITIVO
+        if ($deviceId && $isStandalone && empty($empleado->dispositivo_id)) {
              $empleado->dispositivo_id = $deviceId;
              $empleado->save();
         }

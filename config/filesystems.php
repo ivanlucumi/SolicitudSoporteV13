@@ -143,11 +143,25 @@ return [
             'root'   => public_path('public/Escalafon'),
             'root'   => public_path('/../../public_html/Escalafon'),
         ],
+        //FotosCarnet
+        'Votos' => [
+            'driver' => 'local',
+            //'root'   => storage_path('images'),
+            'root'   => public_path('public/img/Votos'),
+            'root'   => public_path('/../../public_html/img/Votos'),
+            'url' => env('APP_URL').'/img/Votos',
+        ],
         'VigilanciaJudicial' => [
             'driver' => 'local',
             //'root'   => storage_path('images'),
             'root'   => public_path('public/VigilanciaJudicial'),
             'root'   => public_path('/../../public_html/VigilanciaJudicial'),
+        ],
+        'Reportes' => [
+            'driver' => 'local',
+            'root'   => public_path('public/reportes'),
+            'root'   => public_path('/../../public_html/reportes'),
+            'url'    => env('APP_URL').'/reportes',
         ],
         'backups' => [
             'driver' => 'local',
