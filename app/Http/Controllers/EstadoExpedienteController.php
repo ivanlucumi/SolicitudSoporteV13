@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 use App\Models\EstadoExpediente;
 use App\Models\EstadoExpedientePrestamo;
@@ -104,33 +106,87 @@ class EstadoExpedienteController extends Controller
 
     public function finalizarPrestamo(Request $request)
     {
-        $devolver = EstadoExpedientePrestamo::findOrFail($request->id);
-        $devolver->estado= "DEVUELTO";
-        $devolver->quien_devuelve =  auth()->user()->name." ". auth()->user()->lastname;
-        
-        if (!empty($request->observaciones)) {
-            $devolver->observaciones = $devolver->observaciones . "\n [DEVOLUCIÓN]: " . $request->observaciones;
+        $id = $request->input('id') ?: $request->input('id_prestamo') ?: $request->input('id_expediente');
+
+        if (!$id) {
+            Session::flash('error', 'No se recibió el identificador del préstamo.');
+            return redirect()->back();
         }
-        
-        $devolver->fecha_devolucion = Carbon::now();
-        $devolver->save();
 
-        $expediente = EstadoExpediente::findOrFail($devolver->id_expediente);
-        $expediente->estado= "DISPONIBLE";
-        $expediente->save();
+        try {
+            DB::beginTransaction();
 
-        Session::flash('success','SE REGISTRO LA DEVOLUCION DEL EXPEDIENTE DE FORMA EXITOSA');
-        return redirect()->back();
+            $devolver = EstadoExpedientePrestamo::find($id);
+
+            if (!$devolver) {
+                DB::rollBack();
+                Session::flash('error', 'No se encontró el registro de préstamo para devolver.');
+                return redirect()->back();
+            }
+
+            $devolver->estado = "DEVUELTO";
+
+            $usuario = auth()->user();
+            $quienDevuelve = $usuario ? trim(($usuario->name ?? '') . ' ' . ($usuario->lastname ?? '')) : '';
+            if (empty($quienDevuelve)) {
+                $quienDevuelve = $usuario ? ($usuario->email ?? 'SISTEMA') : 'SISTEMA';
+            }
+            $devolver->quien_devuelve = $quienDevuelve;
+
+            // Guardar observaciones si fueron enviadas (no obligatorias)
+            $obsDevolucion = trim((string) $request->input('observaciones', ''));
+            if (!empty($obsDevolucion)) {
+                $obsActual = trim((string) $devolver->observaciones);
+                $fechaHora = Carbon::now()->format('d/m/Y H:i');
+                if (!empty($obsActual)) {
+                    $devolver->observaciones = $obsActual . "\n[DEVOLUCIÓN {$fechaHora} - {$quienDevuelve}]: " . $obsDevolucion;
+                } else {
+                    $devolver->observaciones = "[DEVOLUCIÓN {$fechaHora} - {$quienDevuelve}]: " . $obsDevolucion;
+                }
+            }
+
+            $devolver->fecha_devolucion = Carbon::now();
+            $devolver->save();
+
+            // Cambiar el estado del expediente a DISPONIBLE si existe
+            if ($devolver->id_expediente) {
+                $expediente = EstadoExpediente::find($devolver->id_expediente);
+                if ($expediente) {
+                    $expediente->estado = "DISPONIBLE";
+                    $expediente->save();
+                }
+            }
+
+            DB::commit();
+
+            Session::flash('success', 'SE REGISTRÓ LA DEVOLUCIÓN DEL EXPEDIENTE DE FORMA EXITOSA');
+            return redirect()->back();
+
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Error al finalizar préstamo de expediente: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+            Session::flash('error', 'Ocurrió un error al procesar la devolución: ' . $e->getMessage());
+            return redirect()->back();
+        }
     }
 
 
     public function registro_prestamos(Request $request)
     {
-        //dd($request->all());
-        $expediente = EstadoExpediente::where('radicado',$request->radicado)
-        ->where('estado','DISPONIBLE')
-        ->first();
+        $expediente = EstadoExpediente::where('radicado',$request->radicado)->first();
         if(empty($expediente)){
+            Session::flash('error','No se encontró el expediente con radicado: ' . $request->radicado);
+            return redirect()->back();
+        }
+
+        if($expediente->estado === 'INACTIVO' || !empty($expediente->expediente_padre_id)){
+            $padre = $expediente->expedientePadre;
+            $radPadre = $padre ? $padre->radicado : 'principal';
+            Session::flash('error', "ESTE EXPEDIENTE SE ENCUENTRA INACTIVO POR UNIFICACIÓN EN EL RADICADO {$radPadre}. DEBE SOLICITAR EL PRÉSTAMO SOBRE EL EXPEDIENTE PRINCIPAL.");
+            return redirect()->back();
+        }
+
+        if($expediente->estado !== 'DISPONIBLE'){
             Session::flash('success','ESTE EXPEDIENTE YA SE ENCUENTRA EN PRESTAMO Y NO HAN HECHO DEVOLUCION, CONSULTE EN EXPEDIENTES PARA VERIFICAR RADICACION');
             return redirect()->back();
         }
@@ -208,28 +264,35 @@ class EstadoExpedienteController extends Controller
     public function registro_expedientes(Request $request)
     {
         $nume_expe=EstadoExpediente::count();
-        //dd($nume_expe);
-        if(!empty($request->all())){
-           // dd($request->radicado);
-            $expedientes = EstadoExpediente::with('prestamoActivo')
-            ->radicado($request->radicado)
-            ->procesado($request->cedula_procesado)
-            ->nombre($request->nombre_procesado)
-            ->ni($request->ni)
-            ->caja($request->almacenado_en)
-            ->get();
-            
-        }else{
-            $expedientes = EstadoExpediente::with('prestamoActivo')->paginate(500);
+
+        $query = EstadoExpediente::with(['prestamoActivo', 'expedientePadre', 'expedientesUnificados']);
+
+        $cajaFiltro = $request->no_caja ?: $request->almacenado_en;
+
+        if ($request->anyFilled(['radicado', 'cedula_procesado', 'nombre_procesado', 'ni', 'no_caja', 'almacenado_en', 'sede'])) {
+            $expedientes = $query
+                ->radicado($request->radicado)
+                ->procesado($request->cedula_procesado)
+                ->nombre($request->nombre_procesado)
+                ->ni($request->ni)
+                ->caja($cajaFiltro)
+                ->sede($request->sede)
+                ->orderBy('id', 'DESC')
+                ->paginate(500)
+                ->withQueryString();
+        } else {
+            $expedientes = $query->orderBy('id', 'DESC')->paginate(500);
         }
         $sedes=EstadoExpediente::Sedes();
         $empaque=EstadoExpediente::TipoEmpaque();
         $tproceso=EstadoExpediente::TipoProceso();
         $asuntarchivo=EstadoExpediente::AsuntoArchivo();
+        $delitos=EstadoExpediente::Delitos();
+        $cajas=EstadoExpediente::Cajas();
         
         $despachos = Despacho::orderby('nombreDespacho','ASC')->pluck('nombreDespacho','codigoDespacho');
 
-        return view('Expedientes.Expedientes',compact('expedientes','empaque','tproceso','asuntarchivo','sedes','despachos','nume_expe'));
+        return view('Expedientes.Expedientes',compact('expedientes','empaque','tproceso','asuntarchivo','sedes','despachos','nume_expe','delitos','cajas'));
     }
 
 
@@ -250,12 +313,12 @@ class EstadoExpedienteController extends Controller
             'delito' => 'required|max:200',
             'sede' => 'required|string|max:50',
             'almacenado_en' => 'required|max:50',
-            'cuadernos' => 'required|numeric',
+            'cuadernos' => 'nullable|string|max:100',
             'folios' => 'required',
             'tipo_expediente' => 'required|max:100',
             'no_caja'=> 'required',
             //'fecha_digitalizado' => 'required|date',
-            'asunto_archivo' => 'required|max:100',
+            'asunto_archivo' => 'nullable|string|max:200',
             'fecha_archivo' => 'required',
             'observaciones'=>'required'
         ]);
@@ -300,8 +363,10 @@ class EstadoExpedienteController extends Controller
         $empaque=EstadoExpediente::TipoEmpaque();
         $tproceso=EstadoExpediente::TipoProceso();
         $asuntarchivo=EstadoExpediente::AsuntoArchivo();
+        $delitos=EstadoExpediente::Delitos();
+        $cajas=EstadoExpediente::Cajas();
 
-        return view('Expedientes.EditarExpediente',compact('expediente','empaque','tproceso','asuntarchivo','sedes'));
+        return view('Expedientes.EditarExpediente',compact('expediente','empaque','tproceso','asuntarchivo','sedes','delitos','cajas'));
 
     }
 
@@ -309,20 +374,21 @@ class EstadoExpedienteController extends Controller
     public function update_registro_expedientes(Request $request,$id)
     {
         $this->validate($request, [
-            'radicado'=> 'required|numeric|digits:23',
+            'radicado'=> 'required|string|max:50',
             'ni' => 'required|max:30',
             'cedula_procesado' => 'required|max:20',
             'nombre_procesado' => 'required',
             'delito' => 'required|max:200',
             'sede' => 'required|string|max:50',
             'almacenado_en' => 'required|max:50',
-            'cuadernos' => 'required|numeric',
+            'cuadernos' => 'nullable|string|max:100',
             'folios' => 'required',
             'tipo_expediente' => 'required|max:100',
             'no_caja'=> 'required',
             //'fecha_digitalizado' => 'required|date',
-            'asunto_archivo' => 'required|max:100',
-            'observaciones'=>'required'
+            'asunto_archivo' => 'nullable|string|max:200',
+            'fecha_archivo' => 'nullable|date',
+            'observaciones'=>'nullable|string'
         ]);
         //dd($request->all());
         $expediente = EstadoExpediente::FindOrFail($id);
@@ -339,6 +405,9 @@ class EstadoExpedienteController extends Controller
         $expediente->tipo_expediente= $request->tipo_expediente;
         $expediente->fecha_digitalizado= $request->fecha_digitalizado;
         $expediente->asunto_archivo= $request->asunto_archivo;
+        if ($request->has('fecha_archivo')) {
+            $expediente->fecha_archivo = $request->fecha_archivo;
+        }
         $expediente->observaciones= $request->observaciones;
         $expediente->save();
 
@@ -480,5 +549,111 @@ class EstadoExpedienteController extends Controller
             "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
             "Expires"             => "0"
         ]);
+    }
+
+    public function unificarExpedientes(Request $request)
+    {
+        $this->validate($request, [
+            'expediente_principal_id' => 'required|exists:estado_expedientes,id',
+            'expedientes_secundarios' => 'required|array|min:1',
+            'sede'                    => 'required|string|max:50',
+            'almacenado_en'           => 'required|string|max:50',
+            'no_caja'                 => 'required|string|max:50',
+            'motivo_unificacion'      => 'nullable|string'
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $usuario = auth()->user() ? trim((auth()->user()->name ?? '') . ' ' . (auth()->user()->lastname ?? '')) : 'SISTEMA';
+            if (empty($usuario)) {
+                $usuario = auth()->user() ? (auth()->user()->email ?? 'SISTEMA') : 'SISTEMA';
+            }
+            $fechaActual = Carbon::now()->format('d/m/Y H:i');
+
+            $principal = EstadoExpediente::findOrFail($request->expediente_principal_id);
+
+            if (!empty($principal->expediente_padre_id)) {
+                DB::rollBack();
+                Session::flash('error', 'El expediente seleccionado como principal ya se encuentra unificado bajo otro expediente. No se permite anidar unificaciones.');
+                return redirect()->back();
+            }
+
+            if ($principal->estado === 'EN PRESTAMO') {
+                DB::rollBack();
+                Session::flash('error', "El expediente principal radicado {$principal->radicado} se encuentra actualmente EN PRESTAMO. Realice la devolución antes de unificar.");
+                return redirect()->back();
+            }
+
+            // Actualizar ubicación del principal
+            $principal->sede = $request->sede;
+            $principal->almacenado_en = $request->almacenado_en;
+            $principal->no_caja = $request->no_caja;
+
+            $radicadosSecundarios = [];
+
+            foreach ($request->expedientes_secundarios as $secId) {
+                if ($secId == $principal->id) continue;
+
+                $sec = EstadoExpediente::findOrFail($secId);
+
+                if ($sec->estado === 'EN PRESTAMO') {
+                    DB::rollBack();
+                    Session::flash('error', "El expediente radicado {$sec->radicado} se encuentra actualmente EN PRESTAMO. Realice la devolución antes de unificar.");
+                    return redirect()->back();
+                }
+
+                $radicadosSecundarios[] = $sec->radicado;
+
+                // Marcar como INACTIVO y asignar padre
+                $sec->estado = 'INACTIVO';
+                $sec->expediente_padre_id = $principal->id;
+                $sec->sede = $request->sede;
+                $sec->almacenado_en = $request->almacenado_en;
+                $sec->no_caja = $request->no_caja;
+                $sec->fecha_unificacion = Carbon::now();
+                $sec->unificado_por = $usuario;
+
+                $obsOriginalSec = trim($sec->observaciones ?? '');
+                $obsAdicionSec = "[UNIFICADO - {$fechaActual} por {$usuario}]: Inactivado por unificación en el radicado principal {$principal->radicado}. Ubicación asignada: {$request->sede}, Caja {$request->no_caja}.";
+                if (!empty($request->motivo_unificacion)) {
+                    $obsAdicionSec .= "\nMotivo / Nota: " . trim($request->motivo_unificacion);
+                }
+
+                // Complementar o adicionar a las observaciones existentes sin modificarlas ni sobreescribirlas
+                $sec->observaciones = !empty($obsOriginalSec)
+                    ? ($obsOriginalSec . "\n\n" . $obsAdicionSec)
+                    : $obsAdicionSec;
+                $sec->save();
+            }
+
+            if (empty($radicadosSecundarios)) {
+                DB::rollBack();
+                Session::flash('error', 'Debe seleccionar al menos un expediente secundario diferente al principal.');
+                return redirect()->back();
+            }
+
+            // Complementar o adicionar a las observaciones del expediente principal
+            $obsOriginalPrin = trim($principal->observaciones ?? '');
+            $obsAdicionPrin = "[EXPEDIENTES UNIFICADOS - {$fechaActual} por {$usuario}]: Se unificaron e inactivaron bajo este expediente principal los radicados: " . implode(', ', $radicadosSecundarios) . ". Ubicación: {$request->sede}, Caja {$request->no_caja}.";
+            if (!empty($request->motivo_unificacion)) {
+                $obsAdicionPrin .= "\nMotivo / Nota: " . trim($request->motivo_unificacion);
+            }
+
+            $principal->observaciones = !empty($obsOriginalPrin)
+                ? ($obsOriginalPrin . "\n\n" . $obsAdicionPrin)
+                : $obsAdicionPrin;
+            $principal->save();
+
+            DB::commit();
+
+            Session::flash('success', "¡SE REALIZÓ LA UNIFICACIÓN EXITOSA! Se unificaron " . count($radicadosSecundarios) . " expediente(s) bajo el expediente principal Rad. {$principal->radicado}.");
+            return redirect()->back();
+
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            Log::error('Error al unificar expedientes: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+            Session::flash('error', 'Ocurrió un error al procesar la unificación: ' . $e->getMessage());
+            return redirect()->back();
+        }
     }
 }

@@ -2,58 +2,92 @@
 
 namespace App\Exports;
 
-use Maatwebsite\Excel\Concerns\FromCollection;
 use App\Models\SolicitudAlmacen;
-use App\Models\Notificacion;
-use Maatwebsite\Excel\Concerns\WithHeadings;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\Exportable;
+use Maatwebsite\Excel\Concerns\FromQuery;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithMapping;
 
-
-
-use Illuminate\Support\Facades\DB;
-
-class AlmacenExport implements FromCollection,WithHeadings
+class AlmacenExport implements FromQuery, WithHeadings, WithMapping, WithChunkReading, ShouldAutoSize
 {
     use Exportable;
 
-    protected $requerimientos;
+    protected $query;
 
     public function __construct($requerimientos = null)
     {
-        $this->requerimientos = $requerimientos;
+        if ($requerimientos instanceof EloquentBuilder || $requerimientos instanceof QueryBuilder) {
+            $this->query = $requerimientos;
+        } elseif ($requerimientos instanceof Collection) {
+            $ids = $requerimientos->pluck('id')->filter()->toArray();
+            if (!empty($ids)) {
+                $this->query = SolicitudAlmacen::whereIn('id', $ids);
+            } else {
+                $this->query = SolicitudAlmacen::query()->whereRaw('1 = 0');
+            }
+        } elseif (is_array($requerimientos) && !empty($requerimientos)) {
+            $this->query = SolicitudAlmacen::whereIn('id', $requerimientos);
+        } else {
+            $this->query = SolicitudAlmacen::query();
+        }
     }
-    public function collection()
+
+    public function query()
     {
-        //return RequerimientosDespachos::all();
-        return $this->requerimientos ?: SolicitudAlmacen::all();
-        
+        return $this->query;
     }
-    
+
+    public function chunkSize(): int
+    {
+        return 500;
+    }
+
     public function headings(): array
-
     {
-
         return [
-            
+            "NUMERO SEGUIMIENTO",
             "DESPACHO ID",
-            "DESPACHO" ,
-            "ID ELEMENTO" ,
-            "ELEMENTO" ,
-            "CANTIDAD",
-            "FECHA SOLICITUD",
-            "OBSERVACIONES",
-            "FCHA RESPUESTA",
+            "DESPACHO",
+            "CIRCUITO",
+            "ID ELEMENTO",
+            "ELEMENTO",
+            "CANTIDAD SOLICITADA",
             "CANTIDAD ENTREGADA",
+            "FECHA SOLICITUD",
+            "FECHA RESPUESTA",
+            "OBSERVACIONES",
+            "OBSERVACION CIERRE",
             "TITULAR DESPACHO CEDULA",
             "TITULAR DESPACHO NOMBRE",
             "TITULAR DESPACHO APELLIDO",
             "QUIEN ATENDIÓ"
-
-            ];
-
+        ];
     }
-    /*
-    'id_despacho','despacho','id_elemento','elemento', 'cantidad','observaciones','correo_despacho','mes_solicitud','estado_solicitud'
-    */
-    
+
+    public function map($row): array
+    {
+        return [
+            $row->num_seguimiento ?? 'S/N',
+            $row->id_despacho ?? '',
+            $row->despacho ?? '',
+            $row->circuito ?? '',
+            $row->id_elemento ?? '',
+            $row->elemento ?? '',
+            $row->cantidad ?? 0,
+            $row->cantidad_entregada ?? 0,
+            $row->fecha_solicitud ?? '',
+            $row->fecha_respuesta ?? '',
+            $row->observaciones ?? '',
+            $row->observacion_cierre ?? '',
+            $row->cedula ?? '',
+            $row->nombre ?? '',
+            $row->apellido ?? '',
+            $row->quien_atendio ?? '',
+        ];
+    }
 }

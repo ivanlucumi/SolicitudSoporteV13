@@ -65,12 +65,108 @@ class User extends Authenticatable
     return $this->name . ' ' . $this->lastname;
     }
 
-   public function setPasswordAttribute($password){
-        if(!empty($password)){
-            //dd($password);
-           //$this->attributes['password']= bcrypt($password);
-           $this->attributes['password'] = Hash::make($password);
+    /**
+     * Determina si una cadena ya es un hash válido de Bcrypt o Argon (Laravel 8.5 / Laravel 13).
+     */
+    public static function isAlreadyHashed(mixed $value): bool
+    {
+        if (!is_string($value) || strlen($value) < 30) {
+            return false;
         }
+
+        // Bcrypt ($2y$, $2a$, $2b$ con 2 dígitos de coste y 53 caracteres de salt+hash = 60 caracteres)
+        // Cubre tanto Laravel 8.5 ($2y$10$) como Laravel 13 ($2y$12$)
+        if (preg_match('/^\$2[ayb]\$[0-9]{2}\$[A-Za-z0-9\.\/]{53}$/', $value)) {
+            return true;
+        }
+
+        // Argon2i o Argon2id
+        if (str_starts_with($value, '$argon2i$') || str_starts_with($value, '$argon2id$')) {
+            return true;
+        }
+
+        try {
+            if (\Illuminate\Support\Facades\Hash::isHashed($value)) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+        }
+
+        $info = password_get_info($value);
+        return !empty($info['algo']);
+    }
+
+    /**
+     * Mutador de contraseña compatible con Laravel 8.5 y Laravel 13.
+     * Evita el doble hasheo cuando el framework o un controlador ya envía un Hash::make().
+     */
+    public function setPasswordAttribute($password)
+    {
+        if ($password === null || $password === '') {
+            return;
+        }
+
+        // Si ya viene hasheado (de Laravel 8.5, 13 o por Hash::make), se almacena directo
+        if (self::isAlreadyHashed($password)) {
+            $this->attributes['password'] = $password;
+        } else {
+            $this->attributes['password'] = Hash::make($password);
+        }
+    }
+
+    /**
+     * Valida la contraseña del usuario soportando los hashes de Laravel 8.5, Laravel 13 y formatos heredados.
+     * Si la contraseña estaba en formato legado (MD5, texto plano, etc.), se actualiza automáticamente al estándar actual.
+     */
+    public function checkPassword(?string $plainPassword): bool
+    {
+        if (empty($plainPassword) || empty($this->password)) {
+            return false;
+        }
+
+        // 1. Verificación nativa de Hash de Laravel (Bcrypt cost 10 de L8.5, cost 12 de L13, Argon)
+        try {
+            if (Hash::check($plainPassword, $this->password)) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // Continuar con verificación de contingencia
+        }
+
+        // 2. Verificación nativa de PHP (password_verify)
+        try {
+            if (password_verify($plainPassword, $this->password)) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+        }
+
+        // 3. Compatibilidad con MD5 heredado (32 caracteres hexadecimales)
+        if (strlen($this->password) === 32 && ctype_xdigit($this->password)) {
+            if (hash_equals(md5($plainPassword), $this->password)) {
+                $this->password = $plainPassword;
+                $this->saveQuietly();
+                return true;
+            }
+        }
+
+        // 4. Compatibilidad con SHA1 heredado (40 caracteres hexadecimales)
+        if (strlen($this->password) === 40 && ctype_xdigit($this->password)) {
+            if (hash_equals(sha1($plainPassword), $this->password)) {
+                $this->password = $plainPassword;
+                $this->saveQuietly();
+                return true;
+            }
+        }
+
+        // 5. Compatibilidad con contraseñas en texto plano
+        if (hash_equals((string) $this->password, (string) $plainPassword)) {
+            $this->password = $plainPassword;
+            $this->saveQuietly();
+            return true;
+        }
+
+        return false;
     }
     
      /*  public function Ciudad()

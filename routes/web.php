@@ -357,9 +357,15 @@ Route::middleware(['auth'])->prefix('encuesta/siniestro')->name('encuesta.sinies
     Route::get('/ajax/inventario/{codigo}', [EncuestaSiniestroController::class, 'ajaxInventario'])->name('ajax.inventario');
 
     // ─── DASHBOARD ESTADÍSTICO ADMIN (deben ir antes de /{id}) ───────────────
+    // Ruta con nombre completo: 'encuesta.siniestro.admin.dashboard'
     Route::get('/admin/dashboard', [EncuestaSiniestroController::class, 'adminDashboard'])->name('admin.dashboard');
     Route::get('/admin/exportar/elementos', [EncuestaSiniestroController::class, 'exportarElementos'])->name('admin.exportar.elementos');
     Route::get('/admin/exportar/sin-siniestro', [EncuestaSiniestroController::class, 'exportarSinSiniestro'])->name('admin.exportar.sin');
+
+    // ─── CARGA MASIVA / IMPORTACIÓN EXCEL (deben ir antes de /{id}) ──────────
+    Route::get('/importar', [EncuestaSiniestroController::class, 'importarVista'])->name('importar.vista');
+    Route::get('/plantilla/descargar', [EncuestaSiniestroController::class, 'descargarPlantilla'])->name('plantilla.descargar');
+    Route::post('/importar/procesar', [EncuestaSiniestroController::class, 'procesarImportacion'])->name('importar.procesar');
 
     // Finalizar siniestro (genera PDF + envía correo)
     Route::post('/{id}/finalizar', [EncuestaSiniestroController::class, 'finalizar'])->name('finalizar');
@@ -367,11 +373,14 @@ Route::middleware(['auth'])->prefix('encuesta/siniestro')->name('encuesta.sinies
     Route::post('/{id}/reenviar', [EncuestaSiniestroController::class, 'reenviarCorreo'])->name('reenviar');
     // Descargar PDF
     Route::get('/{id}/pdf', [EncuestaSiniestroController::class, 'generarPdf'])->name('pdf');
+    // Descargar PDF con fotos desde Azure
+    Route::get('/{id}/pdf-con-fotos', [EncuestaSiniestroController::class, 'generarPdfConFotos'])->name('pdf.fotos');
     // Editar
     Route::get('/{id}/editar', [EncuestaSiniestroController::class, 'edit'])->name('edit');
     // Detalle
     Route::get('/{id}', [EncuestaSiniestroController::class, 'show'])->name('show');
 });
+
 
 
 Route::get('/lora/datos/ubicacion/gps', [LoraController::class, 'Index'])->name('ubicacion.lora');
@@ -678,6 +687,7 @@ Route::group(['prefix' => 'registro/expedientes'], function()
     Route::put('/actualizar/expedientes/{id}', [EstadoExpedienteController::class,'update_registro_expedientes'])->name('expediente.actualizar.expediente');
     Route::get('/historial/prestamo', [EstadoExpedienteController::class,'historial_prestamos'])->name('expediente.historial.prestamo');
     Route::get('/historial/prestamo/excel', [EstadoExpedienteController::class,'exportar_historial_prestamos'])->name('expediente.historial.prestamo.excel');
+    Route::post('/unificar', [EstadoExpedienteController::class, 'unificarExpedientes'])->name('expediente.unificar');
 	Route::post('eliminar/expediente/',        [EstadoExpedienteController::class,'destroy'])->name('delete.registro.expediente');
 });
 
@@ -1175,7 +1185,7 @@ Route::get('/logout-redirect', function () {
 Route::get('password/reset',         [ForgotPasswordController::class,'showLinkRequestForm'])->name('password.request');
 Route::post('password/email',        [ForgotPasswordController::class,'sendResetLinkEmail'])->name('password.email');
 Route::get('password/reset/{token}', [ResetPasswordController::class,'showResetForm'])->name('password.reset');
-Route::post('password/reset',        [ResetPasswordController::class,'reset']);
+Route::post('password/reset',        [ResetPasswordController::class,'reset'])->name('password.update');
 
 //
 
@@ -2760,7 +2770,7 @@ Route::group(['prefix' => 'almacen'], function()
     
        Route::get('/',[AlmacenController::class,'Index'])->name('almacen.index');
        Route::get('/solicitudes',[AlmacenController::class,'Solicitudes'])->name('almacen.Solicitudes');
-       Route::get('/historial',[AlmacenController::class,'Historial'])->name('almacen.Historial');
+       Route::match(['get', 'post'], '/historial', [AlmacenController::class, 'Historial'])->name('almacen.Historial');
        Route::get('/elementos',[AlmacenController::class,'Elementos'])->name('almacen.Elementos');
        Route::get('/solicitud/excel',[AlmacenController::class,'solicitudExcel'])->name('almacen.solicitudelemento.excel');
        
@@ -2772,7 +2782,7 @@ Route::group(['prefix' => 'almacen'], function()
        // web.php
        Route::post('/update-cantidad', [AlmacenController::class, 'updateCantidad'])->name('almacen.updateCantidad');
        //historial excel
-       Route::get('/solicitud/historico/excel',[AlmacenController::class,'solicitudExcelHistorial'])->name('almacen.solicitud.Historial.excel');
+       Route::match(['get', 'post'], '/solicitud/historico/excel', [AlmacenController::class, 'solicitudExcelHistorial'])->name('almacen.solicitud.Historial.excel');
               //historial excel
        Route::get('/estado/elemento',[AlmacenController::class,'Elementos'])->name('almacen.Elementos');
        
@@ -2900,6 +2910,9 @@ Route::post('/trabajo-casa/guardar', [\App\Http\Controllers\EncuestaTrabajoCasaC
 // BACKUP DE BASE DE DATOS
 // ==========================================
 Route::get('/backup/generar', [\App\Http\Controllers\Administrador\AzureController::class, 'generarYSubirBackup'])->name('backup.generar');
+Route::get('/backup/subir-existentes', [\App\Http\Controllers\Administrador\AzureController::class, 'subirBackupsExistentes'])->name('backup.subir_existentes');
+// SAS: generar URL temporal para blob privado de Azure
+Route::get('/api/azure/sas', [\App\Http\Controllers\Administrador\AzureController::class, 'generarSasUrl'])->name('azure.sas')->middleware('auth');
 
 // ==========================================
 // MÓDULO PUBLICACIONES (Acuerdos y Circulares)
@@ -2931,4 +2944,63 @@ Route::group(['prefix' => 'admin/votacion', 'middleware' => 'auth'], function() 
     Route::post('/candidatos', [App\Http\Controllers\VotacionController::class, 'storeCandidato'])->name('votacion.candidatos.store');
     Route::delete('/candidatos/{id}', [App\Http\Controllers\VotacionController::class, 'destroyCandidato'])->name('votacion.candidatos.destroy');
     Route::get('/resultados', [App\Http\Controllers\VotacionController::class, 'resultados'])->name('votacion.resultados');
+});
+
+// ==========================================
+// MÓDULO CONSTRASEÑAS DISPOSITIVOS (SOLO ADMINISTRADORES)
+// ==========================================
+Route::middleware(['auth', 'checarsesion', 'administrador'])->prefix('administrador')->group(function () {
+    Route::get('/contrasenas-dispositivos', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'index'])->name('contrasenas_dispositivos.index');
+    Route::get('contrasenas-dispositivos/create', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'create'])->name('contrasenas_dispositivos.create');
+    Route::post('contrasenas-dispositivos', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'store'])->name('contrasenas_dispositivos.store');
+    Route::get('contrasenas-dispositivos/{id}/edit', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'edit'])->name('contrasenas_dispositivos.edit');
+    Route::put('contrasenas-dispositivos/{id}', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'update'])->name('contrasenas_dispositivos.update');
+    Route::delete('contrasenas-dispositivos/{id}', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'destroy'])->name('contrasenas_dispositivos.destroy');
+    Route::post('contrasenas-dispositivos/{id}/revelar', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'revelar'])
+        ->middleware('throttle:10,1')
+        ->name('contrasenas_dispositivos.revelar');
+});
+
+// ==========================================
+// MÓDULO REGISTRO DE INGRESO - SOLICITUD DE EXPEDIENTES / ARCHIVO
+// ==========================================
+Route::middleware(['auth'])->prefix('solicitudExpedientes')->group(function () {
+    // Rutas de Usuario (Juzgados - Registro de Solicitud y Consulta de Histórico)
+     //ARCHIV CENTRAL REGISTRO DE INGRESO EXPEDIENTES BRITILANA Y OTROS
+    Route::get('/archivo/central/solicitudes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'indexUsuario'])->name('usuario.solicitudexpedientes.usuario.index');
+    Route::get('/archivo/central/crear', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create'])->name('usuario.solicitudexpedientes.usuario.create');
+    Route::post('/archivo/central/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'store'])->name('usuario.solicitudexpedientes.usuario.store');
+    Route::get('/archivo/central/solicitud/{id}/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show'])->name('usuario.solicitudexpedientes.show');
+    Route::get('/archivo/central/pdf/{id}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf'])->name('usuario.solicitudexpedientes.pdf');
+    Route::get('/archivo/central/historico-expedientes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes'])->name('usuario.solicitudexpedientes.historico');
+
+});
+
+// Rutas de Oficina Judicial / Archivo / Britilana protegidas con Middleware de Oficina Judicial
+Route::middleware(['auth', 'oficina_judicial'])->prefix('archivo/central')->group(function () {
+    Route::post('/detalle/{id}/actualizar', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'actualizarDetalle'])->name('oficinajudicial.solicitudexpedientes.actualizarDetalle');
+    Route::get('/oficina/control', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'indexOficina'])->name('oficinajudicial.solicitudexpedientes.oficina.control');
+    Route::match(['get', 'post'], '/oficina/{id}/registrar-entrada', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'registrarEntrada'])->name('oficinajudicial.solicitudexpedientes.oficina.entrada');
+    Route::match(['get', 'post'], '/oficina/{id}/registrar-salida', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'registrarSalida'])->name('oficinajudicial.solicitudexpedientes.oficina.salida');
+    Route::get('/oficina/exportar-excel', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'exportarExcel'])->name('oficinajudicial.solicitudexpedientes.oficina.excel');
+    
+    Route::get('/historico-expedientes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes'])->name('oficinajudicial.solicitudexpedientes.historico');
+    Route::get('/archivo/central/historico-expedientes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes']);
+
+    Route::get('/crear', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create'])->name('oficinajudicial.solicitudexpedientes.usuario.create');
+    Route::get('/archivo/central/crear', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create']);
+
+    Route::get('/solicitud/{id}/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show'])->name('oficinajudicial.solicitudexpedientes.show');
+    Route::get('/archivo/central/solicitud/{id}/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show']);
+
+    Route::get('/pdf/{id}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf'])->name('oficinajudicial.solicitudexpedientes.pdf');
+    Route::get('/archivo/central/pdf/{id}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf']);
+});
+
+// Enlace público / directo para firma desde celular o computador (token de firma)
+Route::match(['get', 'post'], '/archivo/central/firmar/{token}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'firmarPublico'])->name('oficinajudicial.solicitudexpedientes.firmar');
+
+// Ruta y panel independiente para Oficina Judicial (Rol 29 y autorizados)
+Route::middleware(['auth', 'oficina_judicial'])->group(function () {
+    Route::get('/oficinajudicial', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'dashboardOficina'])->name('oficinajudicial.index');
 });

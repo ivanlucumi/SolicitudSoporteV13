@@ -299,166 +299,86 @@ class AlmacenController extends Controller
 
     
     
-    
     public function Historial(Request $request)
     {
-        $mesActual = Carbon::now()->month;
-        
-        
-        if($mesActual < 3){
-           $mesActual = 11; 
-        }else{
-            $mesActual =$mesActual-2;
+        $circuitosRaw = auth()->user()->circuito_almacen ?? '';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuito = array_filter(array_map('trim', explode(',', $circuitosUpper)));
+
+        $meses = [
+            '1' => 'ENERO', '2' => 'FEBRERO', '3' => 'MARZO', '4' => 'ABRIL',
+            '5' => 'MAYO', '6' => 'JUNIO', '7' => 'JULIO', '8' => 'AGOSTO',
+            '9' => 'SEPTIEMBRE', '10' => 'OCTUBRE', '11' => 'NOVIEMBRE', '12' => 'DICIEMBRE'
+        ];
+
+        // Obtener el año del primer registro y generar la secuencia consecutiva hasta el año actual
+        $primerAnio = SolicitudAlmacen::whereNotNull('fecha_solicitud')
+            ->selectRaw('MIN(YEAR(fecha_solicitud)) as min_anio')
+            ->value('min_anio');
+
+        if (!$primerAnio) {
+            $primerAnio = 2024;
         }
-        $circuitos =  auth()->user()->circuito_almacen;
-        
-        $circuito = explode(',',$circuitos);
-        
-        $meses = ['1' => 'ENERO', '2' => 'FEBRERO', '3' => 'MARZO','4'=>'ABRIL','5'=>'MAYO','6' => 'JUNIO', '7' => 'JULIO',
-                  '8' => 'AGOSTO','9'=>'SEPTIEMBRE','10'=>'OCTUBRE','11' => 'NOVIEMBRE', '12' => 'DICIEMBRE'];
-                  
-        
-        
-        if(!empty($request->all())){
-            if( auth()->user()->circuito_almacen =="CALI"){
-                
-                $despachos = SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                ->where('num_seguimiento','!=',null)
-                ->where('fecha_respuesta','!=',null)
-                ->distinct('id_despacho')
-                ->pluck('despacho','id_despacho');
-                
-                /* $Solicitudes =SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                ->where('id_despacho',$request->despacho)
-                ->where('num_seguimiento','!=',null)
-                ->where('fecha_respuesta','!=',null)
-                ->where('mes_solicitud',$request->mes)
-                ->select('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->groupBy('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->get();*/
-                
-                $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
-                ->where('id_despacho', $request->despacho)
-                ->whereNotNull('num_seguimiento')
-                ->whereNotNull('fecha_respuesta')
-                ->where('mes_solicitud', $request->mes)
-                ->select('id_despacho', 'num_seguimiento', 'elemento', 'id_elemento', 'cantidad', 'fecha_solicitud', 'observaciones', 'cantidad_entregada', 'quien_atendio')
-                ->get()
-                ->groupBy(['id_despacho', 'num_seguimiento']);
-                
-                //dd($Solicitudes);
-                $despacho =$request->despacho;
-                $mes = $request->mes;
-                
-            }else{
-                
-                 $despachos = SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                ->whereNotNull('num_seguimiento')
-                ->whereNotNull('fecha_respuesta')
-                ->whereIn('circuito', $circuito)
-                ->distinct('id_despacho')
-                ->pluck('despacho','id_despacho');
-                
-                /*$Solicitudes =SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                ->where('id_despacho',$request->despacho)
-                ->where('num_seguimiento','!=',null)
-                ->where('fecha_respuesta','!=',null)
-                ->whereIn('circuito', $circuito)
-                ->where('mes_solicitud',$request->mes)
-                ->select('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->groupBy('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->get();*/
-                
-                $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
-                ->where('id_despacho', $request->despacho)
-                ->whereNotNull('num_seguimiento')
-                ->whereNotNull('fecha_respuesta')
-                ->whereIn('circuito', $circuito)
-                ->where('mes_solicitud', $request->mes)
-                ->select('id_despacho', 'num_seguimiento', 'elemento', 'id_elemento', 'cantidad', 'fecha_solicitud', 'observaciones', 'cantidad_entregada', 'quien_atendio')
-                ->get()
-                ->groupBy(['id_despacho', 'num_seguimiento']);
-                
-                //dd($Solicitudes,' SIN NADA');
-                $despacho =$request->despacho;
-                $mes = $request->mes;
-                
-            }
-                
-        }else{
-            
-            
-            if( auth()->user()->circuito_almacen =="CALI"){
-                //dd( auth()->user()->circuito_almacen);
-                $despachos = SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                ->where('num_seguimiento','!=',null)
-                ->where('fecha_respuesta','!=',null)
-                ->distinct('id_despacho')
-                ->pluck('despacho','id_despacho');
-                
-               /*  $Solicitudes =SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                //->where('id_despacho',$request->despacho)
-                ->where('num_seguimiento','!=',null)
-                ->where('fecha_respuesta','!=',null)
-                //->where('mes_solicitud','>=',$mesActual)
-                ->select('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->groupBy('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->paginate(3000);*/
-                //->get();
-                $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
-                //->where('id_despacho', $request->despacho)
-                ->whereNotNull('num_seguimiento')
-                ->whereNotNull('fecha_respuesta')
-                //->where('mes_solicitud','>',$mesActual)
-                ->select('id_despacho', 'num_seguimiento', 'elemento', 'id_elemento', 'cantidad', 'fecha_solicitud', 'observacion_cierre', 'cantidad_entregada', 'quien_atendio')
-                ->get()
-                ->groupBy(['id_despacho', 'num_seguimiento']);
-                //->paginate(3000);
-                
-                
-                
-                //dd($Solicitudes,'entro',$mesActual);
-                
-            }else{
-                
-                 $despachos = SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                ->where('num_seguimiento','!=',null)
-                ->where('fecha_respuesta','!=',null)
-                ->whereIn('circuito', $circuito)
-                ->distinct('id_despacho')
-                ->pluck('despacho','id_despacho');
-                
-               /* $Solicitudes =SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-                //->where('id_despacho',$request->despacho)
-                ->where('num_seguimiento','!=',null)
-                ->where('fecha_respuesta','!=',null)
-                ->whereIn('circuito', $circuito)
-                //->where('mes_solicitud','>=',$mesActual)
-                ->select('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->groupBy('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada','num_seguimiento','quien_atendio')
-                ->paginate(3000);*/
-                //->get();
-                
-                $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
-                //->where('id_despacho', $request->despacho)
-                ->whereNotNull('num_seguimiento')
-                ->whereNotNull('fecha_respuesta')
-                ->whereIn('circuito', $circuito)
-                //->where('mes_solicitud','>=',$mesActual)
-                ->select('id_despacho', 'num_seguimiento', 'elemento', 'id_elemento', 'cantidad', 'fecha_solicitud', 'observaciones', 'cantidad_entregada', 'quien_atendio')
-                ->get()
-                ->groupBy(['id_despacho', 'num_seguimiento']);
-                //->paginate(3000);
-                
-                
-                
-            }; 
-            $despacho =null;
-            $mes = null;
+
+        $anioActual = (int) date('Y');
+        $minAnio = min((int) $primerAnio, $anioActual);
+        $maxAnio = max((int) $primerAnio, $anioActual);
+
+        // Rango de años consecutivos en orden descendente (ej: 2026, 2025, 2024)
+        $anios = range($maxAnio, $minAnio);
+
+        // Despachos disponibles para el usuario
+        $despachosQuery = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
+            ->whereNotNull('num_seguimiento');
+
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'CALI' && $circuitosUpper !== 'TODOS') {
+            $despachosQuery->whereIn('circuito', $circuito);
         }
-        
-        //dd($Solicitudes);
-        return view('Almacen.Historico',compact('Solicitudes','despachos','despacho','meses','mes'));
+
+        $despachos = $despachosQuery->distinct('id_despacho')->pluck('despacho', 'id_despacho');
+
+        // Construcción de la consulta para el listado de histórico
+        $query = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
+            ->whereNotNull('num_seguimiento');
+
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'CALI' && $circuitosUpper !== 'TODOS') {
+            $query->whereIn('circuito', $circuito);
+        }
+
+        // Filtro por Despacho
+        if ($request->filled('despacho')) {
+            $query->where('id_despacho', $request->despacho);
+        }
+
+        // Filtro por Año
+        if ($request->filled('anio')) {
+            $query->whereYear('fecha_solicitud', $request->anio);
+        }
+
+        // Filtro por Mes
+        if ($request->filled('mes')) {
+            $query->where('mes_solicitud', $request->mes);
+        }
+
+        $despacho = $request->despacho;
+        $mes = $request->mes;
+        $anio = $request->anio;
+
+        $totalRegistros = (clone $query)->count();
+
+        $Solicitudes = $query->select(
+            'id', 'id_despacho', 'despacho', 'num_seguimiento', 'elemento',
+            'id_elemento', 'cantidad', 'fecha_solicitud', 'observaciones',
+            'observacion_cierre', 'cantidad_entregada', 'quien_atendio',
+            'fecha_respuesta', 'circuito'
+        )
+        ->orderBy('fecha_solicitud', 'desc')
+        ->get()
+        ->groupBy(['id_despacho', 'num_seguimiento']);
+
+        return view('Almacen.Historico', compact(
+            'Solicitudes', 'despachos', 'despacho', 'meses', 'mes', 'anios', 'anio', 'totalRegistros'
+        ));
     }
     
     
@@ -696,86 +616,172 @@ class AlmacenController extends Controller
     
     
     
-      //DESCARGAR FACTURA DE CUMPLIMIENTO
-   public function solicitudExcel(Request $request){
-       
-       $circuitos =  auth()->user()->circuito_almacen;
+      //DESCARGAR FACTURA DE CUMPLIMIENTO / EXCEL DE SOLICITUDES
+    public function solicitudExcel(Request $request){
+        ini_set('memory_limit', '1024M');
+        set_time_limit(300);
+
+        $circuitos = auth()->user()->circuito_almacen;
+        $circuito = explode(',', $circuitos);
         
-        $circuito = explode(',',$circuitos);
-       
-       $fecha=Carbon::Now();
-       // $dia_semana=$fecha->dayOfWeek;
-       $mes = $fecha->month;
-       
-       $solicitudes = SolicitudAlmacen::select('id_despacho', 'despacho', 'id_elemento', 'elemento', 'cantidad', 'fecha_solicitud', 'observaciones','fecha_respuesta','cantidad_entregada','cedula','nombre','apellido')
-            ->where('num_seguimiento', null)
-            ->where('fecha_respuesta', null)
-            ->where('mes_solicitud', $mes);
+        $fecha = Carbon::now();
+        $mes = $fecha->month;
         
-        if (empty($request->all())) {
-            if ($circuitos != "CALI") {
-                $solicitudes = $solicitudes->whereIn('circuito', $circuito);
-            }
-        } else {
-            if ($circuitos != "CALI") {
-                $solicitudes = $solicitudes->whereIn('circuito', $circuito);
-                
-            }
+        $solicitudes = SolicitudAlmacen::select(
+            'id', 'num_seguimiento', 'id_despacho', 'despacho', 'circuito',
+            'id_elemento', 'elemento', 'cantidad', 'cantidad_entregada',
+            'fecha_solicitud', 'fecha_respuesta', 'observaciones',
+            'observacion_cierre', 'cedula', 'nombre', 'apellido', 'quien_atendio'
+        )
+        ->whereNull('num_seguimiento')
+        ->whereNull('fecha_respuesta')
+        ->where('mes_solicitud', $mes);
+         
+        if ($circuitos != "CALI") {
+            $solicitudes->whereIn('circuito', $circuito);
+        }
+
+        if ($request->filled('despacho')) {
             $solicitudes->where('id_despacho', $request->despacho);
-            
-            
         }
-        $solicitudes = $solicitudes->get();
-       // dd($solicitudes);
 
-       if ($solicitudes->isEmpty()) {
-          return back()->with('error', 'No hay informacion para descargar.');  
+        if (!$solicitudes->exists()) {
+            return back()->with('error', 'No hay información para descargar.');  
         }
-        //dd($notificaciones);
 
-        return (new AlmacenExport($solicitudes))->download('Solicitud_Elementos.xlsx', \Maatwebsite\Excel\Excel::XLSX);
+        return (new AlmacenExport($solicitudes))->download('Solicitud_Elementos_' . date('Ymd_His') . '.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
 
+    //DESCARGAR EXCEL DEL HISTORIAL (POR MES, POR AÑO O COMPLETO)
+    public function solicitudExcelHistorial(Request $request){
+        ini_set('memory_limit', '1024M');
+        set_time_limit(300);
 
-     //DESCARGAR EXCEL DEL HOSTORIAL
-   public function solicitudExcelHistorial(Request $request){
-       
-       $fecha=Carbon::Now();
-       // $dia_semana=$fecha->dayOfWeek;
-       $mes = $request->mes;
-       $circuitos =  auth()->user()->circuito_almacen;
-        
-        $circuito = explode(',',$circuitos);
-       
-        $solicitudes = SolicitudAlmacen::select('id_despacho', 'despacho', 'id_elemento', 'elemento', 'cantidad', 'fecha_solicitud', 'observaciones','fecha_respuesta','cantidad_entregada','cedula','nombre','apellido','quien_atendio')
-            ->where('num_seguimiento', '!=',null)
-            ->where('fecha_respuesta', '!=',null)
-            ->where('mes_solicitud', $mes);
-        
-        if (empty($request->all())) {
-            if ($circuitos != "CALI") {
-                $solicitudes = $solicitudes->whereIn('circuito', $circuito);
+        $circuitosRaw = auth()->user()->circuito_almacen ?? '';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuito = array_filter(array_map('trim', explode(',', $circuitosUpper)));
+
+        $query = SolicitudAlmacen::select(
+            'id', 'num_seguimiento', 'id_despacho', 'despacho', 'circuito',
+            'id_elemento', 'elemento', 'cantidad', 'cantidad_entregada',
+            'fecha_solicitud', 'fecha_respuesta', 'observaciones',
+            'observacion_cierre', 'cedula', 'nombre', 'apellido', 'quien_atendio'
+        );
+
+        $tipoDescarga = $request->input('tipo_descarga');
+
+        // Si no es descarga absoluta de todo, priorizar solicitudes con seguimiento
+        if ($tipoDescarga !== 'todo') {
+            $query->whereNotNull('num_seguimiento');
+        }
+
+        // Restringir por circuito solo si el usuario tiene circuito asignado distinto de CALI o TODOS
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'CALI' && $circuitosUpper !== 'TODOS') {
+            $query->whereIn('circuito', $circuito);
+        }
+
+        if ($request->filled('despacho')) {
+            $query->where('id_despacho', $request->despacho);
+        }
+
+        $nombrePartes = ['Historico_Almacen'];
+
+        if ($tipoDescarga === 'todo') {
+            $nombrePartes[] = 'Todos_Los_Registros';
+        } elseif ($tipoDescarga === 'anio') {
+            if ($request->filled('anio')) {
+                $query->whereYear('fecha_solicitud', $request->anio);
+                $nombrePartes[] = 'Anio_' . $request->anio;
+            } else {
+                $nombrePartes[] = 'Todos_Los_Registros';
             }
         } else {
-            if ($circuitos != "CALI") {
-                $solicitudes = $solicitudes->whereIn('circuito', $circuito);
+            if ($request->filled('anio')) {
+                $query->whereYear('fecha_solicitud', $request->anio);
+                $nombrePartes[] = 'Anio_' . $request->anio;
             }
-            
+
+            if ($request->filled('mes')) {
+                $query->where('mes_solicitud', $request->mes);
+                $nombrePartes[] = 'Mes_' . $request->mes;
+            }
+
+            if (!$request->filled('anio') && !$request->filled('mes')) {
+                $nombrePartes[] = 'Todos_Los_Registros';
+            }
         }
-        
-        $solicitudes = $solicitudes->get();
 
-       if ($solicitudes->isEmpty()) {
-          return back()->with('error', 'No hay informacion para descargar.');  
+        $nombrePartes[] = date('Ymd_His');
+        $nombreArchivo = implode('_', $nombrePartes);
+
+        if (!$query->exists()) {
+            return back()->with('error', 'No se encontraron registros con los filtros seleccionados para descargar.');  
         }
 
-        
-        
-        $nombre = "Historico_Solicitud_Elementos_Mes_".$mes.".xlsx";
+        $query->orderBy('fecha_solicitud', 'desc');
 
-        //dd($notificaciones);
+        // Intentar exportación con Maatwebsite Excel
+        try {
+            if ($request->formato === 'csv') {
+                return (new AlmacenExport($query))->download($nombreArchivo . '.csv', \Maatwebsite\Excel\Excel::CSV);
+            }
 
-        return (new AlmacenExport($solicitudes))->download($nombre, \Maatwebsite\Excel\Excel::XLSX);
+            return (new AlmacenExport($query))->download($nombreArchivo . '.xlsx', \Maatwebsite\Excel\Excel::XLSX);
+        } catch (\Throwable $e) {
+            // Fallback directo con streaming CSV: 100% garantizado sin consumir memoria RAM ni depender de librerías externas
+            return response()->streamDownload(function () use ($query) {
+                $handle = fopen('php://output', 'w');
+                // Agregar BOM UTF-8 para que Excel reconozca tildes y caracteres especiales directamente
+                fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+
+                fputcsv($handle, [
+                    "NUMERO SEGUIMIENTO",
+                    "DESPACHO ID",
+                    "DESPACHO",
+                    "CIRCUITO",
+                    "ID ELEMENTO",
+                    "ELEMENTO",
+                    "CANTIDAD SOLICITADA",
+                    "CANTIDAD ENTREGADA",
+                    "FECHA SOLICITUD",
+                    "FECHA RESPUESTA",
+                    "OBSERVACIONES",
+                    "OBSERVACION CIERRE",
+                    "TITULAR DESPACHO CEDULA",
+                    "TITULAR DESPACHO NOMBRE",
+                    "TITULAR DESPACHO APELLIDO",
+                    "QUIEN ATENDIÓ"
+                ], ';');
+
+                $query->chunk(500, function ($filas) use ($handle) {
+                    foreach ($filas as $row) {
+                        fputcsv($handle, [
+                            $row->num_seguimiento ?? 'S/N',
+                            $row->id_despacho ?? '',
+                            $row->despacho ?? '',
+                            $row->circuito ?? '',
+                            $row->id_elemento ?? '',
+                            $row->elemento ?? '',
+                            $row->cantidad ?? 0,
+                            $row->cantidad_entregada ?? 0,
+                            $row->fecha_solicitud ?? '',
+                            $row->fecha_respuesta ?? '',
+                            $row->observaciones ?? '',
+                            $row->observacion_cierre ?? '',
+                            $row->cedula ?? '',
+                            $row->nombre ?? '',
+                            $row->apellido ?? '',
+                            $row->quien_atendio ?? '',
+                        ], ';');
+                    }
+                });
+
+                fclose($handle);
+            }, $nombreArchivo . '.csv', [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$nombreArchivo}.csv\"",
+            ]);
+        }
     }
     
     public function indexExcel()

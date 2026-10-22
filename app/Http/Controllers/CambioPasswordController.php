@@ -11,45 +11,53 @@ use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
+use App\Support\RoleHome;
+
 class CambioPasswordController extends Controller
 {
     public function __construct()
     {
-       // $this->middleware('auth');
+        $this->middleware('auth');
     }
 
-
-    
-public function showChangePasswordForm(){
-	
-        
+    public function showChangePasswordForm()
+    {
         return view('auth.changepassword');
     }
 
+    public function changePassword(Request $request)
+    {
+        $validatedData = $request->validate([
+            'current-password' => 'required',
+            'new-password'     => 'required|string|min:6|confirmed',
+        ], [
+            'new-password.min'       => 'La nueva contraseña debe tener al menos 6 caracteres.',
+            'new-password.confirmed' => 'La confirmación de la nueva contraseña no coincide.',
+        ]);
 
-    public function changePassword(Request $request){
+        $user = auth()->user();
 
-		if (!(Hash::check($request->get('current-password'),  auth()->user()->password))) {
-		// The passwords matches
-		return redirect()->back()->with("error","Su contraseña actual no coincide con la contraseña que proporcionó. Inténtalo de nuevo.");
-		}
-		if(strcmp($request->get('current-password'), $request->get('new-password')) == 0){
-		//Current password and new password are same
-		return redirect()->back()->with("error","
-La nueva contraseña no puede ser igual a su contraseña actual. Por favor, elija una contraseña diferente.");
-		}
-		$validatedData = $request->validate([
-		'current-password' => 'required',
-		'new-password' => 'required|string|min:6|confirmed',
-		]);
-		//Change Password
-		$user =  auth()->user();
-		$user->password = $request->get('new-password');
-		//$user->password = Hash::make( $request->get('new-password'));
-		$user->cambiopassword = 1;
-		$user->save();
-		
-		return Redirect::to('/administrador')->with("success","Contraseña Cambiada Correctamente !");
-}
+        // Validar contraseña actual compatible con Laravel 8.5 y Laravel 13
+        $isValidCurrent = method_exists($user, 'checkPassword')
+            ? $user->checkPassword($request->get('current-password'))
+            : Hash::check($request->get('current-password'), $user->password);
 
+        if (!$isValidCurrent) {
+            return redirect()->back()->with("error", "Su contraseña actual no coincide con la registrada en el sistema. Inténtalo de nuevo.");
+        }
+
+        if (strcmp($request->get('current-password'), $request->get('new-password')) == 0) {
+            return redirect()->back()->with("error", "La nueva contraseña no puede ser igual a su contraseña actual. Por favor, elija una contraseña diferente.");
+        }
+
+        // Asignar nueva contraseña: setPasswordAttribute aplica Hash::make($password) una sola vez
+        $user->password = $request->get('new-password');
+        $user->cambiopassword = 1;
+        $user->save();
+
+        // Redirigir a la vista correspondiente según el rol del usuario (RoleHome)
+        $destination = RoleHome::pathFor($user->rol);
+
+        return redirect($destination)->with("success", "¡Contraseña actualizada correctamente!");
+    }
 }

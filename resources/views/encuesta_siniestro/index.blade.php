@@ -53,6 +53,14 @@
   text-decoration:none; transition: all 0.2s;
 }
 .btn-nuevo:hover { transform:translateY(-2px); box-shadow: 0 4px 14px rgba(192,57,43,0.4); color:#fff; }
+.btn-masivo {
+  background: linear-gradient(135deg, #1b5e20, #27ae60);
+  color:#fff; padding:10px 20px; border-radius:24px; font-weight:600;
+  border:none; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+  font-size:0.9rem; box-shadow: 0 2px 8px rgba(39,174,96,0.3);
+  text-decoration:none; transition: all 0.2s;
+}
+.btn-masivo:hover { transform:translateY(-2px); box-shadow: 0 4px 14px rgba(39,174,96,0.4); color:#fff; text-decoration:none; }
 
 table.sin-table { width:100%; border-collapse:collapse; }
 table.sin-table thead { background: var(--sin-primary); color:#fff; }
@@ -71,9 +79,14 @@ table.sin-table tr:hover td { background:#f7fafd; }
     <h2><i class="fa fa-exclamation-triangle"></i> Encuesta de Siniestros</h2>
     <small>Registre y gestione los siniestros de elementos del despacho</small>
   </div>
-  <a href="{{ route('encuesta.siniestro.create') }}" class="btn-nuevo">
-    <i class="fa fa-plus-circle"></i> Nuevo Siniestro
-  </a>
+  <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+    <a href="{{ route('encuesta.siniestro.importar.vista') }}" class="btn-masivo">
+      <i class="fa fa-file-excel-o"></i> Carga Masiva Excel
+    </a>
+    <a href="{{ route('encuesta.siniestro.create') }}" class="btn-nuevo">
+      <i class="fa fa-plus-circle"></i> Nuevo Siniestro
+    </a>
+  </div>
 </div>
 
 {{-- Filtros --}}
@@ -166,8 +179,12 @@ table.sin-table tr:hover td { background:#f7fafd; }
               <i class="fa fa-eye"></i>
             </a>
           @endif
-          <a href="{{ route('encuesta.siniestro.pdf', $s->id) }}" class="btn-accion btn-pdf" title="Descargar PDF" target="_blank">
+          <a href="{{ route('encuesta.siniestro.pdf', $s->id) }}" class="btn-accion btn-pdf" title="Descargar PDF sin fotos" target="_blank">
             <i class="fa fa-file-pdf-o"></i>
+          </a>
+          <a href="{{ route('encuesta.siniestro.pdf.fotos', $s->id) }}" class="btn-accion" title="Descargar PDF con Fotografías de Azure" target="_blank"
+             style="background:#27ae60; color:#fff;">
+            <i class="fa fa-camera"></i>
           </a>
           @if(!$s->correo_enviado || true)
           <button onclick="reenviarCorreo({{ $s->id }})" class="btn-accion btn-email" title="Reenviar correo">

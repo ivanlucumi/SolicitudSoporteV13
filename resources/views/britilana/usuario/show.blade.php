@@ -1,0 +1,509 @@
+@extends('layouts.usuarios')
+
+@section('title', 'Detalle de Solicitud de Ingreso ' . $solicitud->codigo_solicitud)
+
+@push('style')
+<style>
+    /* Resetear contenedor de AdminLTE para adaptarse al 100% sin desbordarse */
+    .box.box-danger {
+        border-top: none !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    .box.box-danger > .box-header { display: none !important; }
+    .box.box-danger > .container-fluid { padding: 0 !important; }
+    .content-wrapper {
+        background-color: #f8fafc !important;
+    }
+
+    .ofj-container {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 0 5px 30px 5px;
+        margin: 0;
+        overflow-x: hidden;
+    }
+</style>
+@endpush
+
+@section('content')
+<div class="ofj-container">
+    <section class="content-header" style="padding: 10px 0 15px 0;">
+        <div class="row align-items-center">
+            <div class="col-md-7">
+                <h1 style="font-size: 24px; font-weight: 700; color: #0f172a; margin: 0;">
+                    <i class="fa fa-file-text-o text-primary"></i> Solicitud de Ingreso: {{ $solicitud->codigo_solicitud }}
+                </h1>
+                <p style="color: #64748b; margin-top: 5px; font-size: 13px;">
+                    Sede: <strong style="color: #0f172a;">{{ $solicitud->sede }}</strong> 
+                    &nbsp;|&nbsp; 
+                    <i class="fa fa-calendar-plus-o text-primary"></i> Radicada: <strong style="color: #0284c7;">{{ $solicitud->created_at ? $solicitud->created_at->format('d/m/Y H:i') : '-' }}</strong>
+                    &nbsp;|&nbsp; 
+                    <i class="fa fa-calendar-check-o text-yellow"></i> Visita Programada: <strong style="color: #0f172a;">{{ $solicitud->fecha_ingreso ? $solicitud->fecha_ingreso->format('d/m/Y') : '-' }}</strong>
+                </p>
+            </div>
+            <div class="col-md-5 text-right" style="padding-top: 10px;">
+                <a href="{{ $esOficina ? route('usuario.solicitudexpedientes.usuario.index') : route('usuario.solicitudexpedientes.usuario.index') }}" class="btn btn-default" style="border-radius: 6px; font-weight: 600; margin-right: 4px;">
+                    <i class="fa fa-arrow-left"></i> {{ $esOficina ? 'Volver al Control' : 'Mis Solicitudes' }}
+                </a>
+                <a href="{{ route('usuario.solicitudexpedientes.historico') }}" class="btn btn-info" style="border-radius: 6px; font-weight: 600; margin-right: 4px;">
+                    <i class="fa fa-history"></i> Histórico
+                </a>
+                <a href="{{ route('usuario.solicitudexpedientes.pdf', $solicitud->id) }}" target="_blank" class="btn btn-danger" style="border-radius: 6px; font-weight: 600;">
+                    <i class="fa fa-file-pdf-o"></i> Formato PDF
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="content" style="padding: 0;">
+        @if(session('success'))
+            <div class="alert alert-success alert-dismissible" style="border-radius: 6px; font-weight: 600;">
+                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                <i class="icon fa fa-check"></i> {{ session('success') }}
+            </div>
+        @endif
+
+        @if(session('error'))
+            <div class="alert alert-danger alert-dismissible" style="border-radius: 6px; font-weight: 600;">
+                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                <i class="icon fa fa-ban"></i> {{ session('error') }}
+            </div>
+        @endif
+
+        @if(isset($errors) && $errors->any())
+            <div class="alert alert-danger alert-dismissible" style="border-radius: 6px;">
+                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                <ul style="margin-bottom: 0;">
+                    @foreach($errors->all() as $err)
+                        <li>{{ $err }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if(!empty($estaFinalizada))
+            <!-- AVISO DE SOLICITUD FINALIZADA Y CERRADA (AUDITORÍA E INTEGRIDAD) -->
+            <div class="alert alert-success" style="border-radius: 8px; font-size: 14px; padding: 16px 20px; margin-bottom: 20px; border-left: 5px solid #16a34a; background-color: #f0fdf4; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                    <div>
+                        <h4 style="margin: 0 0 5px 0; font-weight: 700; color: #166534; font-size: 16px;">
+                            <i class="fa fa-lock"></i> Solicitud Cerrada y Finalizada (Auditoría e Integridad)
+                        </h4>
+                        <p style="margin: 0; color: #15803d; font-size: 13px;">
+                            Esta solicitud cuenta con todas sus firmas digitales registradas (Entrada y Salida).
+                            <strong>Por motivos de auditoría, trazabilidad y seguridad legal, todos los botones y campos de edición han sido inactivos y el registro no permite cambios ni guardar modificaciones.</strong>
+                        </p>
+                    </div>
+                    <div style="margin-top: 8px;">
+                        <span class="label label-success" style="font-size: 13px; padding: 6px 14px; border-radius: 4px;">
+                            <i class="fa fa-check-circle"></i> Visita Concluida
+                        </span>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        <!-- ESTADO Y DATOS BÁSICOS -->
+
+            <!-- RELACIÓN DE EXPEDIENTES (PERMITE CAMBIAR ¿SE LLEVÓ / RETIRÓ? Y OBSERVACIONES) -->
+            <div class="box box-primary" style="border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 20px;">
+                <div class="box-header with-border" style="background-color: #f1f5f9; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                    <div>
+                        <h3 class="box-title" style="font-size: 16px; font-weight: 700; color: #0f172a; margin: 0;">
+                            <i class="fa fa-folder-open text-primary"></i> Control de Expedientes Solicitados ({{ $solicitud->expedientes->count() }})
+                        </h3>
+                        <p class="text-muted" style="margin: 4px 0 0 0; font-size: 12px;">
+                            @if($puedeEditar)
+                                <i class="fa fa-info-circle text-info"></i> Puede cambiar el estado de <strong>¿Se Llevó / Retiró? (SI / NO)</strong> y escribir las observaciones correspondientes por cada expediente.
+                            @elseif(!empty($estaFinalizada))
+                                <i class="fa fa-lock text-success"></i> Visita concluida y con todas las firmas registradas. Registro cerrado para modificaciones.
+                            @else
+                                <i class="fa fa-info-circle text-info"></i> Relación de expedientes solicitados y su verificación de retiro efectuada por Archivo.
+                            @endif
+                        </p>
+                    </div>
+                    <div style="margin-top: 5px;">
+                        @if($puedeEditar)
+                            <button type="submit" class="btn btn-sm btn-primary" style="font-weight: 700; border-radius: 4px;">
+                                <i class="fa fa-save"></i> Guardar Cambios
+                            </button>
+                        @elseif(!empty($estaFinalizada))
+                            <span class="label label-success" style="font-size: 11px; padding: 5px 10px; border-radius: 4px;">
+                                <i class="fa fa-lock"></i> Finalizada (Inactivo para edición)
+                            </span>
+                        @else
+                            <span class="label label-default" style="font-size: 11px; padding: 5px 10px; border-radius: 4px;">
+                                <i class="fa fa-lock"></i> Solo lectura (Usuario)
+                            </span>
+                        @endif
+                    </div>
+                </div>
+                <div class="box-body no-padding table-responsive">
+                    <table class="table table-bordered table-striped" style="margin-bottom: 0;">
+                        <thead style="background-color: #1e293b; color: #ffffff;">
+                            <tr>
+                                <th style="width: 45px; text-align: center;">Item</th>
+                                <th style="width: 200px;">Radicación (23 Dígitos)</th>
+                                <th>Demandante(s)</th>
+                                <th>Demandado(s)</th>
+                                <th style="width: 100px; text-align: center;">Bodega / Caja</th>
+                                <th style="width: 160px; text-align: center; background-color: #0f172a;">¿Se Llevó / Retiró?</th>
+                                <th style="width: 250px;">Observaciones del Expediente</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($solicitud->expedientes as $exp)
+                                <tr style="vertical-align: middle;">
+                                    <td style="text-align: center; font-weight: 700;">{{ $exp->item }}</td>
+                                    <td>
+                                        <strong style="color: #0284c7; font-family: monospace; font-size: 13px; letter-spacing: 0.5px;">
+                                            {{ $exp->radicacion }}
+                                        </strong>
+                                    </td>
+                                    <td>{{ $exp->demandante ?: '-' }}</td>
+                                    <td>{{ $exp->demandado ?: '-' }}</td>
+                                    <td style="text-align: center; font-size: 11px;">
+                                        B: <strong>{{ $exp->bodega ?: '-' }}</strong><br>
+                                        C: <strong>{{ $exp->caja_numero ?: '-' }}</strong>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        @if($puedeEditar)
+                                            <select name="expedientes[{{ $exp->id }}][entregado]" 
+                                                    class="form-control input-sm select-entrega" 
+                                                    onchange="cambiarColorSelect(this);"
+                                                    style="font-weight: 700; border-radius: 4px; border: 2px solid {{ $exp->entregado == 'SI' ? '#16a34a' : '#dc2626' }}; color: {{ $exp->entregado == 'SI' ? '#16a34a' : '#dc2626' }}; background-color: {{ $exp->entregado == 'SI' ? '#f0fdf4' : '#fef2f2' }};">
+                                                <option value="SI" {{ $exp->entregado !== 'NO' ? 'selected' : '' }} style="color: #16a34a; font-weight: 700;">SI - SE LLEVÓ</option>
+                                                <option value="NO" {{ $exp->entregado === 'NO' ? 'selected' : '' }} style="color: #dc2626; font-weight: 700;">NO - NO RETIRADO</option>
+                                            </select>
+                                        @else
+                                            @if($exp->entregado == 'SI')
+                                                <span class="label label-success" style="font-size: 11px; padding: 4px 8px; border-radius: 4px; display: inline-block;">
+                                                    <i class="fa fa-check"></i> SE LLEVÓ
+                                                </span>
+                                            @else
+                                                <span class="label label-danger" style="font-size: 11px; padding: 4px 8px; border-radius: 4px; display: inline-block;">
+                                                    <i class="fa fa-times"></i> NO RETIRADO
+                                                </span>
+                                            @endif
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if($puedeEditar)
+                                            <input type="text" 
+                                                   name="expedientes[{{ $exp->id }}][observaciones]" 
+                                                   value="{{ $exp->observaciones }}" 
+                                                   class="form-control input-sm" 
+                                                   placeholder="Ej: Solo lleva este expediente / No ubicado" 
+                                                   style="text-transform: uppercase;">
+                                        @else
+                                            @if($exp->observaciones)
+                                                <span style="color: #b91c1c; font-weight: 600; font-size: 12px;">
+                                                    <i class="fa fa-comment-o"></i> {{ $exp->observaciones }}
+                                                </span>
+                                            @else
+                                                <span class="text-muted" style="font-size: 12px;">-</span>
+                                            @endif
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted" style="padding: 20px;">No se registraron expedientes.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- CONTROL OFICINA JUDICIAL: SEGURIDAD, HORAS Y FIRMAS -->
+            <div class="row">
+                <!-- Columna Seguridad y Responsable OFJ -->
+                <div class="col-md-5">
+                    <div class="box box-info" style="border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+                        <div class="box-header with-border" style="background-color: #f1f5f9; padding: 12px 18px;">
+                            <h3 class="box-title" style="font-size: 15px; font-weight: 700; color: #0f172a;">
+                                <i class="fa fa-shield text-info"></i> Control de Seguridad y Responsable OFJ
+                            </h3>
+                        </div>
+                        <div class="box-body" style="padding: 18px;">
+                            @if($puedeEditar)
+                                <!-- Campo Responsable OFJ -->
+                                <div class="form-group" style="margin-bottom: 15px;">
+                                    <label style="font-weight: 700; color: #1e293b; font-size: 13px; display: block; margin-bottom: 4px;">
+                                        Responsable OFJ:
+                                        @if(empty($solicitud->control_ofj_nombre))
+                                            <span class="label label-warning" style="font-size: 11px; margin-left: 5px;">Pendiente asignación</span>
+                                        @else
+                                            <span class="label label-success" style="font-size: 11px; margin-left: 5px;">Asignado</span>
+                                        @endif
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="text" 
+                                               name="control_ofj_nombre" 
+                                               id="control_ofj_nombre" 
+                                               class="form-control" 
+                                               value="{{ $solicitud->control_ofj_nombre ?: trim((auth()->user()->name ?? '') . ' ' . (auth()->user()->lastname ?? '')) }}" 
+                                               placeholder="Nombre del funcionario OFJ responsable" 
+                                               style="text-transform: uppercase; font-weight: 600;">
+                                        <span class="input-group-btn">
+                                            <button type="button" class="btn btn-default" onclick="asignarResponsableActual();" title="Asignarme como responsable actual">
+                                                <i class="fa fa-user"></i> Asignarme
+                                            </button>
+                                        </span>
+                                    </div>
+                                    <small class="text-muted">Puede modificar el nombre del responsable o hacer clic en "Asignarme".</small>
+                                </div>
+
+                                <hr style="margin: 12px 0;">
+
+                                <!-- Implementos de Seguridad (Guantes, Tapabocas, Escalera: SI o NO) -->
+                                <label style="font-weight: 700; color: #1e293b; font-size: 13px; display: block; margin-bottom: 6px;">
+                                    Implementos de Seguridad (Marcar SI / NO):
+                                </label>
+                                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 6px; margin-bottom: 15px;">
+                                    <div class="row text-center">
+                                        <!-- Guantes -->
+                                        <div class="col-xs-4">
+                                            <span style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 6px; color: #1e293b;">Guantes:</span>
+                                            <div class="btn-group" data-toggle="buttons">
+                                                <label class="btn btn-xs btn-default {{ $solicitud->guantes == 'SI' ? 'active btn-success' : '' }}" id="lbl-g-si">
+                                                    <input type="radio" name="guantes" value="SI" {{ $solicitud->guantes == 'SI' ? 'checked' : '' }} onchange="actualizarSeguridadUI();"> SI
+                                                </label>
+                                                <label class="btn btn-xs btn-default {{ $solicitud->guantes != 'SI' ? 'active btn-danger' : '' }}" id="lbl-g-no">
+                                                    <input type="radio" name="guantes" value="NO" {{ $solicitud->guantes != 'SI' ? 'checked' : '' }} onchange="actualizarSeguridadUI();"> NO
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <!-- Tapabocas -->
+                                        <div class="col-xs-4">
+                                            <span style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 6px; color: #1e293b;">Tapabocas:</span>
+                                            <div class="btn-group" data-toggle="buttons">
+                                                <label class="btn btn-xs btn-default {{ $solicitud->tapabocas == 'SI' ? 'active btn-success' : '' }}" id="lbl-t-si">
+                                                    <input type="radio" name="tapabocas" value="SI" {{ $solicitud->tapabocas == 'SI' ? 'checked' : '' }} onchange="actualizarSeguridadUI();"> SI
+                                                </label>
+                                                <label class="btn btn-xs btn-default {{ $solicitud->tapabocas != 'SI' ? 'active btn-danger' : '' }}" id="lbl-t-no">
+                                                    <input type="radio" name="tapabocas" value="NO" {{ $solicitud->tapabocas != 'SI' ? 'checked' : '' }} onchange="actualizarSeguridadUI();"> NO
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <!-- Escalera -->
+                                        <div class="col-xs-4">
+                                            <span style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 6px; color: #1e293b;">Escalera:</span>
+                                            <div class="btn-group" data-toggle="buttons">
+                                                <label class="btn btn-xs btn-default {{ $solicitud->escalera == 'SI' ? 'active btn-success' : '' }}" id="lbl-e-si">
+                                                    <input type="radio" name="escalera" value="SI" {{ $solicitud->escalera == 'SI' ? 'checked' : '' }} onchange="actualizarSeguridadUI();"> SI
+                                                </label>
+                                                <label class="btn btn-xs btn-default {{ $solicitud->escalera != 'SI' ? 'active btn-danger' : '' }}" id="lbl-e-no">
+                                                    <input type="radio" name="escalera" value="NO" {{ $solicitud->escalera != 'SI' ? 'checked' : '' }} onchange="actualizarSeguridadUI();"> NO
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- MOTIVO POR EL CUAL NO USA LOS IMPLEMENTOS DE SEGURIDAD OBSERVACIONES (RECUDRO SEGÚN MODELO) -->
+                                <div id="boxMotivoImplementos" style="border: 2px solid #0f172a; border-radius: 4px; overflow: hidden; margin-bottom: 15px; background: #ffffff;">
+                                    <div style="border-bottom: 1px solid #0f172a; padding: 6px 10px; text-align: center; background-color: #ffffff;">
+                                        <div style="font-size: 12px; font-weight: 800; color: #000000; line-height: 1.2; text-transform: uppercase;">
+                                            MOTIVO POR EL CUAL NO<br>USA LOS IMPLEMENTOS DE<br>SEGURIDAD
+                                        </div>
+                                        <div style="font-size: 12px; font-weight: 800; color: #000000; border-top: 1px solid #e2e8f0; margin-top: 4px; padding-top: 3px; letter-spacing: 0.5px;">
+                                            OBSERVACIONES
+                                        </div>
+                                    </div>
+                                    <div style="padding: 6px;">
+                                        <textarea name="motivo_no_implementos" 
+                                                  id="txt_motivo_no_implementos" 
+                                                  rows="3" 
+                                                  class="form-control" 
+                                                  placeholder="Especifique detalladamente el motivo y observaciones..." 
+                                                  style="text-transform: uppercase; border: none; box-shadow: none; font-size: 12px; resize: vertical;">{{ $solicitud->motivo_no_implementos }}</textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Observaciones Generales -->
+                                <div class="form-group" style="margin-bottom: 15px;">
+                                    <label style="font-weight: 600; font-size: 12px; color: #475569;">Observaciones Generales de la Solicitud:</label>
+                                    <textarea name="observaciones" 
+                                              rows="2" 
+                                              class="form-control" 
+                                              placeholder="Observaciones adicionales..." 
+                                              style="text-transform: uppercase; font-size: 12px;">{{ $solicitud->observaciones }}</textarea>
+                                </div>
+
+                                <!-- Botón de Guardar Cambios -->
+                                <div style="margin-top: 15px;">
+                                    <button type="submit" class="btn btn-primary btn-block btn-lg" style="font-weight: 700; font-size: 14px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                                        <i class="fa fa-save"></i> Guardar Cambios
+                                    </button>
+                                </div>
+                            @else
+                                <!-- MODO LECTURA PARA ROL USUARIO -->
+                                <div style="margin-bottom: 15px;">
+                                    <label class="text-muted" style="font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 4px;">Funcionario Responsable OFJ:</label>
+                                    <div style="font-weight: 700; color: #0f172a; font-size: 14px;">
+                                        @if($solicitud->control_ofj_nombre)
+                                            <i class="fa fa-user-circle text-primary"></i> {{ $solicitud->control_ofj_nombre }}
+                                        @else
+                                            <span class="label label-warning" style="font-size: 12px;">Pendiente asignación por Archivo</span>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                <hr style="margin: 12px 0;">
+
+                                <label class="text-muted" style="font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 8px;">Implementos de Seguridad:</label>
+                                <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px 8px; margin-bottom: 15px;">
+                                    <div class="row text-center">
+                                        <div class="col-xs-4">
+                                            <span style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 5px; color: #475569;">Guantes:</span>
+                                            @if($solicitud->guantes == 'SI')
+                                                <span class="label label-success" style="font-size: 11px; padding: 4px 8px;"><i class="fa fa-check"></i> SI</span>
+                                            @else
+                                                <span class="label label-danger" style="font-size: 11px; padding: 4px 8px;"><i class="fa fa-times"></i> NO</span>
+                                            @endif
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <span style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 5px; color: #475569;">Tapabocas:</span>
+                                            @if($solicitud->tapabocas == 'SI')
+                                                <span class="label label-success" style="font-size: 11px; padding: 4px 8px;"><i class="fa fa-check"></i> SI</span>
+                                            @else
+                                                <span class="label label-danger" style="font-size: 11px; padding: 4px 8px;"><i class="fa fa-times"></i> NO</span>
+                                            @endif
+                                        </div>
+                                        <div class="col-xs-4">
+                                            <span style="font-size: 11px; font-weight: 700; display: block; margin-bottom: 5px; color: #475569;">Escalera:</span>
+                                            @if($solicitud->escalera == 'SI')
+                                                <span class="label label-success" style="font-size: 11px; padding: 4px 8px;"><i class="fa fa-check"></i> SI</span>
+                                            @else
+                                                <span class="label label-danger" style="font-size: 11px; padding: 4px 8px;"><i class="fa fa-times"></i> NO</span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Recuadro de Motivo de no uso de implementos -->
+                                <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; margin-bottom: 12px; background: #ffffff;">
+                                    <label class="text-muted" style="font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 4px;">Motivo / Observaciones Seguridad:</label>
+                                    <div style="font-size: 12px; color: #1e293b; font-weight: 500;">
+                                        {{ $solicitud->motivo_no_implementos ?: 'Ninguna / Utilizó implementos correspondientes' }}
+                                    </div>
+                                </div>
+
+                                <!-- Observaciones Generales -->
+                                <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; margin-bottom: 12px; background: #ffffff;">
+                                    <label class="text-muted" style="font-size: 11px; text-transform: uppercase; display: block; margin-bottom: 4px;">Observaciones Generales:</label>
+                                    <div style="font-size: 12px; color: #1e293b; font-weight: 500;">
+                                        {{ $solicitud->observaciones ?: 'Sin observaciones registradas' }}
+                                    </div>
+                                </div>
+
+                                @if(!empty($estaFinalizada))
+                                    <div class="alert alert-success" style="font-size: 12px; margin-bottom: 0; border-radius: 6px; background-color: #f0fdf4; border-color: #bbf7d0; color: #166534;">
+                                        <i class="fa fa-lock"></i> <strong>Visita Concluida y Bloqueada:</strong> Esta solicitud cuenta con todas las firmas requeridas. No se permiten más modificaciones por auditoría.
+                                    </div>
+                                @else
+                                    <div class="alert alert-info" style="font-size: 12px; margin-bottom: 0; border-radius: 6px; background-color: #f0f9ff; border-color: #bae6fd; color: #0369a1;">
+                                        <i class="fa fa-info-circle"></i> <strong>Nota:</strong> Los implementos de seguridad, entrega física de expedientes y registro de firmas son gestionados por el personal de Oficina Judicial / Archivo.
+                                    </div>
+                                @endif
+                            @endif
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Columna Registro de Entrada y Salida con Firmas -->
+                <div class="col-md-7">
+                    <div class="box box-success" style="border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+                        <div class="box-header with-border" style="background-color: #f1f5f9; padding: 12px 18px;">
+                            <h3 class="box-title" style="font-size: 15px; font-weight: 700; color: #0f172a;">
+                                <i class="fa fa-pencil-square-o text-success"></i> Firmas Digitales y Tiempos de Visita
+                            </h3>
+                        </div>
+                        <div class="box-body" style="padding: 18px;">
+                            <div class="row">
+                                <!-- Entrada -->
+                                <div class="col-md-6 text-center">
+                                    <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; background-color: #ffffff;">
+                                        <h4 style="font-size: 14px; font-weight: 700; color: #16a34a; margin: 0 0 8px 0;">
+                                             <i class="fa fa-sign-in"></i> Hora de Entrada: {{ $solicitud->hora_entrada ?: 'Pendiente' }}
+                                        </h4>
+                                        <div style="height: 120px; border: 1px dashed #cbd5e1; border-radius: 4px; display: flex; align-items: center; justify-content: center; background-color: #f8fafc;">
+                                            @if($solicitud->firma_entrada)
+                                                <img src="{{ $solicitud->firma_entrada }}" alt="Firma Entrada" style="max-height: 110px; max-width: 95%;">
+                                            @else
+                                                <span class="text-muted" style="font-size: 12px;">Sin firma de entrada</span>
+                                            @endif
+                                        </div>
+                                        <small class="text-muted" style="display: block; margin-top: 5px;">Firma de Recibido / Ingreso</small>
+                                    </div>
+                                </div>
+
+                                <!-- Salida -->
+                                <div class="col-md-6 text-center">
+                                    <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; background-color: #ffffff;">
+                                        <h4 style="font-size: 14px; font-weight: 700; color: #0284c7; margin: 0 0 8px 0;">
+                                            <i class="fa fa-sign-out"></i> Hora de Salida: {{ $solicitud->hora_salida ?: 'Pendiente' }}
+                                        </h4>
+                                        <div style="height: 120px; border: 1px dashed #cbd5e1; border-radius: 4px; display: flex; align-items: center; justify-content: center; background-color: #f8fafc;">
+                                            @if($solicitud->firma_salida)
+                                                <img src="{{ $solicitud->firma_salida }}" alt="Firma Salida" style="max-height: 110px; max-width: 95%;">
+                                            @else
+                                                <span class="text-muted" style="font-size: 12px;">Sin firma de salida</span>
+                                            @endif
+                                        </div>
+                                        <small class="text-muted" style="display: block; margin-top: 5px;">Firma al Salir</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+    </section>
+</div>
+
+<script>
+    function cambiarColorSelect(sel) {
+        if (sel.value === 'SI') {
+            sel.style.borderColor = '#16a34a';
+            sel.style.color = '#16a34a';
+            sel.style.backgroundColor = '#f0fdf4';
+        } else {
+            sel.style.borderColor = '#dc2626';
+            sel.style.color = '#dc2626';
+            sel.style.backgroundColor = '#fef2f2';
+        }
+    }
+
+    function asignarResponsableActual() {
+        const miNombre = "{{ trim((auth()->user()->name ?? '') . ' ' . (auth()->user()->lastname ?? '')) }}";
+        const input = document.getElementById('control_ofj_nombre');
+        if (input) {
+            input.value = miNombre ? miNombre.toUpperCase() : 'OFICINA JUDICIAL';
+        }
+    }
+
+    function actualizarSeguridadUI() {
+        const g = document.querySelector('input[name="guantes"]:checked')?.value || 'NO';
+        const t = document.querySelector('input[name="tapabocas"]:checked')?.value || 'NO';
+        const e = document.querySelector('input[name="escalera"]:checked')?.value || 'NO';
+
+        if (window.$) {
+            $('#lbl-g-si').toggleClass('btn-success active', g === 'SI').toggleClass('btn-default', g !== 'SI');
+            $('#lbl-g-no').toggleClass('btn-danger active', g === 'NO').toggleClass('btn-default', g !== 'NO');
+
+            $('#lbl-t-si').toggleClass('btn-success active', t === 'SI').toggleClass('btn-default', t !== 'SI');
+            $('#lbl-t-no').toggleClass('btn-danger active', t === 'NO').toggleClass('btn-default', t !== 'NO');
+
+            $('#lbl-e-si').toggleClass('btn-success active', e === 'SI').toggleClass('btn-default', e !== 'SI');
+            $('#lbl-e-no').toggleClass('btn-danger active', e === 'NO').toggleClass('btn-default', e !== 'NO');
+        }
+    }
+</script>
+@endsection

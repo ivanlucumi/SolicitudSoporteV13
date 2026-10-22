@@ -37,8 +37,11 @@
 					<th scope="row">{{$user->name}} {{$user->lastname}}</th>
 					<th scope="row">{{$user->email}}</th>
 					<th >{{$user->rol}}</th>
-					<th scope="row"> 
-    					<a href="{{ route('admin.reset.password', $user->id) }}" class="btn btn-warning btn-xs fa fa-key mb-2" title="reset password"></a>
+					<th >
+    					<a href="{{ route('admin.reset.password', $user->id) }}" 
+    					   onclick="return confirm('¿Está seguro de restablecer la contraseña de {{ $user->name }} a la clave temporal 123456?');" 
+    					   class="btn btn-warning btn-xs fa fa-key mb-2" 
+    					   title="Restablecer contraseña a 123456"></a>
     								
     				    <a href="{{ route('user.edit', $user->id) }}" class="btn btn-primary btn-xs fa fa-pencil" title="editar usuario"></a>
     						  		

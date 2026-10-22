@@ -34,6 +34,7 @@ class RoleHome
         '25' => '/almacen',
         '27' => 'conductores',
         '28' => 'encuestas-llamadas',
+        '29' => 'oficinajudicial',
     ];
 
     public static function pathFor(mixed $rol): string

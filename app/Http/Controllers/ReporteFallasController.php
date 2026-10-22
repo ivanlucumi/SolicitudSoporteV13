@@ -136,20 +136,50 @@ class ReporteFallasController extends Controller
      */
     public function buscarEmpleado(Request $request)
     {
-        $cedula = $request->get('cedula');
+        $cedula = trim($request->get('cedula', ''));
         if (!$cedula) {
             return response()->json(['encontrado' => false]);
         }
 
-        $empleado = \App\Models\Empleado::where('cedulaE', $cedula)->first();
+        $empleado = \App\Models\Empleado::where('cedulaE', $cedula)
+            ->orWhere('cedulaE', (string)(int)$cedula)
+            ->first();
 
         if ($empleado) {
+            $codDependencia = trim($empleado->cod_dependencia ?: '');
+            $codDespacho = trim($empleado->cod_despacho ?: '');
+            $dependenciaTitular = trim($empleado->dependencia_titular ?: '');
+
+            // 1. Intentar resolver el despacho en la tabla Despacho
+            $despacho = null;
+            // Verificar primero cod_despacho
+            if ($codDespacho) {
+                $despacho = \App\Models\Despacho::where('codigoDespacho', $codDespacho)->first();
+            }
+            // Luego verificar cod_dependencia
+            if (!$despacho && $codDependencia) {
+                $despacho = \App\Models\Despacho::where('codigoDespacho', $codDependencia)->first();
+            }
+            // Si no se encuentra por código, buscar por nombre exacto o similar
+            if (!$despacho && $dependenciaTitular) {
+                $despacho = \App\Models\Despacho::where('nombreDespacho', $dependenciaTitular)->first();
+                if (!$despacho) {
+                    $despacho = \App\Models\Despacho::where('nombreDespacho', 'like', '%' . $dependenciaTitular . '%')->first();
+                }
+            }
+
+            $codigoJuzgado = $despacho ? (string)$despacho->codigoDespacho : ($codDespacho ?: ($codDependencia ?: $dependenciaTitular));
+            $nombreJuzgado = $despacho ? $despacho->nombreDespacho : $dependenciaTitular;
+
             return response()->json([
                 'encontrado' => true,
                 'nombre_completo' => trim($empleado->nameE . ' ' . $empleado->lastnameE),
                 'cargo' => $empleado->cargo_titular ?? '',
-                'codigo_juzgado' => $empleado->cod_dependencia ?? $empleado->cod_despacho ?? '',
-                'juzgado' => $empleado->dependencia_titular ?? ''
+                'codigo_juzgado' => $codigoJuzgado,
+                'juzgado' => $nombreJuzgado,
+                'cod_despacho' => $codDespacho,
+                'cod_dependencia' => $codDependencia,
+                'dependencia_titular' => $dependenciaTitular
             ]);
         }
 

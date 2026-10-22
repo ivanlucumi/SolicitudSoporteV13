@@ -46,14 +46,18 @@ class ResetPasswordNotification extends Notification
      */
     public function toMail($notifiable)
     {
-        return (new MailMessage)
-           
-            ->subject('REseteo de Contraseña')
-            ->greeting('Cordial Saludo '. $notifiable->name)
-            ->line('Se ha remitido este correo por solicitud de reseteo de contraseña.')
-            ->action('Recuperar contraseña', url(config('app.url').route('password.reset', $this->token, false)))
-            ->line('Si no realizaste esta solicitud, no se requiere realizar ninguna otra acción.')
-            ->salutation('Feliz dia!!');
+        $resetUrl = route('password.reset', [
+            'token' => $this->token,
+            'email' => $notifiable->getEmailForPasswordReset(),
+        ]);
 
+        return (new MailMessage)
+            ->subject('Restablecimiento de Contraseña - SIRIS')
+            ->greeting('Cordial Saludo ' . $notifiable->name)
+            ->line('Se ha remitido este correo por solicitud de restablecimiento de contraseña.')
+            ->action('Restablecer Contraseña', $resetUrl)
+            ->line('Este enlace para restablecer la contraseña caducará en ' . config('auth.passwords.users.expire', 60) . ' minutos.')
+            ->line('Si no realizaste esta solicitud, puedes omitir este mensaje.')
+            ->salutation('Atentamente, Equipo SIRIS');
     }
 }

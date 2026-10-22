@@ -1,138 +1,193 @@
 @extends('layouts.expedientes')
-<!--ponerle titulo a la paginga-->
-@section('title', 'Reportes de Expedientes En Prestamo')
-@section('cabecera', 'Expedientes en Prestamo')
-
-
+@section('title', 'Expedientes En Préstamo')
+@section('cabecera', 'Expedientes en Préstamo')
 
 @section('content')
-<div class="row">
-    <div class="" style="text-align: center">
-            <nav class="navbar navbar-light bg-light">
-              <form action="{{ route('expediente.pestamo') }}" method="GET" class="form-inline">
-                <input class="form-control mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por Radicado / NI" autocomplete="off" aria-label="Search" type="text" name="radicado" id="radicado" value="{{ request('radicado') }}">
-                <input class="form-control mr-sm-2 shadow" placeholder="Buscar Demandante / Demandado" autocomplete="off" aria-label="Search" type="text" name="nombre" id="nombre" value="{{ request('nombre') }}">
-                
-                <button class="btn btn-warning my-2 my-sm-0 shadow" type="submit">BUSCAR EXPEDIENTE EN PRÉSTAMO</button>
-              </form>
-            </nav>
-          </div>
-</div>
-<hr>
 
-<div class="container-fluid">
-<div class="row">
-  <div class="col-xs-1">
-
-  </div>
-  <div class="col-xs-10">
-    <div class="card mb-3" >
-        <div class="row no-gutters">
-
-          <div class="col-md-12">
-            <div class="card-body">
-              <p class="card-text"><h2><strong><center>LISTADO DE EXPEDIENTES EN PR&Eacute;STAMO </center></strong></h2> </p>
-              <br>
-
-             </div>
-          </div>
-        </div>
-      </div>
-  </div>
-  <div class="col-xs-1">
-
-  </div>
-</div>
-
-<div class="row">
-        <div class="box-body">
-          <div class="row">
-            <div class="table-responsive">
-                <table id="table9" class="table table-bordered table-striped" >
-                  <thead class="shadow" style="background-color: #004182; color: #fff;">
-                    <tr>
-                      <th>RADICACI&Oacute;N</th>
-                        <th>NI</th>
-                        <th>PROCESADO</th>
-                        <th>DELITO</th>
-                        <th>SEDE</th>
-                        <th>PREST&Oacute;</th>
-                        <th>FECHA</th>
-                        <th>FECHA ESPERADA</th>
-                        <th>OBSERVACIONES</th>
-                        <th>QUIEN PRESTA</th>
-                        <th>ACCI&Oacute;N</th>
-                    </tr>
-                  </thead>
-
-
-                  @if($prestamos != null)
-                      @foreach($prestamos as $solicitud)
-                              <tbody data-id="{!!$solicitud->id!!}"  class="buscar">
-                                      @php
-                                          $isOverdue = $solicitud->fecha_esperada_devolucion && \Carbon\Carbon::parse($solicitud->fecha_esperada_devolucion)->isPast();
-                                      @endphp
-                                      <tr class="table-light" style="{{ $isOverdue ? 'color: red;' : '' }}">
-                                        <th scope="row"> {{$solicitud->Expediente->radicado}} </th>
-                                          <th scope="row"> {{$solicitud->Expediente->ni}} </th>
-                                          <th scope="row">
-                                            {{$solicitud->Expediente->cedula_procesado}}<br>
-                                            {{$solicitud->Expediente->nombre_procesado}}
-                                        </th>
-                                          <th scope="row"> {{$solicitud->Expediente->delito}} </th>
-                                          <th scope="row"> {{$solicitud->Expediente->sede}} </th>
-                                          <th scope="row"> {{$solicitud->prestado_a_nombre}} </th>
-                                          <th scope="row">
-                                            {{$solicitud->prestado_a_fecha}}<br>
-                                            {{$solicitud->prestado_a_despacho}}
-
-                                        </th>
-                                          <th scope="row">
-                                            @if($solicitud->fecha_esperada_devolucion)
-                                                @if(\Carbon\Carbon::parse($solicitud->fecha_esperada_devolucion)->isPast())
-                                                    <span style="color: red; font-weight: bold;">{{$solicitud->fecha_esperada_devolucion}} (Vencido)</span>
-                                                @else
-                                                    {{$solicitud->fecha_esperada_devolucion}}
-                                                @endif
-                                            @else
-                                                N/A
-                                            @endif
-                                          </th>
-                                          <th scope="row"> {{$solicitud->observaciones}} </th>
-                                          <th scope="row"> {{$solicitud->quien_presta}} </th>
-                                          <th scope="row">
-                                            <!--a href="" data-target="#modal-entregar-{{$solicitud->id}}" data-toggle="modal"><button class="btn btn-danger fa fa-exchange trasladar"></button></a-->
-                                            <a  class="btn btn-primary btn-group-sm col-lg-offset-2 active expedientes_entregar" id="{{ $solicitud->id }}"
-                                                data-toggle="modal" href="#modal-entregar" data-product_id="{{$solicitud->id}}"
-                                                data-expediente="{{$solicitud->Expediente->radicado}}"
-                                                data-procesado="{{$solicitud->Expediente->nombre_procesado}}"
-                                                > <i class="fa fa-exchange trasladar"></i>
-                                            </a>
-                                          </th>
-
-
-                                      </tr>
-                              </tbody>
-
-                      @endforeach
-                  @else
-
-                        @endif
-
-
-                </table>
+<!-- 1. HERO HEADER -->
+<div class="exp-hero-header">
+    <div class="exp-hero-title">
+        <h2>
+            <i class="fa fa-hand-holding-box fa-book"></i> Expedientes en Préstamo
+        </h2>
+        <p>Control de expedientes entregados en calidad de préstamo y registro oportuno de devoluciones.</p>
+    </div>
+    <div class="exp-kpi-grid">
+        <div class="exp-kpi-card">
+            <div class="exp-kpi-icon prestamo">
+                <i class="fa fa-share-square-o"></i>
             </div>
-          </div>
+            <div class="exp-kpi-info">
+                <span class="exp-kpi-num">{{ $prestamos ? count($prestamos) : 0 }}</span>
+                <span class="exp-kpi-label">Actualmente en Préstamo</span>
+            </div>
         </div>
-  </div>
+    </div>
+</div>
 
+<!-- 2. BARRA DE ACCIONES -->
+<div class="exp-actions-card">
+    <div class="exp-btn-group">
+        <a href="{{ route('expediente.registrar.expediente') }}" class="btn-modern btn-modern-primary">
+            <i class="fa fa-folder-open"></i> Ir a Gestión de Expedientes
+        </a>
+        <a href="{{ route('expediente.historial.prestamo') }}" class="btn-modern btn-modern-outline">
+            <i class="fa fa-history"></i> Ver Historial de Devoluciones
+        </a>
+    </div>
+</div>
+
+<!-- 3. PANEL DE BÚSQUEDA Y FILTROS -->
+<div class="exp-search-box">
+    <div class="exp-search-header">
+        <h4><i class="fa fa-search"></i> Búsqueda de Expedientes en Préstamo</h4>
+    </div>
+    <div class="exp-search-body">
+        <form action="{{ route('expediente.pestamo') }}" method="GET">
+            <div class="exp-search-grid">
+                <div class="exp-search-field">
+                    <label for="radicado">Radicado / NI</label>
+                    <div class="input-group">
+                        <span class="input-group-addon"><i class="fa fa-barcode"></i></span>
+                        <input class="form-control @error('radicado') is-invalid @enderror" 
+                               placeholder="Buscar radicación o NI..." 
+                               autocomplete="off" 
+                               type="text" 
+                               name="radicado" 
+                               id="radicado" 
+                               value="{{ request('radicado') }}">
+                    </div>
+                </div>
+                <div class="exp-search-field">
+                    <label for="nombre">Demandante / Demandado / Funcionario</label>
+                    <div class="input-group">
+                        <span class="input-group-addon"><i class="fa fa-user"></i></span>
+                        <input class="form-control" 
+                               placeholder="Nombre o identificación..." 
+                               autocomplete="off" 
+                               type="text" 
+                               name="nombre" 
+                               id="nombre" 
+                               value="{{ request('nombre') }}">
+                    </div>
+                </div>
+                <div class="exp-search-actions">
+                    <button class="btn-modern btn-modern-primary" type="submit">
+                        <i class="fa fa-search"></i> Filtrar
+                    </button>
+                    @if(request()->hasAny(['radicado', 'nombre']))
+                        <a href="{{ route('expediente.pestamo') }}" class="btn-modern btn-modern-outline" title="Limpiar filtros">
+                            <i class="fa fa-times"></i> Limpiar
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
+        @error('radicado')
+            <div class="alert alert-danger" style="margin-top: 12px; margin-bottom: 0;">{{ $message }}</div>
+        @enderror
+    </div>
+</div>
+
+<!-- 4. TABLA DE EXPEDIENTES EN PRÉSTAMO -->
+<div class="exp-table-card">
+    <div class="exp-table-container">
+        <table id="table9" class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Radicación</th>
+                    <th>NI</th>
+                    <th>Procesado</th>
+                    <th>Delito</th>
+                    <th>Sede</th>
+                    <th>Prestó A (Funcionario)</th>
+                    <th>Fecha Préstamo / Despacho</th>
+                    <th>Fecha Esperada</th>
+                    <th>Observaciones</th>
+                    <th>Quien Presta</th>
+                    <th style="text-align: center;">Acción</th>
+                </tr>
+            </thead>
+            @if($prestamos != null)
+                @foreach($prestamos as $solicitud)
+                    <tbody data-id="{!!$solicitud->id!!}" class="buscar">
+                        @php
+                            $isOverdue = $solicitud->fecha_esperada_devolucion && \Carbon\Carbon::parse($solicitud->fecha_esperada_devolucion)->isPast();
+                        @endphp
+                        <tr>
+                            <td style="font-weight: 700; color: #003f75;">
+                                {{ $solicitud->Expediente->radicado ?? 'N/A' }}
+                            </td>
+                            <td>
+                                {{ $solicitud->Expediente->ni ?? 'N/A' }}
+                            </td>
+                            <td>
+                                <strong style="color: #1e293b;">{{ $solicitud->Expediente->nombre_procesado ?? 'N/A' }}</strong>
+                                @if(!empty($solicitud->Expediente->cedula_procesado))
+                                    <br><small class="text-muted"><i class="fa fa-id-card-o"></i> CC: {{ $solicitud->Expediente->cedula_procesado }}</small>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge-modern badge-modern-muted">
+                                    {{ $solicitud->Expediente->delito ?? 'N/A' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-modern badge-modern-purple">
+                                    <i class="fa fa-map-marker"></i> {{ $solicitud->Expediente->sede ?? 'N/A' }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ $solicitud->prestado_a_nombre }}</strong>
+                            </td>
+                            <td>
+                                <i class="fa fa-calendar-o text-muted"></i> {{ $solicitud->prestado_a_fecha }}<br>
+                                <small class="text-muted"><i class="fa fa-university"></i> {{ $solicitud->prestado_a_despacho }}</small>
+                            </td>
+                            <td>
+                                @if($solicitud->fecha_esperada_devolucion)
+                                    @if($isOverdue)
+                                        <span class="badge-modern badge-modern-danger" title="Fecha límite vencida">
+                                            <i class="fa fa-clock-o"></i> {{ $solicitud->fecha_esperada_devolucion }} (Vencido)
+                                        </span>
+                                    @else
+                                        <span class="badge-modern badge-modern-purple">
+                                            <i class="fa fa-calendar-check-o"></i> {{ $solicitud->fecha_esperada_devolucion }}
+                                        </span>
+                                    @endif
+                                @else
+                                    <span class="text-muted">N/A</span>
+                                @endif
+                            </td>
+                            <td style="max-width: 220px; font-size: 11px;">
+                                {{ $solicitud->observaciones ?? '-' }}
+                            </td>
+                            <td style="font-size: 11px;">
+                                {{ $solicitud->quien_presta }}
+                            </td>
+                            <td style="text-align: center; white-space: nowrap;">
+                                <a class="btn-action-round btn-action-prestamo expedientes_entregar" 
+                                   id="{{ $solicitud->id }}"
+                                   href="javascript:void(0)" 
+                                   data-product_id="{{ $solicitud->id }}"
+                                   data-expediente="{{ $solicitud->Expediente->radicado ?? '' }}"
+                                   data-procesado="{{ $solicitud->Expediente->nombre_procesado ?? '' }}"
+                                   title="Registrar devolución de expediente">
+                                    <i class="fa fa-exchange"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                @endforeach
+            @endif
+        </table>
+    </div>
 </div>
 
 @include('Expedientes.ModalDevolverExpediente')
 @include('Expedientes.ModalRealizarPrestamo')
 
-
-<!--CONSULTA INGRESO -->
+<!-- CONSULTA INGRESO -->
 <form id="form-reporte-incidente" action="{{ route('reporte.incidente',':ID_ID') }}" method="POST">
     @csrf
 </form>
@@ -141,60 +196,55 @@
 <script src="/tablefilter/tablefilter.js"></script>
 <script src="/js/filterPrestamo.js"></script>
 
-
 <script>
-$('a.expedientes_entregar').click(function () {
-    let id = $(this).attr('id');
-    var token = $('#token').val();
-    console.log(id)
+$('a.expedientes_entregar').click(function (e) {
+    e.preventDefault();
+    let id = $(this).attr('id') || $(this).data('product_id');
+    var token = $('meta[name="csrf-token"]').attr('content') || $('#token').val();
+
+    // Limpiar campos antes de la consulta
+    $('#modal_devolver_expediente #id_expediente').val(id);
+    $('#modal_devolver_expediente #id_prestamo').val(id);
+    $('#modal_devolver_expediente #observaciones').val('');
+    $('#modal_devolver_expediente #box_obs_previas').hide();
+    $('#modal_devolver_expediente #txt_obs_previas').text('');
 
     $.ajax({
-              headers: {'X-CSRF-TOKEN': token},
-              url: '/registro/expedientes/consultar/expediente/'+id,
-              type: 'GET',
-              datatype: 'json',
-              data: $('#form').serialize(),
-              /*data: { 'asignatura': asignatura,
-                      'personaAcargo':personaAcargo,
-                      'programa': programa,
-                      'salon': salon,
-                      'fechaI': fechaI,
+        headers: {'X-CSRF-TOKEN': token},
+        url: '/registro/expedientes/consultar/expediente/' + id,
+        type: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            if (data && data.length > 0) {
+                var item = data[0];
+                var procesado = (item.expediente && item.expediente.nombre_procesado)
+                    ? ((item.expediente.cedula_procesado ? item.expediente.cedula_procesado + ' - ' : '') + item.expediente.nombre_procesado)
+                    : 'N/A';
+                var radicado = (item.expediente && item.expediente.radicado) ? item.expediente.radicado : 'N/A';
+                var prestadoA = (item.prestado_a_nombre || '') + (item.prestado_a_cedula ? ' (' + item.prestado_a_cedula + ')' : '');
 
-                    },*/
-                success:function(data){
-                console.log(data);
-                $('#modal_devolver_expediente #id_expediente').val(id);
-                $('#modal_devolver_expediente #procesado').val(data[0].expediente.cedula_procesado +" "+ data[0].expediente.nombre_procesado);
-                $('#modal_devolver_expediente #expediente').val(data[0].expediente.radicado);
-                $('#modal_devolver_expediente #prestado_a_despacho').val(data[0].prestado_a_despacho);
-                $('#modal_devolver_expediente #prestado_a_cedula').val(data[0].prestado_a_cedula +" "+ data[0].prestado_a_nombre);
+                $('#modal_devolver_expediente #id_expediente').val(item.id || id);
+                $('#modal_devolver_expediente #id_prestamo').val(item.id || id);
+                $('#modal_devolver_expediente #expediente').val(radicado);
+                $('#modal_devolver_expediente #procesado').val(procesado);
+                $('#modal_devolver_expediente #prestado_a_despacho').val(item.prestado_a_despacho || 'N/A');
+                $('#modal_devolver_expediente #prestado_a_cedula').val(prestadoA || 'N/A');
+
+                if (item.observaciones && item.observaciones.trim() !== '') {
+                    $('#modal_devolver_expediente #txt_obs_previas').text(item.observaciones);
+                    $('#modal_devolver_expediente #box_obs_previas').show();
+                }
+
                 $('#modal_devolver_expediente').modal('show');
-              },
-
-               error: function() {
-                //window.location.reload();
-                alert("No se encuentra informacion del expediente");
-              }
-            })
+            } else {
+                alert("No se encuentra información del expediente seleccionado.");
+            }
+        },
+        error: function() {
+            alert("No se pudo consultar la información del expediente. Intente nuevamente.");
+        }
+    });
 });
-
- /*$('#entregarExpediente').click(function (event) {
-    console.log(event,"hola")
-    var id = $(event.target).data('product_id');
-    var expediente = $(event.target).data('expediente');
-    var procesado = $(event.target).data('procesado');
-    console.log(id,expediente,procesado)
-    $('#id_expediente').val(id);
-    $('#expediente').val(expediente);
-    $('#procesado').val(procesado);
-
-    $('#modal_devolver_expediente').modal('show');
-});*/
-
 </script>
-
-
-
-
 
 @endsection

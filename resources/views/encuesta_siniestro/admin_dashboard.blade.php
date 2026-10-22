@@ -271,16 +271,21 @@ table.ds-table.green-head thead tr { background: #2e7d32; }
     <p>Resumen ejecutivo de equipos siniestrados y despachos sin reporte &bull; Rol Administrador</p>
   </div>
   <div class="ds-export-group">
+    {{-- Carga Masiva --}}
+    <a href="{{ route('encuesta.siniestro.importar.vista') }}"
+       class="btn-export" style="background:#00796b; color:#fff;" title="Carga Masiva de Siniestros">
+      <i class="fa fa-cloud-upload"></i> Carga Masiva Excel
+    </a>
     {{-- Exportar con los filtros activos --}}
-    <a href="{{ route('admin.exportar.elementos', $filtros) }}"
+    <a href="{{ route('encuesta.siniestro.admin.exportar.elementos', $filtros) }}"
        class="btn-export btn-export-green" id="btn-excel-elementos" title="Descargar Excel de equipos siniestrados">
       <i class="fa fa-file-excel-o"></i> Excel Equipos
     </a>
-    <a href="{{ route('admin.exportar.sin', array_intersect_key($filtros, array_flip(['despacho','ciudad']))) }}"
+    <a href="{{ route('encuesta.siniestro.admin.exportar.sin', array_intersect_key($filtros, array_flip(['despacho','ciudad']))) }}"
        class="btn-export btn-export-teal" id="btn-excel-sin" title="Descargar Excel de despachos sin siniestro">
       <i class="fa fa-file-excel-o"></i> Excel Sin Siniestro
     </a>
-    <a href="{{ route('index') }}" class="btn-export btn-export-back">
+    <a href="{{ route('encuesta.siniestro.index') }}" class="btn-export btn-export-back">
       <i class="fa fa-arrow-left"></i> Volver
     </a>
   </div>
@@ -359,7 +364,7 @@ table.ds-table.green-head thead tr { background: #2e7d32; }
 {{-- ══════════════════════ FILTROS ══════════════════════ --}}
 <div class="filter-card">
   <h6><i class="fa fa-filter"></i> Filtrar registros</h6>
-  <form method="GET" action="{{ route('admin.dashboard') }}" id="form-filtros">
+  <form method="GET" action="{{ route('encuesta.siniestro.admin.dashboard') }}" id="form-filtros">
     <div class="row" style="display:flex; flex-wrap:wrap; align-items:flex-end;">
       <div class="col-md-2 col-sm-4" style="margin-bottom: 10px;">
         <label style="font-size:.8rem;font-weight:600;">Despacho / Juzgado</label>
@@ -401,7 +406,7 @@ table.ds-table.green-head thead tr { background: #2e7d32; }
         <button type="submit" class="btn btn-primary btn-sm" style="height:34px;padding:0 12px;">
           <i class="fa fa-search"></i> Filtrar
         </button>
-        <a href="{{ route('admin.dashboard') }}" class="btn btn-default btn-sm" style="height:34px;padding:0 12px;display:flex;align-items:center;">
+        <a href="{{ route('encuesta.siniestro.admin.dashboard') }}" class="btn btn-default btn-sm" style="height:34px;padding:0 12px;display:flex;align-items:center;">
           <i class="fa fa-times"></i> Limpiar
         </a>
       </div>
@@ -416,7 +421,7 @@ table.ds-table.green-head thead tr { background: #2e7d32; }
     Equipos Siniestrados por Despacho / Juzgado
     <span class="section-badge red">{{ $elementosSiniestrados->count() }} registros</span>
   </h5>
-  <a href="{{ route('admin.exportar.elementos', $filtros) }}"
+  <a href="{{ route('encuesta.siniestro.admin.exportar.elementos', $filtros) }}"
      class="btn-export btn-export-green" style="font-size:.8rem;padding:7px 14px;">
     <i class="fa fa-file-excel-o"></i> Descargar Excel
   </a>
@@ -506,7 +511,7 @@ table.ds-table.green-head thead tr { background: #2e7d32; }
     Despachos / Juzgados Sin Siniestro Registrado
     <span class="section-badge green">{{ $despachosSinRegistro->count() }} despachos</span>
   </h5>
-  <a href="{{ route('admin.exportar.sin', array_intersect_key($filtros, array_flip(['despacho','ciudad']))) }}"
+  <a href="{{ route('encuesta.siniestro.admin.exportar.sin', array_intersect_key($filtros, array_flip(['despacho','ciudad']))) }}"
      class="btn-export btn-export-teal" style="font-size:.8rem;padding:7px 14px;">
     <i class="fa fa-file-excel-o"></i> Descargar Excel
   </a>

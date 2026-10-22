@@ -93,37 +93,44 @@ class UserController extends Controller
         //
     }
     
-    public function ResetContrasenha($id){
-        
-        $user = User::findOrFail($id);
-        
-        $nombre=$user->name;
-        $email = $user->email;
-        
-        $email =str_replace(' ', '', $email);
-        
-        $data =  json_decode(json_encode($user), true);
-        //dd($user);
-        
-        $user->email = $email;
-        $user->cambiopassword= 0;
-        //$user->password= Hash::make(123456);
-        $user->password= 123456;
-        
-        $user->save();
-        
-        //dd($user->save());
-        
-        
-        Mail::send('emails.resetPassword', $data, function ($message) use ($user,$email) {
-                        $message->from('informacion@disajcali.gov.co', 'SISTEMA DE REGISTRO DE REQUERIMIENTO INFORMATICOS - DISAJ CALI');
-                        $message->to($email, $user->name);
-                        $message->subject('Restablecimiento de Contraseña Siris');
-                        
-                    }); 
-        Session::flash('message','Se ha enviado correo con la nueva clave');
+    public function ResetContrasenha($id)
+    {
+        $user = User::find($id);
+
+        if (!$user) {
+            Session::flash('message', 'Usuario no encontrado');
             return redirect()->back();
-        
+        }
+
+        $email = trim(str_replace(' ', '', (string) $user->email));
+
+        $data = [
+            'name'     => $user->name,
+            'lastname' => $user->lastname,
+            'email'    => $email,
+            'password' => '123456',
+        ];
+
+        $user->email = $email;
+        $user->cambiopassword = 0;
+        // Se asigna en texto plano; setPasswordAttribute en el modelo User
+        // genera el hash Bcrypt compatible con Laravel 8.5 y Laravel 13 evitando doble hasheo
+        $user->password = '123456';
+        $user->save();
+
+        try {
+            Mail::send('emails.resetPassword', $data, function ($message) use ($user, $email) {
+                $message->from('informacion@disajcali.gov.co', 'SISTEMA DE REGISTRO DE REQUERIMIENTO INFORMATICOS - DISAJ CALI');
+                $message->to($email, $user->name);
+                $message->subject('Restablecimiento de Contraseña Siris');
+            });
+            Session::flash('message', 'Contraseña restablecida exitosamente a 123456 y correo enviado al usuario.');
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Error enviando correo de reseteo: ' . $e->getMessage());
+            Session::flash('message', 'Contraseña restablecida a 123456 (Nota: No se pudo enviar el correo: ' . $e->getMessage() . ')');
+        }
+
+        return redirect()->back();
     }
 
     /**

@@ -303,6 +303,29 @@ desired effect
             </li>
           </ul>
         </li>
+
+        <!-- MÓDULO SOLICITUD DE EXPEDIENTES / INGRESO ARCHIVO -->
+        <li class="treeview {{ request()->routeIs('usuario.solicitudexpedientes.*') ? 'active' : '' }}">
+          <a href="#">
+            <i class="fa fa-archive" style="color: #0284c7;"></i> <span>Solicitud Expedientes</span>
+            <span class="pull-right-container">
+              <i class="fa fa-angle-left pull-right"></i>
+            </span>
+          </a>
+          <ul class="treeview-menu">
+            <li class="{{ request()->routeIs('usuario.solicitudexpedientes.usuario.create') ? 'active' : '' }}">
+              <a href="{!! route('usuario.solicitudexpedientes.usuario.create') !!}"><i class="fa fa-plus-circle text-success"></i> <span>Nueva Solicitud</span></a>
+            </li>
+            <li class="{{ request()->routeIs('usuario.solicitudexpedientes.usuario.index') ? 'active' : '' }}">
+              <a href="{!! route('usuario.solicitudexpedientes.usuario.index') !!}"><i class="fa fa-list text-primary"></i> <span>Mis Solicitudes</span></a>
+            </li>
+            <li class="{{ request()->routeIs('usuario.solicitudexpedientes.historico') ? 'active' : '' }}">
+              <a href="{!! route('usuario.solicitudexpedientes.historico') !!}"><i class="fa fa-history text-aqua"></i> <span>Histórico Expedientes</span></a>
+            </li>            
+          </ul>
+        </li>
+
+
         <!--li ><a href="{!!route('usuario.digitalizacion.reporte')!!}"><i class="fa fa-pencil-square" readonly="true" disabled="disabled"></i> <span>Inventario Digitalizaci&oacute;n</span></a></li-->
         
         @if( auth()->user()->requerimiento == "REQUERIMIENTO")

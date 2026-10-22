@@ -18,8 +18,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        // Cargar SDK de Google manualmente
-       // require_once app_path('Libraries/google/autoload-google.php');
+        // Administrador de contraseñas compatible con Laravel 8.5 y Laravel 13
+        $this->app->singleton('auth.password', function ($app) {
+            return new \App\Support\CompatiblePasswordBrokerManager($app);
+        });
     }
 
     /**
@@ -34,5 +36,7 @@ class AppServiceProvider extends ServiceProvider
         });*/
         
         \Illuminate\Pagination\Paginator::useBootstrap();
+        \Carbon\Carbon::setLocale('es');
+        setlocale(LC_TIME, 'es_ES.UTF-8', 'es_ES', 'Spanish_Spain', 'Spanish');
     }
 }

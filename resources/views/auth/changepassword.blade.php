@@ -60,20 +60,34 @@
 						<form id="passworform" action="{{ route('changePassword') }}" method="POST">
     @csrf
 							<div class="form-group{{ $errors->has('current-password') ? ' has-error' : '' }}">
-								<label for="new-password" class="col-md-4 control-label">Passowrd Actual</label>
+								<label for="current-password" class="col-md-12 control-label">Contraseña Actual</label>
 								<div class="col-md-12">
-									<input id="current-password" type="password" class="form-control" name="current-password" required autocomplete="off">
+									<div class="input-group">
+										<input id="current-password" type="password" class="form-control" name="current-password" required autocomplete="off" placeholder="Ingresa tu contraseña actual o temporal (123456)">
+										<span class="input-group-btn">
+											<button class="btn btn-default" type="button" onclick="togglePassVisibility('current-password', this)">
+												<i class="fa fa-eye"></i>
+											</button>
+										</span>
+									</div>
 									@if ($errors->has('current-password'))
-										<span class="help-block">
+										<span class="help-block" style="color: red">
 											<strong>{{ $errors->first('current-password') }}</strong>
 										</span>
 									@endif
 								</div>
 							</div>
 							<div class="form-group{{ $errors->has('new-password') ? ' has-error' : '' }}">
-								<label for="new-password" class="col-md-4 control-label">Nuevo Password</label>
+								<label for="new-password" class="col-md-12 control-label">Nueva Contraseña</label>
 								<div class="col-md-12">
-									<input id="new-password" type="password" class="form-control" name="new-password" autocomplete="off" required>
+									<div class="input-group">
+										<input id="new-password" type="password" class="form-control" name="new-password" autocomplete="off" required placeholder="Mínimo 6 caracteres">
+										<span class="input-group-btn">
+											<button class="btn btn-default" type="button" onclick="togglePassVisibility('new-password', this)">
+												<i class="fa fa-eye"></i>
+											</button>
+										</span>
+									</div>
 									@if ($errors->has('new-password'))
 										<span class="help-block" style="color: red">
 											<strong>{{ $errors->first('new-password') }}</strong>
@@ -82,9 +96,16 @@
 								</div>
 							</div>
 							<div class="form-group">
-								<label for="new-password-confirm" class="col-md-8 control-label">Confirma Nuevo Password</label>
+								<label for="new-password-confirm" class="col-md-12 control-label">Confirmar Nueva Contraseña</label>
 								<div class="col-md-12">
-									<input id="new-password-confirm" type="password" class="form-control" name="new-password_confirmation" autocomplete="off" required>
+									<div class="input-group">
+										<input id="new-password-confirm" type="password" class="form-control" name="new-password_confirmation" autocomplete="off" required placeholder="Repite la nueva contraseña">
+										<span class="input-group-btn">
+											<button class="btn btn-default" type="button" onclick="togglePassVisibility('new-password-confirm', this)">
+												<i class="fa fa-eye"></i>
+											</button>
+										</span>
+									</div>
 								</div>
 								<br>
 							</div>
@@ -95,8 +116,8 @@
 									<div class="col-xs-12 col-sm-2"></div>
 									<div class="col-xs-12 col-sm-8 ">
 									<br>
-										<button type="submit" class="btn btn-success btn-block fa fa-unlock-alt elevation-3">
-											CAMBIAR CONTRASEÑA
+										<button type="submit" class="btn btn-success btn-block elevation-3" style="font-weight: 600; padding: 10px;">
+											<i class="fa fa-unlock-alt" style="margin-right: 6px;"></i> ACTUALIZAR CONTRASEÑA
 										</button>
 									</div>
 									<div class="col-xs-12 col-sm-2"></div>
@@ -106,6 +127,19 @@
 							</div>
 							
 						</form>
+						<script>
+							function togglePassVisibility(inputId, btn) {
+								var input = document.getElementById(inputId);
+								var icon = btn.querySelector('i');
+								if (input.type === 'password') {
+									input.type = 'text';
+									icon.className = 'fa fa-eye-slash';
+								} else {
+									input.type = 'password';
+									icon.className = 'fa fa-eye';
+								}
+							}
+						</script>
 					</div>
 					</div>
 				</div>

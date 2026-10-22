@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
             'administrador' => \App\Http\Middleware\AdministradorMiddleware::class,
             'usuario' => \App\Http\Middleware\usuarioMiddleware::class,
+            'usuarios' => \App\Http\Middleware\usuarioMiddleware::class,
             'tecnico' => \App\Http\Middleware\TecnicoMiddleware::class,
             'checarsesion' => \App\Http\Middleware\ChecarSesion::class,
             'reservas'       => \App\Http\Middleware\ReservaMiddleware::class,
@@ -39,6 +40,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'almacen'   =>  \App\Http\Middleware\AlmacenMiddleware::class,
             'conductor'   =>  \App\Http\Middleware\ConductorMiddleware::class,
             'encuesta'    =>  \App\Http\Middleware\EncuestaMiddleware::class,
+            'oficina_judicial' => \App\Http\Middleware\OficinaJudicialMiddleware::class,
+            'oficinaJudicial'  => \App\Http\Middleware\OficinaJudicialMiddleware::class,
         ]);
         
         //

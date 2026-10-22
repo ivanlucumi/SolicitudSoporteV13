@@ -28,7 +28,10 @@ class EstadoExpediente extends Model
     'fecha_archivo',
     'observaciones',
     'estado',
-    'creado_por'
+    'creado_por',
+    'expediente_padre_id',
+    'fecha_unificacion',
+    'unificado_por'
     ];
 
 
@@ -36,26 +39,35 @@ class EstadoExpediente extends Model
     {
          $sede=['ARCHIVO CENTRAL'=>'ARCHIVO CENTRAL','BRITILANA'=>'BRITILANA','SOTANO TORRE B'=>'SOTANO TORRE B','PISO 3- TORRE B'=>'PISO 3- TORRE B',
          'PISO 5- TORRE B'=>'PISO 5- TORRE B','PISO 2 - TORRE A CSJ'=>'PISO 2 - TORRE A CSJ','OTRO'=>'OTRO','ARCHIVO ESCANEADO'=>'ARCHIVO ESCANEADO'];
+         try {
+             $dbVals = self::whereNotNull('sede')->where('sede', '!=', '')->distinct()->pluck('sede', 'sede')->toArray();
+             $sede = array_merge($sede, $dbVals);
+         } catch (\Throwable $e) {}
          ksort($sede);
-         return $sedes = collect($sede);
-
+         return collect($sede);
     }
 
 
     public static function  TipoEmpaque()
     {
          $empaque=['CAJA'=>'CAJA','CINTA'=>'CINTA','OTRO'=>'OTRO'];
+         try {
+             $dbVals = self::whereNotNull('almacenado_en')->where('almacenado_en', '!=', '')->distinct()->pluck('almacenado_en', 'almacenado_en')->toArray();
+             $empaque = array_merge($empaque, $dbVals);
+         } catch (\Throwable $e) {}
          ksort($empaque);
-         return $empaques = collect($empaque);
-
+         return collect($empaque);
     }
 
     public static function  TipoProceso()
     {
          $empaque=['FISICO'=>'FISICO','DIGITAL'=>'DIGITAL','OTRO'=>'OTRO'];
+         try {
+             $dbVals = self::whereNotNull('tipo_expediente')->where('tipo_expediente', '!=', '')->distinct()->pluck('tipo_expediente', 'tipo_expediente')->toArray();
+             $empaque = array_merge($empaque, $dbVals);
+         } catch (\Throwable $e) {}
          ksort($empaque);
-         return $empaques = collect($empaque);
-
+         return collect($empaque);
     }
 
     public static function  AsuntoArchivo()
@@ -74,7 +86,6 @@ class EstadoExpediente extends Model
         'ACUMULACION DE PENAS'=>'ACUMULACION DE PENAS',
         'PENDIENTE EXTINCION DE PENA'=>'PENDIENTE EXTINCION DE PENA',
         'EXTINCION POR PRESCRIPCION'=>'EXTINCION POR PRESCRIPCION', 
-        'PRESCRIPCION DE LA PENA'=>'PRESCRIPCION DE LA PENA',
         'EXTINCION POR MUERTE'=>'EXTINCION POR MUERTE',
         'EXTINCION DE LA PENA POR MUERTE'=>'EXTINCION DE LA PENA POR MUERTE',
         'PRECLUSION POR MUERTE'=>'PRECLUSION POR MUERTE',
@@ -86,12 +97,14 @@ class EstadoExpediente extends Model
         'EXTINCION DE LA CONDENA POR MUERTE'=>'EXTINCION DE LA CONDENA POR MUERTE',
         'TERMINADO POR ORDEN JUDICIAL'=>'TERMINADO POR ORDEN JUDICIAL',
         'LIBERTAD INMEDIATA'=>'LIBERTAD INMEDIATA',
-        'EXTINCION POR MUERTE'=>'EXTINCION POR MUERTE',
         'JUZGADO PIERDE COMPETENCIA'=>'JUZGADO PIERDE COMPETENCIA',
         'VENCIMIENTO TERMINOS'=>'VENCIMIENTO TERMINOS'];
+         try {
+             $dbVals = self::whereNotNull('asunto_archivo')->where('asunto_archivo', '!=', '')->distinct()->pluck('asunto_archivo', 'asunto_archivo')->toArray();
+             $asunto = array_merge($asunto, $dbVals);
+         } catch (\Throwable $e) {}
          ksort($asunto);
-         return $asuntos = collect($asunto);
-
+         return collect($asunto);
     }
     
     public function scopeRadicado($query, $radicado){
@@ -130,11 +143,57 @@ class EstadoExpediente extends Model
         }
     }
 
+    public function scopeSede($query, $sede){
+        if(!empty($sede)){
+            $query->where('sede', 'LIKE', '%' . trim($sede) . '%');
+        }
+    }
+
     public function prestamoActivo()
     {
         return $this->hasOne(EstadoExpedientePrestamo::class, 'id_expediente')
                     ->where('estado', 'EN PRESTAMO')
                     ->whereNull('quien_devuelve')
                     ->latest('prestado_a_fecha');
+    }
+
+    public function expedientePadre()
+    {
+        return $this->belongsTo(EstadoExpediente::class, 'expediente_padre_id');
+    }
+
+    public function expedientesUnificados()
+    {
+        return $this->hasMany(EstadoExpediente::class, 'expediente_padre_id');
+    }
+
+    public static function Delitos()
+    {
+        try {
+            $fromDb = self::whereNotNull('delito')
+                ->where('delito', '!=', '')
+                ->distinct()
+                ->orderBy('delito', 'asc')
+                ->pluck('delito', 'delito')
+                ->toArray();
+            return collect($fromDb);
+        } catch (\Throwable $e) {
+            return collect([]);
+        }
+    }
+
+    public static function Cajas()
+    {
+        try {
+            $fromDb = self::whereNotNull('no_caja')
+                ->where('no_caja', '!=', '')
+                ->distinct()
+                ->orderBy('no_caja', 'asc')
+                ->pluck('no_caja', 'no_caja')
+                ->toArray();
+            return collect($fromDb);
+        } catch (\Throwable $e) {
+            return collect([]);
+        }
     }
 }

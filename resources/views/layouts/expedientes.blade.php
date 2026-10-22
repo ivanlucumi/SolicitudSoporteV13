@@ -30,8 +30,9 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <link rel="stylesheet" href="/adminlte/dist/css/skins/skin-black.css">
   <link rel="stylesheet" href="/adminlte/bower_components/select2/dist/css/select2.min.css">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/expedientes-modern.css">
 
-
+  <script src="/adminlte/bower_components/jquery/dist/jquery.min.js"></script>
 
   @stack('style')
 
@@ -150,6 +151,7 @@ desired effect
         <li><a href="{!!route('expediente.registrar.expediente')!!}"><i class="fa fa-book"></i> <span>Solicitud Pr&eacute;stamo</span></a></li>
         <li><a href="{!!route('expediente.pestamo')!!}"><i class="fa fa-address-book"></i> <span>Pr&eacute;stamos</span></a></li>
         <li><a href="{!!route('expediente.historial.prestamo')!!}"><i class="fa fa-bar-chart"></i> <span>Historial Pr&eacute;stamos</span></a></li>
+
       </ul>
       <!-- /.sidebar-menu -->
     </section>
@@ -224,8 +226,6 @@ desired effect
 <!-- ./wrapper -->
 
 <!-- REQUIRED JS SCRIPTS -->
-
-<script src="/adminlte/bower_components/jquery/dist/jquery.min.js"></script>
 <script src="/adminlte/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
 <script src="/adminlte/bower_components/datatables.net/js/jquery.dataTables.min.js"></script> 
 <script src="/adminlte/bower_components/datatables.net-bs/js/dataTables.bootstrap.min.js"></script> 
@@ -249,11 +249,85 @@ desired effect
 
 
 <script>
+  function initSelect2Safely($elements, options) {
+    if (!$.fn.select2) return;
+    $elements.each(function () {
+      var $this = $(this);
+      if ($this.hasClass('select2-hidden-accessible') || $this.data('select2')) {
+        try {
+          $this.select2('destroy');
+        } catch (e) {}
+      }
+      $this.nextAll('.select2-container').remove();
+      $this.select2(options);
+    });
+  }
+
   $(function () {
-    //Initialize Select2 Elements
-    $('.select2').select2()
+    // 1. Inicializar Select2 en elementos fuera de modales
+    initSelect2Safely($('select.select2').not('.modal select'), {
+      width: '100%'
+    });
 
+    initSelect2Safely($('select.select2-tags').not('.modal select'), {
+      tags: true,
+      width: '100%',
+      placeholder: 'Seleccione o escriba una opción'
+    });
 
+    // 2. Inicializar Select2 en modales de forma segura únicamente al abrirse
+    $(document).on('shown.bs.modal', '.modal', function () {
+      var $modal = $(this);
+      initSelect2Safely($modal.find('select.select2'), {
+        dropdownParent: $modal,
+        width: '100%'
+      });
+      initSelect2Safely($modal.find('select.select2-tags'), {
+        tags: true,
+        width: '100%',
+        dropdownParent: $modal,
+        placeholder: 'Seleccione o escriba una opción'
+      });
+    });
+
+    // 3. Capturar y fijar automáticamente texto escrito en select2-tags sin requerir presionar Enter
+    $(document).on('select2:close', '.select2-tags', function() {
+      var $select = $(this);
+      var select2Data = $select.data('select2');
+      if (select2Data && select2Data.dropdown) {
+        var $search = select2Data.dropdown.$search || (select2Data.$dropdown && select2Data.$dropdown.find('.select2-search__field'));
+        if ($search && $search.val()) {
+          var val = $search.val().trim();
+          if (val) {
+            if ($select.find("option[value='" + val + "']").length === 0) {
+              var newOption = new Option(val, val, true, true);
+              $select.append(newOption);
+            }
+            $select.val(val).trigger('change');
+          }
+        }
+      }
+    });
+
+    $(document).on('submit', 'form', function() {
+      $(this).find('.select2-tags').each(function() {
+        var $select = $(this);
+        var select2Data = $select.data('select2');
+        if (select2Data && select2Data.dropdown) {
+          var $search = select2Data.dropdown.$search || (select2Data.$dropdown && select2Data.$dropdown.find('.select2-search__field'));
+          if ($search && $search.val()) {
+            var val = $search.val().trim();
+            if (val) {
+              if ($select.find("option[value='" + val + "']").length === 0) {
+                var newOption = new Option(val, val, true, true);
+                $select.append(newOption);
+              }
+              $select.val(val).trigger('change');
+            }
+          }
+        }
+      });
+    });
   });
 </script>
 @stack('scripts')

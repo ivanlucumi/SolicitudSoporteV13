@@ -178,6 +178,12 @@ return [
             'url' => env('APP_URL').'/storage',
             'visibility' => 'public',
         ],
+        'dispositivos' => [
+            'driver' => 'local',
+            'root'   => is_dir(public_path('/../../public_html')) ? public_path('/../../public_html/img/dispositivos') : public_path('img/dispositivos'),
+            'url'    => env('APP_URL').'/img/dispositivos',
+            'visibility' => 'public',
+        ],
         'supervisionContrato' => [
             'driver' => 'local',
             //'root'   => storage_path('images'),

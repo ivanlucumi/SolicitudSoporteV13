@@ -1,160 +1,274 @@
-
-<div class="modal fade bd-example-modal-lg" id="ModalExpediente" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+<div class="modal fade bd-example-modal-lg modal-modern" id="ModalExpediente" tabindex="-1" role="dialog" aria-labelledby="modalExpedienteLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="exampleModalLabel"><strong> REGISTRAR EXPEDIENTE</strong> </h5>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-        <div class="modal-body">
+        <div class="modal-content">
             <form id="form-almacenar-detenido" action="{{ route('expediente.save.expediente') }}" method="POST">
-    @csrf
-          <div class="container-fluid">
-              <div class="row">
-                <div class="col-xs-12 col-sm-6">
-                        <label for="fechaA">RADICACI&Oacute;N : </label> <label id="cantidad"></label> <br>
-                        <input class="form-control form-group  shadow @error('radicado') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" id="nProceso" type="number" name="radicado" value="{{ old('radicado') }}">
-@error('radicado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                        <div id="cantidad"></div>
+                @csrf
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                    <h4 class="modal-title" id="modalExpedienteLabel">
+                        <i class="fa fa-folder-open"></i> Registrar Nuevo Expediente
+                    </h4>
                 </div>
-                <div class="col-xs-12 col-sm-6">
-                    <label for="fechaA">NI:</label><br>
-                    <input class="form-control form-group  shadow @error('ni') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" type="number" name="ni" id="ni" value="{{ old('ni') }}">
-@error('ni')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                 </div>
-                 <div class="col-xs-12 col-sm-6">
-                     <label for="fechaA">CEDULA PROCESADO:</label><br>
-                     <input class="form-control form-group  shadow @error('cedula_procesado') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" type="text" name="cedula_procesado" id="cedula_procesado" value="{{ old('cedula_procesado') }}">
-@error('cedula_procesado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                  </div>
-                 <div class="col-xs-12 col-sm-6">
-                    <label for="quienSolicita">NOMBRE PROCESADO:</label><br>
-                    <input placeholder="Seleccione Despacho" class="form-control form-group  shadow  @error('nombre_procesado') is-invalid @enderror" aria-required="true" type="text" name="nombre_procesado" id="nombre_procesado" value="{{ old('nombre_procesado') }}">
-@error('nombre_procesado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-    			 </div>
-                 <div class="col-xs-12 col-sm-6">
-                    <label for="fechaA">DELITO:</label><br>
-                    <input class="form-control form-group  shadow @error('delito') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" type="text" name="delito" id="delito" value="{{ old('delito') }}">
-@error('delito')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+
+                <div class="modal-body">
+                    <!-- SECCIÓN 1: IDENTIFICACIÓN DEL PROCESO -->
+                    <div class="modal-section-card">
+                        <div class="modal-section-title">
+                            <i class="fa fa-balance-scale"></i> 1. Identificación del Proceso & Imputado
+                        </div>
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="nProceso">
+                                        Radicación (23 Dígitos) <span class="req">*</span>
+                                        <span id="cantidad" class="pull-right" style="text-transform: none; font-weight: normal;"></span>
+                                    </label>
+                                    <input class="form-control @error('radicado') is-invalid @enderror" 
+                                           placeholder="Ej: 76001600019320210001200" 
+                                           autocomplete="off" 
+                                           id="nProceso" 
+                                           type="number" 
+                                           name="radicado" 
+                                           value="{{ old('radicado') }}" 
+                                           required>
+                                    @error('radicado')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="ni">NI (Número Interno)</label>
+                                    <input class="form-control @error('ni') is-invalid @enderror" 
+                                           placeholder="Ej: 10425" 
+                                           autocomplete="off" 
+                                           type="number" 
+                                           name="ni" 
+                                           id="ni" 
+                                           value="{{ old('ni') }}">
+                                    @error('ni')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="cedula_procesado">Cédula del Procesado</label>
+                                    <input class="form-control @error('cedula_procesado') is-invalid @enderror" 
+                                           placeholder="Identificación sin puntos" 
+                                           autocomplete="off" 
+                                           type="text" 
+                                           name="cedula_procesado" 
+                                           id="cedula_procesado" 
+                                           value="{{ old('cedula_procesado') }}">
+                                    @error('cedula_procesado')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="nombre_procesado">Nombre Completo Procesado</label>
+                                    <input class="form-control @error('nombre_procesado') is-invalid @enderror" 
+                                           placeholder="Nombres y Apellidos" 
+                                           type="text" 
+                                           name="nombre_procesado" 
+                                           id="nombre_procesado" 
+                                           value="{{ old('nombre_procesado') }}">
+                                    @error('nombre_procesado')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="delito">Delito Principal</label>
+                                    <select class="form-control select2-tags @error('delito') is-invalid @enderror" style="width:100%" name="delito" id="delito">
+                                        <option value="">Seleccione o escriba Delito</option>
+                                        @foreach($delitos as $key => $value)
+                                            <option value="{{ $key }}" @selected(old('delito') == $key)>{{ $value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('delito')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="tipo_expediente">Tipo de Proceso</label>
+                                    <select class="form-control select2-tags @error('tipo_expediente') is-invalid @enderror" style="width:100%" name="tipo_expediente" id="tipo_expediente">
+                                        <option value="">Seleccione o escriba Tipo Proceso</option>
+                                        @foreach($tproceso as $key => $value)
+                                            <option value="{{ $key }}" @selected(old('tipo_expediente') == $key)>{{ $value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('tipo_expediente')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="col-xs-12 col-sm-6">
-                        <label for="fechaA">N. CUADERNO:</label><br>
-                        <input class="form-control form-group  shadow @error('cuadernos') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" type="number" name="cuadernos" id="cuadernos" value="{{ old('cuadernos') }}">
-@error('cuadernos')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+
+                    <!-- SECCIÓN 2: UBICACIÓN Y ALMACENAMIENTO -->
+                    <div class="modal-section-card">
+                        <div class="modal-section-title">
+                            <i class="fa fa-archive"></i> 2. Ubicación Física y Almacenamiento
                         </div>
-                        <div class="col-xs-12 col-sm-6">
-                            <label for="fechaA">NUMERO DE FOLIOS:</label><br>
-                            <input class="form-control form-group  shadow @error('folios') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" type="number" name="folios" id="folios" value="{{ old('folios') }}">
-@error('folios')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="sede">Sede de Archivo <span class="req">*</span></label>
+                                    <select class="form-control select2-tags @error('sede') is-invalid @enderror" style="width:100%" name="sede" id="sede" required>
+                                        <option value="">Seleccione o escriba Sede</option>
+                                        @foreach($sedes as $key => $value)
+                                            <option value="{{ $key }}" @selected(old('sede') == $key)>{{ $value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('sede')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern">
+                                    <label for="almacenado_en">Tipo de Empaque</label>
+                                    <select class="form-control select2-tags @error('almacenado_en') is-invalid @enderror" style="width:100%" name="almacenado_en" id="almacenado_en">
+                                        <option value="">Seleccione o escriba Tipo Empaque</option>
+                                        @foreach($empaque as $key => $value)
+                                            <option value="{{ $key }}" @selected(old('almacenado_en') == $key)>{{ $value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('almacenado_en')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="no_caja">Número de Caja</label>
+                                    <select class="form-control select2-tags @error('no_caja') is-invalid @enderror" style="width:100%" name="no_caja" id="no_caja">
+                                        <option value="">Seleccione o escriba No. Caja</option>
+                                        @foreach($cajas as $key => $value)
+                                            <option value="{{ $key }}" @selected(old('no_caja') == $key)>{{ $value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('no_caja')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="cuadernos">No. Cuaderno</label>
+                                    <input class="form-control @error('cuadernos') is-invalid @enderror" 
+                                           placeholder="Ej: 1, 2, C1, Copias" 
+                                           autocomplete="off" 
+                                           type="text" 
+                                           name="cuadernos" 
+                                           id="cuadernos" 
+                                           value="{{ old('cuadernos') }}">
+                                    @error('cuadernos')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="folios">Número de Folios</label>
+                                    <input class="form-control @error('folios') is-invalid @enderror" 
+                                           placeholder="Cantidad folios" 
+                                           autocomplete="off" 
+                                           type="number" 
+                                           name="folios" 
+                                           id="folios" 
+                                           value="{{ old('folios') }}">
+                                    @error('folios')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-xs-12 col-sm-6">
-                        <label for="quienSolicita">SEDE:</label><br>
-                        <select class="form-control select2 @error('sede') is-invalid @enderror" aria-required="true" style="width:100%" name="sede" id="sede">
-    <option value="">Seleccione Sede</option>
-    @foreach($sedes as $key => $value)
-        <option value="{{ $key }}" @selected(old('sede') == $key)>{{ $value }}</option>
-    @endforeach
-</select>
-@error('sede')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                     </div>
-                 </div>
-                 <div class="row">
-                 <div class="col-xs-12 col-sm-6">
-                    <label for="quienSolicita">TIPO EMPAQUE:</label><br>
-                    <select class="form-control select2 @error('almacenado_en') is-invalid @enderror" aria-required="true" style="width:100%" name="almacenado_en" id="almacenado_en">
-    <option value="">Seleccione Tipo Empaque</option>
-    @foreach($empaque as $key => $value)
-        <option value="{{ $key }}" @selected(old('almacenado_en') == $key)>{{ $value }}</option>
-    @endforeach
-</select>
-@error('almacenado_en')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                 </div>
-                 <div class="col-xs-12 col-sm-6">
-                    <label for="quienSolicita">NUMERO DE CAJA:</label><br>
-                    <input placeholder="Registre No. de Caja" class="form-control @error('no_caja') is-invalid @enderror" aria-required="true" style="width:100%" type="number" name="no_caja" id="no_caja" value="{{ old('no_caja') }}">
-@error('no_caja')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                 </div>
-                    <div class="col-xs-12 col-sm-6">
-                        <label for="quienSolicita">TIPO PROCESO:</label><br>
-                        <select class="form-control select2 @error('tipo_expediente') is-invalid @enderror" aria-required="true" style="width:100%" name="tipo_expediente" id="tipo_expediente">
-    <option value="">Seleccione Tipo Proceso</option>
-    @foreach($tproceso as $key => $value)
-        <option value="{{ $key }}" @selected(old('tipo_expediente') == $key)>{{ $value }}</option>
-    @endforeach
-</select>
-@error('tipo_expediente')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                     </div>
-                    <div class="col-xs-12 col-sm-6">
-                        <label for="fechaA">FECHA DIGITALIZACION:</label><br>
-                        <input class="form-control form-group  shadow @error('fecha_digitalizado') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" type="date" name="fecha_digitalizado" id="fecha_digitalizado" value="{{ old('fecha_digitalizado') }}">
-@error('fecha_digitalizado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+                    </div>
+
+                    <!-- SECCIÓN 3: CONTROL DOCUMENTAL Y OBSERVACIONES -->
+                    <div class="modal-section-card">
+                        <div class="modal-section-title">
+                            <i class="fa fa-calendar-check-o"></i> 3. Control Documental y Fechas
                         </div>
-                        <div class="col-xs-12 col-sm-6">
-                            <label for="quienSolicita">ASUNTO ARCHIVO:</label><br>
-                            <select class="form-control select2 @error('asunto_archivo') is-invalid @enderror" aria-required="true" style="width:100%" name="asunto_archivo" id="asunto_archivo">
-    <option value="">Seleccione Asunto Archivo</option>
-    @foreach($asuntarchivo as $key => $value)
-        <option value="{{ $key }}" @selected(old('asunto_archivo') == $key)>{{ $value }}</option>
-    @endforeach
-</select>
-@error('asunto_archivo')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                         </div>
-                         <div class="col-xs-12 col-sm-6">
-                        <label for="fechaA">FECHA ARCHIVO:</label><br>
-                        <input class="form-control form-group  shadow @error('fecha_archivo') is-invalid @enderror" autocomplete="off" type="date" name="fecha_archivo" id="fecha_archivo" value="{{ old('fecha_archivo') }}">
-@error('fecha_archivo')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+                        <div class="row">
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="asunto_archivo">Asunto Archivo</label>
+                                    <select class="form-control select2-tags @error('asunto_archivo') is-invalid @enderror" style="width:100%" name="asunto_archivo" id="asunto_archivo">
+                                        <option value="">Seleccione o escriba Asunto</option>
+                                        @foreach($asuntarchivo as $key => $value)
+                                            <option value="{{ $key }}" @selected(old('asunto_archivo') == $key)>{{ $value }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('asunto_archivo')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="fecha_digitalizado">Fecha Digitalización</label>
+                                    <input class="form-control @error('fecha_digitalizado') is-invalid @enderror" 
+                                           autocomplete="off" 
+                                           type="date" 
+                                           name="fecha_digitalizado" 
+                                           id="fecha_digitalizado" 
+                                           value="{{ old('fecha_digitalizado') }}">
+                                    @error('fecha_digitalizado')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="fecha_archivo">Fecha Archivo</label>
+                                    <input class="form-control @error('fecha_archivo') is-invalid @enderror" 
+                                           autocomplete="off" 
+                                           type="date" 
+                                           name="fecha_archivo" 
+                                           id="fecha_archivo" 
+                                           value="{{ old('fecha_archivo') }}">
+                                    @error('fecha_archivo')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12">
+                                <div class="form-group-modern" style="margin-bottom: 0;">
+                                    <label for="observaciones">Observaciones Generales</label>
+                                    <textarea class="form-control @error('observaciones') is-invalid @enderror" 
+                                              rows="2" 
+                                              placeholder="Notas o detalles adicionales del expediente..." 
+                                              autocomplete="off" 
+                                              name="observaciones" 
+                                              id="observaciones">{{ old('observaciones') }}</textarea>
+                                    @error('observaciones')
+                                        <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
                         </div>
-                        <div class="col-xs-12 col-sm-12">
-                            <label for="fechaA">OBSERVACIONES:</label><br>
-                            <textarea class="form-control form-group  shadow @error('observaciones') is-invalid @enderror" placeholder="Registrar Radicacion" autocomplete="off" name="observaciones" id="observaciones">{{ old('observaciones') }}</textarea>
-@error('observaciones')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                        </div>
-             </div>            
-          </div>
-        </div>
-        <div class="modal-footer">
-         <div class="row">
-            <div class="col-xs-6">
-                <button type="button" class="btn btn-secondary btn-block " data-dismiss="modal">CERRAR</button>
-            </div>
-            <div class="col-xs-6">
-                <button class="btn btn-warning  btn-block" style="background-color: #004182; color: #fff;" type="submit">REGISTRAR EXPEDIENTE</button>
+                    </div>
                 </div>
-         </div>
-           </form>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal" style="font-weight: 600; border-radius: var(--exp-radius-sm); padding: 8px 18px;">
+                        <i class="fa fa-times"></i> Cancelar
+                    </button>
+                    <button class="btn btn-modern btn-modern-primary" type="submit" style="padding: 10px 22px;">
+                        <i class="fa fa-check-circle"></i> Registrar Expediente
+                    </button>
+                </div>
+            </form>
         </div>
-      </div>
     </div>
-  </div>
+</div>

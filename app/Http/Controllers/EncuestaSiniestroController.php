@@ -13,6 +13,8 @@ use App\Services\ImagenSiniestroService;
 use App\Services\PdfSiniestroService;
 use App\Exports\SiniestroElementosExport;
 use App\Exports\SiniestroSinDespachoExport;
+use App\Exports\EncuestaSiniestroPlantillaExport;
+use App\Imports\EncuestaSiniestroImport;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -439,6 +441,71 @@ class EncuestaSiniestroController extends Controller
     {
         $siniestro = EncuestaSiniestro::with('elementos.fotos', 'user')->findOrFail($id);
         return $this->pdfService->descargar($siniestro);
+    }
+
+    // ─── GET /encuesta/siniestro/{id}/pdf-con-fotos ────────────────────────────
+    /**
+     * Genera el PDF del siniestro incluyendo las fotografías almacenadas en Azure.
+     * Para cada foto, genera una URL SAS temporal (válida 10 min) y la convierte a
+     * base64 para incrustarla directamente en el PDF con DomPDF (sin depender de URLs externas).
+     */
+    public function generarPdfConFotos(int $id)
+    {
+        @ini_set('max_execution_time', '300');
+        @ini_set('memory_limit', '512M');
+
+        $siniestro = EncuestaSiniestro::with('elementos.fotos', 'user')->findOrFail($id);
+
+        $accountName = env('AZURE_STORAGE_ACCOUNT');
+        $accountKey  = env('AZURE_STORAGE_KEY');
+        
+        // Si no están explícitos, extraerlos del Connection String
+        if (!$accountName || !$accountKey) {
+            $connString = env('AZURE_STORAGE_CONNECTION_STRING', '');
+            if (preg_match('/AccountName=([^;]+)/', $connString, $matches)) {
+                $accountName = $matches[1];
+            }
+            if (preg_match('/AccountKey=([^;]+)/', $connString, $matches)) {
+                $accountKey = $matches[1];
+            }
+        }
+
+        // Para cada foto, generar una URL SAS y descargar como base64
+        foreach ($siniestro->elementos as $elemento) {
+            foreach ($elemento->fotos as $foto) {
+                try {
+                    // Validar si ruta_archivo ya incluye la carpeta del despacho (el código)
+                    // Si no la incluye, armarla como CODIGO/archivo
+                    $ruta_blob = $foto->ruta_archivo;
+                    if (!str_contains($ruta_blob, '/')) {
+                        $codigo = $siniestro->despacho_codigo ?? 'SIN_CODIGO';
+                        $ruta_blob = "{$codigo}/{$ruta_blob}";
+                    }
+
+                    // Descargar imagen directamente usando el SDK (esto no requiere acceso público ni SAS)
+                    $binario = \App\Http\Controllers\Administrador\AzureController::obtenerBlob('siniestro', $ruta_blob);
+                    
+                    if ($binario) {
+                        $mime = $foto->mime_type ?: 'image/jpeg';
+                        $foto->base64 = "data:{$mime};base64," . base64_encode($binario);
+                    } else {
+                        Log::warning("No se pudo descargar binario de la foto ID {$foto->id} directamente desde Azure.");
+                        $foto->base64 = null;
+                    }
+                } catch (\Exception $e) {
+                    Log::warning("No se pudo cargar foto ID {$foto->id} para PDF con fotos: " . $e->getMessage());
+                    $foto->base64 = null;
+                }
+            }
+        }
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::setOptions([
+            'isHtml5ParserEnabled' => true,
+            'isRemoteEnabled'      => false,   // false porque usamos base64, no URLs externas
+            'chroot'               => storage_path('app/public'),
+        ])->loadView('encuesta_siniestro.pdf_con_fotos', compact('siniestro'));
+
+        return $pdf->download("Siniestro-{$siniestro->consecutivo}-con-fotos.pdf");
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -909,5 +976,72 @@ class EncuestaSiniestroController extends Controller
 
         return Excel::download(new SiniestroSinDespachoExport($filtros), $filename);
     }
+
+    /**
+     * ══════════════════════════════════════════════════════════════════════════
+     * MÓDULO DE IMPORTACIÓN MASIVA
+     * ══════════════════════════════════════════════════════════════════════════
+     */
+
+    /**
+     * Vista de importación masiva de siniestros
+     */
+    public function importarVista()
+    {
+        return view('encuesta_siniestro.importar');
+    }
+
+    /**
+     * Descargar plantilla Excel para la importación masiva
+     */
+    public function descargarPlantilla()
+    {
+        return Excel::download(
+            new EncuestaSiniestroPlantillaExport,
+            'plantilla_carga_masiva_siniestros_' . date('Y-m-d') . '.xlsx'
+        );
+    }
+
+    /**
+     * Procesar la importación masiva desde archivo Excel
+     */
+    public function procesarImportacion(Request $request)
+    {
+        @ini_set('memory_limit', '1024M');
+        @set_time_limit(600);
+
+        $request->validate([
+            'archivo_excel' => 'required|file|mimes:xlsx,xls,csv|max:30720',
+        ], [
+            'archivo_excel.required' => 'Debe seleccionar un archivo Excel para importar.',
+            'archivo_excel.mimes'    => 'El archivo debe ser de formato Excel (.xlsx, .xls) o CSV (.csv).',
+            'archivo_excel.max'      => 'El archivo no debe exceder 30 MB.',
+        ]);
+
+        try {
+            $import = new EncuestaSiniestroImport();
+            Excel::import($import, $request->file('archivo_excel'));
+
+            if (!empty($import->errores) && $import->totalSiniestrosCreados === 0) {
+                return back()->with('error', implode('<br>', $import->errores));
+            }
+
+            $mensaje = "Se importaron exitosamente {$import->totalSiniestrosCreados} siniestro(s) y {$import->totalElementosCreados} elemento(s) vinculado(s).";
+
+            return redirect()->route('encuesta.siniestro.importar.vista')
+                ->with('success', $mensaje)
+                ->with('siniestros_creados', $import->siniestrosCreados)
+                ->with('total_siniestros', $import->totalSiniestrosCreados)
+                ->with('total_elementos', $import->totalElementosCreados)
+                ->with('total_filas', $import->totalFilasProcesadas)
+                ->with('total_omitidas', $import->totalFilasOmitidas)
+                ->with('advertencias', $import->errores);
+
+        } catch (\Throwable $e) {
+            Log::error('Error general en procesarImportacion siniestro: ' . $e->getMessage());
+            return back()->with('error', 'Ocurrió un error al procesar el archivo: ' . $e->getMessage());
+        }
+    }
 }
+
 

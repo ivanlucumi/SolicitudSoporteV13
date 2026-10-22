@@ -3,95 +3,140 @@
 @section('cabecera', 'Historial de Importaciones')
 
 @section('content')
-<div class="container-fluid">
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Estado de Importaciones de Expedientes</h3>
-                    <div class="box-tools pull-right">
-                        <button onclick="window.location.reload();" class="btn btn-sm btn-info"><i class="fa fa-refresh"></i> Actualizar</button>
-                        <a href="{{ route('expediente.registrar.expediente') }}" class="btn btn-sm btn-default">Volver a Expedientes</a>
-                    </div>
-                </div>
-                <div class="box-body table-responsive">
-                    <table class="table table-bordered table-striped">
-                        <thead style="background-color: #004182; color: #fff;">
-                            <tr>
-                                <th>#</th>
-                                <th>Archivo</th>
-                                <th>Usuario</th>
-                                <th>Estado</th>
-                                <th>Progreso</th>
-                                <th>Insertados</th>
-                                <th>Omitidos / Errores</th>
-                                <th>Fecha</th>
-                                <th>Reporte</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($importaciones as $import)
-                            <tr>
-                                <td>{{ $import->id }}</td>
-                                <td>{{ $import->nombre_archivo }}</td>
-                                <td>{{ $import->user ? $import->user->name . ' ' . $import->user->lastname : 'Sistema' }}</td>
-                                <td>
-                                    @if($import->estado == 'PENDIENTE')
-                                        <span class="label label-warning">PENDIENTE</span>
-                                    @elseif($import->estado == 'PROCESANDO')
-                                        <span class="label label-info"><i class="fa fa-spinner fa-spin"></i> PROCESANDO</span>
-                                    @elseif($import->estado == 'COMPLETADO')
-                                        <span class="label label-success">COMPLETADO</span>
-                                    @else
-                                        <span class="label label-danger">ERROR</span><br>
-                                        <small style="color:red">{{ $import->mensaje_error }}</small>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($import->total_filas > 0)
-                                        @php
-                                            $procesados = $import->insertados + $import->omitidos + $import->fallas;
-                                            $porcentaje = ($procesados / $import->total_filas) * 100;
-                                        @endphp
-                                        <div class="progress progress-sm active" style="margin-bottom: 2px;">
-                                            <div class="progress-bar progress-bar-success progress-bar-striped" role="progressbar" aria-valuenow="{{$porcentaje}}" aria-valuemin="0" aria-valuemax="100" style="width: {{$porcentaje}}%">
-                                                <span class="sr-only">{{ number_format($porcentaje, 1) }}% Completado</span>
-                                            </div>
-                                        </div>
-                                        <small>{{ $procesados }} de {{ $import->total_filas }} filas</small>
-                                    @else
-                                        <small>Calculando...</small>
-                                    @endif
-                                </td>
-                                <td><span class="badge bg-green">{{ $import->insertados }}</span></td>
-                                <td>
-                                    <span class="badge bg-yellow" title="Duplicados">{{ $import->omitidos }}</span> / 
-                                    <span class="badge bg-red" title="Fallas">{{ $import->fallas }}</span>
-                                </td>
-                                <td>{{ $import->created_at->format('Y-m-d H:i') }}</td>
-                                <td>
-                                    @if($import->estado == 'COMPLETADO' && $import->ruta_reporte)
-                                        <a href="{{ asset($import->ruta_reporte) }}" target="_blank" download class="btn btn-xs btn-primary"><i class="fa fa-download"></i> Descargar TXT</a>
-                                    @elseif($import->estado == 'PROCESANDO')
-                                        <small class="text-muted">Procesando...</small>
-                                    @endif
-                                </td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="9" class="text-center">No hay importaciones registradas.</td>
-                            </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                <div class="box-footer clearfix">
-                    {{ $importaciones->links() }}
-                </div>
+
+<!-- 1. HERO HEADER -->
+<div class="exp-hero-header">
+    <div class="exp-hero-title">
+        <h2>
+            <i class="fa fa-history"></i> Historial de Importaciones Masivas
+        </h2>
+        <p>Monitoreo y trazabilidad en tiempo real del procesamiento de archivos Excel de expedientes.</p>
+    </div>
+    <div class="exp-kpi-grid">
+        <div class="exp-kpi-card">
+            <div class="exp-kpi-icon total">
+                <i class="fa fa-file-excel-o"></i>
+            </div>
+            <div class="exp-kpi-info">
+                <span class="exp-kpi-num">{{ $importaciones ? $importaciones->total() : 0 }}</span>
+                <span class="exp-kpi-label">Archivos Procesados</span>
             </div>
         </div>
     </div>
 </div>
+
+<!-- 2. BARRA DE ACCIONES -->
+<div class="exp-actions-card">
+    <div class="exp-btn-group">
+        <a href="{{ route('expediente.registrar.expediente') }}" class="btn-modern btn-modern-primary">
+            <i class="fa fa-folder-open"></i> Volver a Expedientes
+        </a>
+        <button onclick="window.location.reload();" class="btn-modern btn-modern-outline">
+            <i class="fa fa-refresh"></i> Actualizar Estado
+        </button>
+    </div>
+</div>
+
+<!-- 3. TABLA MODERNA DE IMPORTACIONES -->
+<div class="exp-table-card">
+    <div class="exp-table-container">
+        <table id="table9" class="table table-hover">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Archivo</th>
+                    <th>Usuario</th>
+                    <th>Estado</th>
+                    <th>Progreso</th>
+                    <th>Insertados</th>
+                    <th>Omitidos / Errores</th>
+                    <th>Fecha</th>
+                    <th style="text-align: center;">Reporte</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($importaciones as $import)
+                <tr>
+                    <td style="font-weight: 700; color: #64748b;">{{ $import->id }}</td>
+                    <td style="font-weight: 600; color: #003f75;">
+                        <i class="fa fa-file-excel-o text-success"></i> {{ $import->nombre_archivo }}
+                    </td>
+                    <td>{{ $import->user ? $import->user->name . ' ' . $import->user->lastname : 'Sistema' }}</td>
+                    <td>
+                        @if($import->estado == 'PENDIENTE')
+                            <span class="badge-modern badge-modern-muted">Pendiente</span>
+                        @elseif($import->estado == 'PROCESANDO')
+                            <span class="badge-modern badge-modern-purple"><i class="fa fa-spinner fa-spin"></i> Procesando</span>
+                        @elseif($import->estado == 'COMPLETADO')
+                            <span class="badge-modern badge-modern-success"><i class="fa fa-check"></i> Completado</span>
+                        @else
+                            <span class="badge-modern badge-modern-danger"><i class="fa fa-times"></i> Error</span><br>
+                            <small class="text-danger" style="font-size: 11px;">{{ $import->mensaje_error }}</small>
+                        @endif
+                    </td>
+                    <td style="min-width: 140px;">
+                        @if($import->total_filas > 0)
+                            @php
+                                $procesados = $import->insertados + $import->omitidos + $import->fallas;
+                                $porcentaje = ($procesados / $import->total_filas) * 100;
+                            @endphp
+                            <div class="progress progress-sm active" style="margin-bottom: 4px; border-radius: 4px; height: 8px; background: #e2e8f0;">
+                                <div class="progress-bar progress-bar-success progress-bar-striped" role="progressbar" aria-valuenow="{{$porcentaje}}" aria-valuemin="0" aria-valuemax="100" style="width: {{$porcentaje}}%; border-radius: 4px;">
+                                </div>
+                            </div>
+                            <small class="text-muted" style="font-size: 11px;">{{ $procesados }} de {{ $import->total_filas }} filas ({{ number_format($porcentaje, 0) }}%)</small>
+                        @else
+                            <small class="text-muted">Calculando...</small>
+                        @endif
+                    </td>
+                    <td>
+                        <span class="badge-modern badge-modern-success">
+                            <i class="fa fa-check"></i> {{ $import->insertados }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge-modern badge-modern-muted" title="Duplicados">
+                            Omitidos: {{ $import->omitidos }}
+                        </span>
+                        @if($import->fallas > 0)
+                            <span class="badge-modern badge-modern-danger" title="Fallas" style="margin-left: 4px;">
+                                Fallas: {{ $import->fallas }}
+                            </span>
+                        @endif
+                    </td>
+                    <td style="font-size: 12px; color: #64748b;">
+                        {{ $import->created_at->format('Y-m-d H:i') }}
+                    </td>
+                    <td style="text-align: center;">
+                        @if($import->estado == 'COMPLETADO' && $import->ruta_reporte)
+                            <a href="{{ asset($import->ruta_reporte) }}" target="_blank" download class="btn-modern btn-modern-primary" style="padding: 6px 12px; font-size: 11px;">
+                                <i class="fa fa-download"></i> TXT
+                            </a>
+                        @elseif($import->estado == 'PROCESANDO')
+                            <small class="text-muted"><i class="fa fa-spinner fa-spin"></i> Generando...</small>
+                        @else
+                            <span class="text-muted">-</span>
+                        @endif
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="9" class="text-center" style="padding: 30px; color: #94a3b8;">
+                        <i class="fa fa-folder-open-o" style="font-size: 30px; display: block; margin-bottom: 8px;"></i>
+                        No hay importaciones registradas.
+                    </td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+    @if($importaciones && $importaciones->hasPages())
+        <div style="padding: 16px 20px; background: #ffffff; border-top: 1px solid var(--exp-border); display: flex; justify-content: center;">
+            {{ $importaciones->links() }}
+        </div>
+    @endif
+</div>
+
 @if($importaciones->where('estado', 'PROCESANDO')->count() > 0)
 <script>
     // Recargar automáticamente cada 5 segundos si hay algo en progreso
@@ -100,4 +145,5 @@
     }, 5000);
 </script>
 @endif
+
 @endsection

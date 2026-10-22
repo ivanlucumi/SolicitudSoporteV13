@@ -71,6 +71,8 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <!-- Google Font -->
   <link rel="stylesheet"
         href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
+  @stack('style')
+  @stack('styles')
 </head>
 <!--
 BODY TAG OPTIONS:
@@ -237,10 +239,10 @@ desired effect
          
          <li class="{{ request()->routeIs('administrador.audiencias') ? 'active' : '' }}"><a href="{!! route('administrador.audiencias')!!}"><i class="fa fa-gavel" aria-hidden="true"></i> <span>Audiencias</span></a></li>
          <li class="{{ request()->routeIs('administrador.estadistica') ? 'active' : '' }}"><a href="{!! route('administrador.estadistica')!!}"><i class="fa fa-pie-chart" aria-hidden="true"></i> <span>Estadística</span></a></li>
+         <li class="{{ request()->routeIs('contrasenas_dispositivos.*') ? 'active' : '' }}"><a href="{!! route('contrasenas_dispositivos.index')!!}"><i class="fa fa-key text-yellow" aria-hidden="true"></i> <span>CONTRASEÑAS DISPOSITIVOS</span></a></li>
          
          
-         
-                
+
             <li class="treeview">
           <a href="#"><i class="fa fa-user-plus"></i> <span>Usuarios</span>
             <span class="pull-right-container">
@@ -506,6 +508,8 @@ desired effect
     
   });
 </script>
+
+@stack('scripts')
 
 </body>
 </html>

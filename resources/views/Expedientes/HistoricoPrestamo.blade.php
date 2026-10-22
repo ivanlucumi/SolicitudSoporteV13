@@ -1,127 +1,208 @@
 @extends('layouts.expedientes')
-<!--ponerle titulo a la paginga-->
-@section('title', 'Historico Expedientes En Prestamo')
-@section('cabecera', 'Historico Expedientes en Prestamo')
-
-
+@section('title', 'Histórico de Expedientes en Préstamo')
+@section('cabecera', 'Histórico de Préstamos')
 
 @section('content')
 
-<div class="container-fluid">
+<!-- 1. HERO HEADER -->
+<div class="exp-hero-header">
+    <div class="exp-hero-title">
+        <h2>
+            <i class="fa fa-history"></i> Historial y Trazabilidad de Préstamos
+        </h2>
+        <p>Registro histórico completo de expedientes prestados, fechas de entrega y confirmación de devoluciones.</p>
+    </div>
+    <div class="exp-kpi-grid">
+        <div class="exp-kpi-card">
+            <div class="exp-kpi-icon total">
+                <i class="fa fa-list-alt"></i>
+            </div>
+            <div class="exp-kpi-info">
+                <span class="exp-kpi-num">{{ $prestamos ? $prestamos->total() : 0 }}</span>
+                <span class="exp-kpi-label">Registros Históricos</span>
+            </div>
+        </div>
+    </div>
+</div>
 
-<div class="row">
-    <div class="" style="text-align: center">
-        <nav class="navbar navbar-light bg-light">
-          <form action="{{ route('expediente.historial.prestamo') }}" method="GET" class="form-inline">
-            <input class="form-control mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado/NI" autocomplete="off" aria-label="Search" type="text" name="radicado" id="radicado" value="{{ request('radicado') }}">
-            <input class="form-control mr-sm-2 shadow" placeholder="Buscar demandante/demandado" autocomplete="off" aria-label="Search" type="text" name="nombre" id="nombre" value="{{ request('nombre') }}">
-            <label class="mr-2 ml-2">Desde:</label>
-            <input class="form-control mr-sm-2 shadow" type="date" name="fecha_inicio" value="{{ request('fecha_inicio') }}">
-            <label class="mr-2">Hasta:</label>
-            <input class="form-control mr-sm-2 shadow" type="date" name="fecha_fin" value="{{ request('fecha_fin') }}">
-            
-            <button class="btn btn-warning my-2 my-sm-0 shadow" type="submit">BUSCAR</button>
-            <a href="{{ route('expediente.historial.prestamo.excel', ['radicado' => request('radicado'), 'nombre' => request('nombre'), 'fecha_inicio' => request('fecha_inicio'), 'fecha_fin' => request('fecha_fin')]) }}" class="btn btn-success my-2 my-sm-0 shadow ml-2" style="margin-left: 10px;">
-                <i class="fa fa-file-excel"></i> EXCEL
-            </a>
-          </form>
-        </nav>
+<!-- 2. BARRA DE ACCIONES -->
+<div class="exp-actions-card">
+    <div class="exp-btn-group">
+        <a href="{{ route('expediente.registrar.expediente') }}" class="btn-modern btn-modern-primary">
+            <i class="fa fa-folder-open"></i> Gestión de Expedientes
+        </a>
+        <a href="{{ route('expediente.pestamo') }}" class="btn-modern btn-modern-outline">
+            <i class="fa fa-book"></i> Expedientes Actualmente en Préstamo
+        </a>
+    </div>
+    <div>
+        <a href="{{ route('expediente.historial.prestamo.excel', ['radicado' => request('radicado'), 'nombre' => request('nombre'), 'fecha_inicio' => request('fecha_inicio'), 'fecha_fin' => request('fecha_fin')]) }}" class="btn-modern btn-modern-success">
+            <i class="fa fa-file-excel-o"></i> Exportar a Excel
+        </a>
+    </div>
+</div>
+
+<!-- 3. PANEL DE BÚSQUEDA Y FILTROS -->
+<div class="exp-search-box">
+    <div class="exp-search-header">
+        <h4><i class="fa fa-filter"></i> Filtros de Búsqueda Histórica</h4>
+    </div>
+    <div class="exp-search-body">
+        <form action="{{ route('expediente.historial.prestamo') }}" method="GET">
+            <div class="exp-search-grid">
+                <div class="exp-search-field">
+                    <label for="radicado">Radicado / NI</label>
+                    <div class="input-group">
+                        <span class="input-group-addon"><i class="fa fa-barcode"></i></span>
+                        <input class="form-control @error('radicado') is-invalid @enderror" 
+                               placeholder="Radicado o NI..." 
+                               autocomplete="off" 
+                               type="text" 
+                               name="radicado" 
+                               id="radicado" 
+                               value="{{ request('radicado') }}">
+                    </div>
+                </div>
+                <div class="exp-search-field">
+                    <label for="nombre">Demandante / Demandado</label>
+                    <div class="input-group">
+                        <span class="input-group-addon"><i class="fa fa-user"></i></span>
+                        <input class="form-control" 
+                               placeholder="Nombre o identificación..." 
+                               autocomplete="off" 
+                               type="text" 
+                               name="nombre" 
+                               id="nombre" 
+                               value="{{ request('nombre') }}">
+                    </div>
+                </div>
+                <div class="exp-search-field">
+                    <label for="fecha_inicio">Desde</label>
+                    <div class="input-group">
+                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                        <input class="form-control" 
+                               type="date" 
+                               name="fecha_inicio" 
+                               id="fecha_inicio" 
+                               value="{{ request('fecha_inicio') }}">
+                    </div>
+                </div>
+                <div class="exp-search-field">
+                    <label for="fecha_fin">Hasta</label>
+                    <div class="input-group">
+                        <span class="input-group-addon"><i class="fa fa-calendar"></i></span>
+                        <input class="form-control" 
+                               type="date" 
+                               name="fecha_fin" 
+                               id="fecha_fin" 
+                               value="{{ request('fecha_fin') }}">
+                    </div>
+                </div>
+                <div class="exp-search-actions">
+                    <button class="btn-modern btn-modern-primary" type="submit">
+                        <i class="fa fa-search"></i> Filtrar
+                    </button>
+                    @if(request()->hasAny(['radicado', 'nombre', 'fecha_inicio', 'fecha_fin']))
+                        <a href="{{ route('expediente.historial.prestamo') }}" class="btn-modern btn-modern-outline" title="Limpiar filtros">
+                            <i class="fa fa-times"></i> Limpiar
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
         @error('radicado')
-            <div class="alert alert-danger mx-auto mt-2" style="width: 50%;">{{ $message }}</div>
+            <div class="alert alert-danger" style="margin-top: 12px; margin-bottom: 0;">{{ $message }}</div>
         @enderror
     </div>
 </div>
-<hr>
 
-<div class="row">
-  <div class="col-xs-1">
-
-  </div>
-  <div class="col-xs-10">
-    <div class="card mb-3" >
-        <div class="row no-gutters">
-
-          <div class="col-md-12">
-            <div class="card-body">
-              <p class="card-text"><h2><strong><center>LISTADO DE EXPEDIENTES EN PR&Eacute;STAMO </center></strong></h2> </p>
-              <br>
-
-             </div>
-          </div>
-        </div>
-      </div>
-  </div>
-  <div class="col-xs-1">
-
-  </div>
-</div>
-
-<div class="row">
-        <div class="box-body">
-          <div class="row">
-            <div class="table-responsive">
-                <table id="table9" class="table table-bordered table-striped" >
-                  <thead class="shadow" style="background-color: #004182; color: #fff;">
-                    <tr>
-                      <th>RADICACI&Oacute;N</th>
-                        <th>NI</th>
-                        <th>PROCESADO</th>
-                        <th>DELITO</th>
-                        <th>SEDE</th>
-                        <th>PREST&Oacute;</th>
-                        <th>FECHA</th>
-                        <th>OBSERVACIONES</th>
-                        <th>QUIEN PRESTA</th>
-                        <th>FECHA DEVOLUCI&Oacute;N</th>
-                        <th>REGISTRA DEVOLUCI&Oacute;N</th>
-                    </tr>
-                  </thead>
-
-
-                  @if($prestamos != null)
-                      @foreach($prestamos as $prestamo)
-                              <tbody data-id="{!!$prestamo->id!!}"  class="buscar">
-                                      <tr class="table-light">
-                                        <th scope="row"> {{$prestamo->Expediente->radicado}} </th>
-                                          <th scope="row"> {{$prestamo->Expediente->ni}} </th>
-                                          <th scope="row">
-                                            {{$prestamo->Expediente->cedula_procesado}}<br>
-                                            {{$prestamo->Expediente->nombre_procesado}}
-                                          </th>
-                                          <th scope="row"> {{$prestamo->Expediente->delito}} </th>
-                                          <th scope="row"> {{$prestamo->Expediente->sede}} </th>
-                                          <th scope="row"> {{$prestamo->prestado_a_nombre}} </th>
-                                          <th scope="row">
-                                            {{$prestamo->prestado_a_fecha}}<br>
-                                            {{$prestamo->prestado_a_despacho}}
-                                          </th>
-                                          <th scope="row"> {{$prestamo->observaciones}} </th>
-                                          <th scope="row"> {{$prestamo->quien_presta}} </th>
-                                          <th scope="row"> {{$prestamo->fecha_devolucion}} </th>
-                                          <th scope="row"> {{$prestamo->quien_devuelve}} </th>
-
-                                      </tr>
-                              </tbody>
-
-                      @endforeach
-                    @else
-
-                 @endif
-
-
-                </table>
-            </div>
+<!-- 4. TABLA HISTÓRICA -->
+<div class="exp-table-card">
+    <div class="exp-table-container">
+        <table id="table9" class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Radicación</th>
+                    <th>NI</th>
+                    <th>Procesado</th>
+                    <th>Delito</th>
+                    <th>Sede</th>
+                    <th>Prestó A</th>
+                    <th>Fecha Préstamo / Despacho</th>
+                    <th>Observaciones</th>
+                    <th>Quien Presta</th>
+                    <th>Fecha Devolución</th>
+                    <th>Registró Devolución</th>
+                </tr>
+            </thead>
+            @if($prestamos != null)
+                @foreach($prestamos as $prestamo)
+                    <tbody data-id="{!!$prestamo->id!!}" class="buscar">
+                        <tr>
+                            <td style="font-weight: 700; color: #003f75;">
+                                {{ $prestamo->Expediente->radicado ?? 'N/A' }}
+                            </td>
+                            <td>
+                                {{ $prestamo->Expediente->ni ?? 'N/A' }}
+                            </td>
+                            <td>
+                                <strong style="color: #1e293b;">{{ $prestamo->Expediente->nombre_procesado ?? 'N/A' }}</strong>
+                                @if(!empty($prestamo->Expediente->cedula_procesado))
+                                    <br><small class="text-muted"><i class="fa fa-id-card-o"></i> CC: {{ $prestamo->Expediente->cedula_procesado }}</small>
+                                @endif
+                            </td>
+                            <td>
+                                <span class="badge-modern badge-modern-muted">
+                                    {{ $prestamo->Expediente->delito ?? 'N/A' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-modern badge-modern-purple">
+                                    <i class="fa fa-map-marker"></i> {{ $prestamo->Expediente->sede ?? 'N/A' }}
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{{ $prestamo->prestado_a_nombre }}</strong>
+                            </td>
+                            <td>
+                                <i class="fa fa-calendar-o text-muted"></i> {{ $prestamo->prestado_a_fecha }}<br>
+                                <small class="text-muted"><i class="fa fa-university"></i> {{ $prestamo->prestado_a_despacho }}</small>
+                            </td>
+                            <td style="max-width: 220px; font-size: 11px;">
+                                {{ $prestamo->observaciones ?? '-' }}
+                            </td>
+                            <td style="font-size: 11px;">
+                                {{ $prestamo->quien_presta }}
+                            </td>
+                            <td>
+                                @if($prestamo->fecha_devolucion)
+                                    <span class="badge-modern badge-modern-success">
+                                        <i class="fa fa-check"></i> {{ $prestamo->fecha_devolucion }}
+                                    </span>
+                                @else
+                                    <span class="badge-modern badge-modern-danger">
+                                        <i class="fa fa-clock-o"></i> Pendiente
+                                    </span>
+                                @endif
+                            </td>
+                            <td style="font-size: 11px;">
+                                {{ $prestamo->quien_devuelve ?? '-' }}
+                            </td>
+                        </tr>
+                    </tbody>
+                @endforeach
+            @endif
+        </table>
+    </div>
+    @if($prestamos && $prestamos->hasPages())
+        <div style="padding: 16px 20px; background: #ffffff; border-top: 1px solid var(--exp-border); display: flex; justify-content: center;">
             {{ $prestamos->links() }}
-          </div>
         </div>
-  </div>
-
+    @endif
 </div>
-
 
 <script src="/js/jquery.js"></script>
 <script src="/tablefilter/tablefilter.js"></script>
 <script src="/js/filterPrestamoHistorico.js"></script>
-
 
 @endsection
