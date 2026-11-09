@@ -6,6 +6,80 @@
 
 
 @section('content')
+@php
+    $valEscalar = function($val, $fallback = '') {
+        if (is_null($val)) return $fallback;
+        if (is_scalar($val)) return (string) $val;
+        if (is_object($val) && !($val instanceof \__PHP_Incomplete_Class) && method_exists($val, '__toString')) return (string) $val;
+        return $fallback;
+    };
+
+    $normalizarLista = function($raw) {
+        if (empty($raw)) {
+            return [];
+        }
+        if (is_object($raw)) {
+            if ($raw instanceof \__PHP_Incomplete_Class) {
+                $raw = (array) $raw;
+            } elseif ($raw instanceof \Illuminate\Support\Collection) {
+                $raw = $raw->all();
+            } elseif (method_exists($raw, 'toArray')) {
+                $raw = $raw->toArray();
+            } else {
+                $raw = (array) $raw;
+            }
+        }
+        if (is_array($raw)) {
+            foreach ($raw as $k => $v) {
+                if (is_string($k) && (str_contains($k, 'items') || $k === 'items') && is_array($v)) {
+                    $raw = $v;
+                    break;
+                }
+            }
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $clean = [];
+        foreach ($raw as $k => $v) {
+            if ($k === '__PHP_Incomplete_Class_Name') {
+                continue;
+            }
+            if (is_string($k) && str_contains($k, "\0")) {
+                if (is_array($v)) {
+                    foreach ($v as $subK => $subV) {
+                        if (is_scalar($subV) || (is_object($subV) && !($subV instanceof \__PHP_Incomplete_Class) && method_exists($subV, '__toString'))) {
+                            $clean[(string)$subK] = (string)$subV;
+                        }
+                    }
+                }
+                continue;
+            }
+
+            if (is_scalar($v) || (is_object($v) && !($v instanceof \__PHP_Incomplete_Class) && method_exists($v, '__toString'))) {
+                $strKey = is_scalar($k) ? (string)$k : (string)$v;
+                $clean[$strKey] = (string)$v;
+            } elseif (is_array($v)) {
+                $optVal = $v['nombre'] ?? $v['name'] ?? $v['descripcion'] ?? $v['valor'] ?? (isset($v[0]) && is_scalar($v[0]) ? $v[0] : null);
+                $optKey = $v['id'] ?? $v['codigo'] ?? $k;
+                if ($optVal !== null && is_scalar($optVal)) {
+                    $clean[(string)$optKey] = (string)$optVal;
+                }
+            }
+        }
+        return $clean;
+    };
+
+    $sedes = $normalizarLista($sedes ?? []);
+    $empaque = $normalizarLista($empaque ?? []);
+    $tproceso = $normalizarLista($tproceso ?? []);
+    $asuntarchivo = $normalizarLista($asuntarchivo ?? []);
+    $delitos = $normalizarLista($delitos ?? []);
+    $cajas = $normalizarLista($cajas ?? []);
+
+    $filtroSedeVal = $valEscalar(old('sede', request('sede', '')));
+@endphp
 
 @if(session()->has('import_errors'))
     <div class="alert alert-danger alert-dismissible" style="margin-top:10px; margin-bottom: 20px;">
@@ -17,6 +91,29 @@
             @endforeach
         </ul>
     </div>
+    <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        if(typeof Swal !== 'undefined') {
+            var errs = {!! json_encode(session('import_errors')) !!};
+            var htmlList = '<div style="text-align: left; max-height: 250px; overflow-y: auto; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 6px; padding: 12px; font-size: 13px; color: #9f1239;">';
+            htmlList += '<strong><i class="fa fa-warning"></i> Se presentaron las siguientes fallas:</strong><ul style="margin-top: 8px; margin-bottom: 0; padding-left: 20px;">';
+            if (Array.isArray(errs)) {
+                errs.forEach(function(e) { htmlList += '<li>' + e + '</li>'; });
+            } else {
+                htmlList += '<li>' + errs + '</li>';
+            }
+            htmlList += '</ul></div>';
+
+            Swal.fire({
+                title: 'Reporte de Fallos en Importación',
+                html: htmlList,
+                icon: 'error',
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#003f75'
+            });
+        }
+    });
+    </script>
 @endif
 
 <!-- HERO HEADER CON KPIs -->
@@ -46,18 +143,24 @@
 <!-- BARRA DE ACCIONES MODERNAS -->
 <div class="exp-actions-card">
     <div class="exp-btn-group">
-        <button type="button" class="btn-modern btn-modern-success" data-toggle="modal" data-target="#ModalExpediente">
-            <i class="fa fa-plus-circle"></i> Nuevo Expediente
-        </button>
-        <button type="button" class="btn-modern btn-modern-primary" data-toggle="modal" data-target="#ModalImportarExcel">
-            <i class="fa fa-file-excel-o"></i> Importar Excel
-        </button>
-        <a href="{{ route('expediente.descargar.plantilla') }}" class="btn-modern btn-modern-info" title="Descargar Plantilla CSV">
-            <i class="fa fa-download"></i> Plantilla CSV
-        </a>
-        <button type="button" id="btnAbrirUnificar" class="btn-modern btn-modern-purple" disabled title="Seleccione al menos 2 expedientes para unificar">
-            <i class="fa fa-object-group"></i> Unificar (<span id="countSeleccionados">0</span>)
-        </button>
+        @if(in_array((string)(auth()->user()->rol ?? ''), ['19', '1']))
+            <button type="button" class="btn-modern btn-modern-success" data-toggle="modal" data-target="#ModalExpediente">
+                <i class="fa fa-plus-circle"></i> Nuevo Expediente
+            </button>
+            <button type="button" class="btn-modern btn-modern-primary" data-toggle="modal" data-target="#ModalImportarExcel">
+                <i class="fa fa-file-excel-o"></i> Importar Excel
+            </button>
+            <a href="{{ route('expediente.descargar.plantilla') }}" class="btn-modern btn-modern-info" title="Descargar Plantilla CSV">
+                <i class="fa fa-download"></i> Plantilla CSV
+            </a>
+            <button type="button" id="btnAbrirUnificar" class="btn-modern btn-modern-purple" disabled title="Seleccione al menos 2 expedientes para unificar">
+                <i class="fa fa-object-group"></i> Unificar (<span id="countSeleccionados">0</span>)
+            </button>
+        @else
+            <span class="label label-info" style="padding: 8px 14px; font-size: 12px; border-radius: 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa fa-eye"></i> Modo Consulta (Acciones reservadas para Rol 19)
+            </span>
+        @endif
     </div>
     <div>
         <a href="{!! route('expediente.registrar.expediente')!!}" class="btn-modern btn-modern-outline" title="Restablecer filtros y ver todos">
@@ -109,13 +212,15 @@
                         <span class="input-group-addon"><i class="fa fa-map-marker"></i></span>
                         <select class="form-control" name="sede" id="filtro_sede" style="height:38px;">
                             <option value="">Todas las Sedes</option>
-                            @if(isset($sedes))
+                            @if(!empty($sedes))
                                 @foreach($sedes as $k => $v)
-                                    <option value="{{ $k }}" {{ ((string)request('sede') === (string)$k || (string)old('sede') === (string)$k) ? 'selected' : '' }}>{{ $v }}</option>
+                                    @if(is_scalar($v) && is_scalar($k))
+                                        <option value="{{ (string)$k }}" {{ ($filtroSedeVal === (string)$k) ? 'selected' : '' }}>{{ (string)$v }}</option>
+                                    @endif
                                 @endforeach
                             @endif
-                            @if(request('sede') && (!isset($sedes) || !isset($sedes[request('sede')])))
-                                <option value="{{ request('sede') }}" selected>{{ request('sede') }}</option>
+                            @if($filtroSedeVal !== '' && !isset($sedes[$filtroSedeVal]))
+                                <option value="{{ $filtroSedeVal }}" selected>{{ $filtroSedeVal }}</option>
                             @endif
                         </select>
                     </div>
@@ -191,6 +296,8 @@
                                            data-sede="{{ $expediente->sede }}"
                                            data-empaque="{{ $expediente->almacenado_en }}"
                                            data-caja="{{ $expediente->no_caja }}"
+                                           data-cuadernos="{{ $expediente->cuadernos }}"
+                                           data-folios="{{ $expediente->folios }}"
                                            data-delito="{{ $expediente->delito }}">
                                 @else
                                     <span title="Expediente ya inactivo / unificado" style="color: #94a3b8;"><i class="fa fa-lock"></i></span>
@@ -201,7 +308,7 @@
                                 <strong style="color: #0f172a;">{{$expediente->radicado}}</strong>
                                 @if($expediente->expedientePadre)
                                     <br>
-                                    <span class="badge-modern badge-modern-muted" style="margin-top: 4px;" title="Unificado en Radicado {{ $expediente->expedientePadre->radicado }}">
+                                    <span class="badge-modern badge-modern-muted" style="margin-top: 4px;" title="Unificado en Radicado {{ $expediente->expedientePadre->radicado }} (Ubicación actual: {{ $expediente->expedientePadre->sede }}, Caja {{ $expediente->expedientePadre->no_caja }})">
                                         <i class="fa fa-link"></i> Unificado en: {{ $expediente->expedientePadre->radicado }}
                                     </span>
                                 @elseif($esPadre)
@@ -217,11 +324,38 @@
                                 <small class="text-muted"><i class="fa fa-id-card-o"></i> {{$expediente->cedula_procesado}}</small>
                             </th>
                             <th scope="row"> {{$expediente->delito}} </th>
-                            <th scope="row"> {{$expediente->sede}} </th>
-                            <th scope="row"> {{$expediente->almacenado_en}} </th>
-                            <th scope="row"> <span class="label label-default" style="background:#e2e8f0; color:#334155; font-weight:700;">{{$expediente->no_caja}}</span> </th>
-                            <th scope="row"> {{$expediente->cuadernos}}</th>
-                            <th scope="row"> {{$expediente->folios}} </th>
+                            <th scope="row">
+                                {{$expediente->sede}}
+                                @if($expediente->expedientePadre)
+                                    <small class="text-muted" style="display:block; font-size:10px;"><i class="fa fa-history"></i> Sitio anterior</small>
+                                    <small style="color: #4f46e5; display:block; font-size:10px; font-weight:600;" title="Ubicación física actual unificada"><i class="fa fa-arrow-circle-right"></i> En: {{ $expediente->expedientePadre->sede }}</small>
+                                @endif
+                            </th>
+                            <th scope="row">
+                                {{$expediente->almacenado_en}}
+                                @if($expediente->expedientePadre)
+                                    <small class="text-muted" style="display:block; font-size:10px;"><i class="fa fa-history"></i> Sitio anterior</small>
+                                @endif
+                            </th>
+                            <th scope="row">
+                                <span class="label label-default" style="background:#e2e8f0; color:#334155; font-weight:700;">{{$expediente->no_caja}}</span>
+                                @if($expediente->expedientePadre)
+                                    <small class="text-muted" style="display:block; font-size:10px;"><i class="fa fa-history"></i> Sitio anterior</small>
+                                    <small style="color: #4f46e5; display:block; font-size:10px; font-weight:600;"><i class="fa fa-arrow-circle-right"></i> Caja: {{ $expediente->expedientePadre->no_caja }}</small>
+                                @endif
+                            </th>
+                            <th scope="row">
+                                {{$expediente->cuadernos}}
+                                @if($expediente->expedientePadre)
+                                    <small class="text-muted" style="display:block; font-size:10px;"><i class="fa fa-history"></i> Sitio anterior</small>
+                                @endif
+                            </th>
+                            <th scope="row">
+                                {{$expediente->folios}}
+                                @if($expediente->expedientePadre)
+                                    <small class="text-muted" style="display:block; font-size:10px;"><i class="fa fa-history"></i> Sitio anterior</small>
+                                @endif
+                            </th>
                             <th scope="row"> {{$expediente->tipo_expediente}} </th>
                             <th scope="row"> {{$expediente->fecha_digitalizado}} </th>
                             <th scope="row"> 
@@ -301,10 +435,10 @@
       <form id="formImportarExcel" action="{{ route('expediente.importar.excel') }}" method="POST" enctype="multipart/form-data">
         @csrf
         <div class="modal-header">
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
           <h4 class="modal-title" id="ModalImportarExcelLabel">
             <i class="fa fa-file-excel-o"></i> Importar Expedientes desde Excel
           </h4>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
         </div>
         <div class="modal-body">
           <p class="text-muted" style="margin-bottom: 16px;">
@@ -333,13 +467,139 @@
 document.addEventListener("DOMContentLoaded", function() {
     var formImport = document.getElementById('formImportarExcel');
     if(formImport) {
-        formImport.addEventListener('submit', function() {
-            var btnSubmit = document.getElementById('btnSubmitImport');
-            if(btnSubmit) {
-                setTimeout(function() {
-                    btnSubmit.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Procesando...';
+        formImport.addEventListener('submit', function(e) {
+            var fileInput = document.getElementById('archivo_excel');
+            if(!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                e.preventDefault();
+                if(typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        title: 'Archivo Requerido',
+                        text: 'Por favor seleccione un archivo de Excel (.xlsx, .xls o .csv) para importar.',
+                        icon: 'warning',
+                        confirmButtonColor: '#003f75'
+                    });
+                } else {
+                    alert('Por favor seleccione un archivo de Excel para importar.');
+                }
+                return false;
+            }
+
+            // Si SweetAlert2 está disponible, manejar la subida de forma interactiva vía AJAX
+            if(typeof Swal !== 'undefined') {
+                e.preventDefault();
+
+                var btnSubmit = document.getElementById('btnSubmitImport');
+                var originalBtnHtml = btnSubmit ? btnSubmit.innerHTML : 'Subir e Importar';
+                if(btnSubmit) {
                     btnSubmit.disabled = true;
-                }, 10);
+                    btnSubmit.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Procesando...';
+                }
+
+                // Ocultar el modal de bootstrap para mostrar SweetAlert
+                $('#ModalImportarExcel').modal('hide');
+
+                // Modal SweetAlert de carga / progreso
+                Swal.fire({
+                    title: 'Importando Expedientes',
+                    html: '<div style="padding: 15px 0;">' +
+                          '  <i class="fa fa-spinner fa-spin fa-3x" style="color: #003f75;"></i>' +
+                          '  <p style="margin-top: 16px; font-weight: 600; color: #1e293b; font-size: 15px;">Validando y procesando la información del archivo...</p>' +
+                          '  <div style="font-size: 12px; color: #64748b;">Por favor espere un momento. No cierre ni recargue esta ventana.</div>' +
+                          '</div>',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false
+                });
+
+                var formData = new FormData(formImport);
+
+                fetch(formImport.action, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(function(response) {
+                    return response.json().then(function(json) {
+                        return { ok: response.ok, status: response.status, data: json };
+                    }).catch(function() {
+                        return { ok: response.ok, status: response.status, data: null };
+                    });
+                })
+                .then(function(result) {
+                    if(btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = originalBtnHtml;
+                    }
+
+                    if(result.ok && result.data && result.data.success) {
+                        // ÉXITO COMPLETO
+                        Swal.fire({
+                            title: result.data.title || '¡Importación Completada!',
+                            html: result.data.html || result.data.message,
+                            icon: result.data.icon || 'success',
+                            allowOutsideClick: false,
+                            confirmButtonText: '<i class="fa fa-check"></i> Aceptar y Actualizar',
+                            confirmButtonColor: '#003f75',
+                            customClass: {
+                                popup: 'swal2-modern-popup'
+                            }
+                        }).then(function() {
+                            window.location.reload();
+                        });
+                    } else {
+                        // ERROR DE IMPORTACIÓN O VALIDACIÓN
+                        var errorTitle = (result.data && result.data.title) ? result.data.title : 'Error en la Importación';
+                        var errorContent = (result.data && result.data.html) ? result.data.html : 
+                                          ((result.data && result.data.message) ? '<div style="color:#9f1239; background:#fff1f2; padding:12px; border-radius:6px; border:1px solid #fecdd3; text-align:left;">' + result.data.message + '</div>' : 
+                                          '<div style="color:#9f1239; background:#fff1f2; padding:12px; border-radius:6px; border:1px solid #fecdd3; text-align:left;">Ocurrió un error al procesar la plantilla de Excel. Verifique el formato e intente nuevamente.</div>');
+                        var errorIcon = (result.data && result.data.icon) ? result.data.icon : 'error';
+
+                        Swal.fire({
+                            title: errorTitle,
+                            html: errorContent,
+                            icon: errorIcon,
+                            allowOutsideClick: false,
+                            confirmButtonText: '<i class="fa fa-refresh"></i> Corregir y Reintentar',
+                            confirmButtonColor: '#003f75',
+                            customClass: {
+                                popup: 'swal2-modern-popup'
+                            }
+                        }).then(function() {
+                            // Reabrir el modal para permitir reintentar de inmediato
+                            $('#ModalImportarExcel').modal('show');
+                        });
+                    }
+                })
+                .catch(function(err) {
+                    if(btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.innerHTML = originalBtnHtml;
+                    }
+
+                    Swal.fire({
+                        title: 'Error de Conexión',
+                        html: '<div style="color:#9f1239; background:#fff1f2; padding:12px; border-radius:6px; border:1px solid #fecdd3; text-align:left;"><i class="fa fa-exclamation-triangle"></i> Fallo al comunicar con el servidor: ' + (err.message || 'Error desconocido') + '</div>',
+                        icon: 'error',
+                        confirmButtonText: '<i class="fa fa-arrow-left"></i> Volver al Formulario',
+                        confirmButtonColor: '#003f75'
+                    }).then(function() {
+                        $('#ModalImportarExcel').modal('show');
+                    });
+                });
+
+                return false;
+            } else {
+                // Fallback tradicional si no estuviera cargado Swal
+                var btnSubmitFallback = document.getElementById('btnSubmitImport');
+                if(btnSubmitFallback) {
+                    setTimeout(function() {
+                        btnSubmitFallback.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Procesando...';
+                        btnSubmitFallback.disabled = true;
+                    }, 10);
+                }
             }
         });
     }
@@ -365,32 +625,57 @@ document.addEventListener("DOMContentLoaded", function() {
 
 
 <script>
-$('a.expedientes_entregar').click(function () {
-    let id = $(this).attr('id');
-    var token = $('#token').val();
-    console.log(id)
+$('a.expedientes_entregar').click(function (e) {
+    e.preventDefault();
+    let id = $(this).attr('id') || $(this).data('product_id');
+    var token = $('meta[name="csrf-token"]').attr('content') || $('#token').val();
+
+    // Limpiar campos previos antes de cargar
+    $('#form-almacenar-detenido #id').val('');
+    $('#form-almacenar-detenido #radicado').val('');
+    $('#form-almacenar-detenido #ni').val('');
+    $('#form-almacenar-detenido #nombre_procesado').val('');
+    $('#form-almacenar-detenido #cedula_procesado').val('');
+    $('#form-almacenar-detenido #sede').val('');
+    $('#form-almacenar-detenido #no_caja').val('');
+    $('#form-almacenar-detenido #almacenado_en').val('');
+    $('#form-almacenar-detenido #cuadernos').val('');
+    $('#form-almacenar-detenido #folios').val('');
+    $('#form-almacenar-detenido #delito').val('');
 
     $.ajax({
-              headers: {'X-CSRF-TOKEN': token},
-              url: '/registro/expedientes/consultar/expediente/libre/'+id,
-              type: 'GET',
-              datatype: 'json',
-              data: $('#form').serialize(),
-                success:function(data){
-                console.log(data);
-                $('#form-almacenar-detenido #id').val(data[0].id);
-                $('#form-almacenar-detenido #radicado').val(data[0].radicado);
-                $('#form-almacenar-detenido #ni').val(data[0].ni);
-                $('#form-almacenar-detenido #nombre_procesado').val(data[0].nombre_procesado);
-                $('#form-almacenar-detenido #cedula_procesado').val(data[0].cedula_procesado);
-                $('#form-almacenar-detenido #sede').val(data[0].sede);
-                $('#exampleModal').modal('show');
-              },
+        headers: {'X-CSRF-TOKEN': token},
+        url: '/registro/expedientes/consultar/expediente/libre/' + id,
+        type: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            if (data && data.length > 0) {
+                var item = data[0];
+                $('#form-almacenar-detenido #id').val(item.id);
+                $('#form-almacenar-detenido #radicado').val(item.radicado || '');
+                $('#form-almacenar-detenido #ni').val(item.ni || '');
+                $('#form-almacenar-detenido #nombre_procesado').val(item.nombre_procesado || '');
+                $('#form-almacenar-detenido #cedula_procesado').val(item.cedula_procesado || '');
+                $('#form-almacenar-detenido #sede').val(item.sede || '');
+                $('#form-almacenar-detenido #no_caja').val(item.no_caja || '');
+                $('#form-almacenar-detenido #almacenado_en').val(item.almacenado_en || '');
+                $('#form-almacenar-detenido #cuadernos').val(item.cuadernos || '');
+                $('#form-almacenar-detenido #folios').val(item.folios || '');
+                $('#form-almacenar-detenido #delito').val(item.delito || '');
 
-               error: function() {
-                alert("No se encuentra informacion del expediente");
-              }
-            })
+                if (item.estado && item.estado !== 'DISPONIBLE') {
+                    alert("Atención: El expediente seleccionado en esta ubicación física tiene estado '" + item.estado + "'.");
+                }
+
+                $('#exampleModal').modal('show');
+            } else {
+                alert("No se encuentra información del expediente seleccionado.");
+            }
+        },
+        error: function() {
+            alert("No se pudo consultar la información del expediente. Intente nuevamente.");
+        }
+    });
 });
 
 $(document).ready(function() {
@@ -456,6 +741,8 @@ $(document).ready(function() {
                 sede: $(this).data('sede'),
                 empaque: $(this).data('empaque'),
                 caja: $(this).data('caja'),
+                cuadernos: $(this).data('cuadernos'),
+                folios: $(this).data('folios'),
                 delito: $(this).data('delito')
             });
         } else {
@@ -510,6 +797,8 @@ $(document).ready(function() {
                 '<td style="vertical-align: middle;">' + (exp.sede || '') + '</td>' +
                 '<td style="vertical-align: middle;">' + (exp.empaque || '') + '</td>' +
                 '<td style="vertical-align: middle;">' + (exp.caja || '') + '</td>' +
+                '<td style="vertical-align: middle; text-align: center;">' + (exp.cuadernos || '-') + '</td>' +
+                '<td style="vertical-align: middle; text-align: center;">' + (exp.folios || '-') + '</td>' +
             '</tr>';
             tbody.append(row);
 
@@ -550,8 +839,10 @@ $(document).ready(function() {
 
         var mensaje = '¿Confirma que desea unificar estos ' + selectedExpedientes.size + ' expedientes?\n\n' +
                       '• Expediente Principal: ' + principalRadicado + '\n' +
-                      '• Expedientes Secundarios que quedarán INACTIVOS: ' + countSecundarios + '\n\n' +
-                      'Esta acción marcará los expedientes secundarios como INACTIVOS y no se podrán prestar.';
+                      '• Expedientes que se anexarán e inactivarán: ' + countSecundarios + '\n\n' +
+                      '• Se conservará intacto el historial de procedencia (sede, empaque, caja, cuadernos y folios) en cada expediente unificado.\n' +
+                      '• En el expediente principal se concatenará la información con la palabra UNIFICADO y todo quedará registrado en las observaciones.\n\n' +
+                      '¿Desea continuar?';
 
         if (!confirm(mensaje)) {
             e.preventDefault();

@@ -32,3 +32,5 @@
         </ul>
     </div>
 @endif
+
+@include('alerts.sweetalert')

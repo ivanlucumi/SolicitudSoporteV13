@@ -70,7 +70,7 @@ class ReservaSalaAudienciaController extends Controller
     
         // Agrupar y contar reservas por sala a partir de hoy
         $reservasPorSala = ReservaSalaAudiencia::query()
-            ->select('sala_id', \DB::raw('count(*) as total_reservas'))
+            ->selectRaw('sala_id, count(*) as total_reservas')
             ->whereIn('sala_id', $salas->pluck('id'))
             ->whereDate('fecha_inicio', '>=', $fechaActual)
             ->groupBy('sala_id')
@@ -148,8 +148,6 @@ class ReservaSalaAudienciaController extends Controller
     
     public function store(Request $request)
     {
-        //dd($request->all());
-        
         $this->validate($request, [
             'despacho_id' => 'required',
             'radicacion'=> 'required|numeric|digits:23',
@@ -158,135 +156,112 @@ class ReservaSalaAudienciaController extends Controller
             'fechaI' => 'required|date',
             'horaI' => 'required',
             'fechaF' => 'required|date',            
-            'horaF' => 'required|max:150'
+            'horaF' => 'required|max:150',
+            'sala_id' => 'required'
         ]);
-        
-        
-        $despacho = Despacho::where('codigoDespacho',$request['despacho_id'])->first();
-		
-        $verificacion1 =ReservaSalaAudiencia::validarReserva($request['fechaI'],$request['horaI'],$request['fechaF'],$request['horaF'],$request['sala_id']);
-        
-        //dd($verificacion1);
-       /* if(!empty($verificacion1)){
-            return "Esta reservando en espacio que no esta disponible";
-            Session::flash('success', 'Error al enviar correo Electrónico !');
-            return Redirect::back();
-        }*/
-		
 
-			if($request->ajax())
-			{
-				$verificacion =ReservaSalaAudiencia::verificar($request['fechaI'],$request['fechaF'],$request['horaI'],$request['horaF'],$request['sala_id']);
-				//dd($verificacion);
-						
-					if(is_null($verificacion))
-					{
-						
-					
-						if($request->ajax())
-							{
-								$reserva= ReservaSalaAudiencia::create
-								([
-								  	'radicacion' => $request['radicacion'],
-								  	'despacho_id' => $request['despacho_id'],
-								  	'correo_despacho' => $despacho->correoD,
-								  	'despacho' => $despacho->nombreDespacho,
-								  	'nombre_fiscal' => $request['nombre_fiscal'],
-								  	'nombre_indiciado' => $request['nombre_indiciado'],
-								  	'fecha_inicio' => $request['fechaI'],
-								  	'hora_inicio' => $request['horaI'],
-								  	'fecha_fin' => $request['fechaF'],
-								  	'hora_fin' => $request['horaF'],
-								  	'sala_id' => $request['sala_id'],
-								  	'description' =>$request['description'],	  	
-								  	'editable' => true,
-								  	'user_id' =>  auth()->user()->id,
-								  	'color'	  =>  '#B3DAB3',
-								  	'reservado'	  =>  true
-								  ]);
-								  
-								  	
-								  	//$sala= ReservaSalaAudiencia::where('id',$reserva->id)->with('Sala')->get();
-								  	
-								  	$sala = SalaAudiencia::where('id',$reserva->sala_id)->first();
-								  	//dd($sala);
-								  	
-								  	 $reservas=[
-								  	'radicacion' => $reserva->radicacion,
-								  	'despacho_id' => $reserva->despacho_id,
-								  	'correo_despacho' =>$reserva->correo_despacho,
-								  	'despacho' => $reserva->despacho,
-								  	'nombre_fiscal' => $reserva->nombre_fiscal,
-								  	'nombre_indiciado' => $reserva->nombre_indiciado,
-								  	'fecha_inicio' => $reserva->fecha_inicio,
-								  	'hora_inicio' => $reserva->hora_inicio,
-								  	'fecha_fin' => $reserva->fecha_fin,
-								  	'hora_fin' => $reserva->hora_fin,
-								  	'sala_id' => $reserva->sala_id,
-								  	'description' =>$reserva->description,
-								  	'sala_nombre'=> $sala->sala_nombre,
-								  	
-								  ];
-								  	
-								  	
-								  	//dd($reserva[0]->sala);
-								   $data=  json_decode(json_encode($reservas), true);
-								   
-								  // dd($data);
-								 // dd( $despacho,$data);
-								 if(ltrim( auth()->user()->email) =='correoofjcali@cendoj.ramajudicial.gov.co'){
-								   $reparto = 'rsaofjudicialcali@cendoj.ramajudicial.gov.co';
-								 }else{
-								   $reparto = ltrim( auth()->user()->email);  
-								 }
-								 
-								 $despacho =ltrim($reserva->correo_despacho);;
-								 
-								 //dd($reparto,$despacho);
-								 
-								  Mail::send('emails.ReservaSalas',$data, function ($message) use ($reserva,$reparto,$despacho) {
-                             
-                                        $message->from('informacion@disajcali.gov.co', 'SISTEMA DE REGISTRO DE REQUERIMIENTO INFORMÁTICOS – DISAJ CALI');
-                                        $message->to($despacho);
-                                        $message->cc($reparto);
-                                        $message->subject('ASIGNACION SALA PARA AUDIENCIA: '.$reserva->despacho);
-                                        });
-                    
-								  
+        if ($request->ajax()) {
+            $verificacion = ReservaSalaAudiencia::verificar(
+                $request['fechaI'],
+                $request['fechaF'],
+                $request['horaI'],
+                $request['horaF'],
+                $request['sala_id']
+            );
 
-								return "Reserva realizada correctamente!";
-								
-						    }
-					
+            if (!is_null($verificacion)) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'El horario seleccionado no está disponible en esta sala.'
+                ], 422);
+            }
 
-					}else{
-							return "Esta reservando en espacio que no esta disponible";
-						}
-			}
-		
-		
+            $despacho = Despacho::where('codigoDespacho', $request['despacho_id'])->first();
+
+            $reserva = ReservaSalaAudiencia::create([
+                'radicacion' => $request['radicacion'],
+                'despacho_id' => $request['despacho_id'],
+                'correo_despacho' => $despacho ? $despacho->correoD : null,
+                'despacho' => $despacho ? $despacho->nombreDespacho : $request['despacho_id'],
+                'nombre_fiscal' => $request['nombre_fiscal'],
+                'nombre_indiciado' => $request['nombre_indiciado'],
+                'fecha_inicio' => $request['fechaI'],
+                'hora_inicio' => $request['horaI'],
+                'fecha_fin' => $request['fechaF'],
+                'hora_fin' => $request['horaF'],
+                'sala_id' => $request['sala_id'],
+                'description' => $request['description'],	  	
+                'editable' => true,
+                'user_id' => auth()->user()->id,
+                'color' => '#004182',
+                'reservado' => true
+            ]);
+
+            $sala = SalaAudiencia::where('id', $reserva->sala_id)->first();
+
+            $reservas = [
+                'radicacion' => $reserva->radicacion,
+                'despacho_id' => $reserva->despacho_id,
+                'correo_despacho' => $reserva->correo_despacho,
+                'despacho' => $reserva->despacho,
+                'nombre_fiscal' => $reserva->nombre_fiscal,
+                'nombre_indiciado' => $reserva->nombre_indiciado,
+                'fecha_inicio' => $reserva->fecha_inicio,
+                'hora_inicio' => $reserva->hora_inicio,
+                'fecha_fin' => $reserva->fecha_fin,
+                'hora_fin' => $reserva->hora_fin,
+                'sala_id' => $reserva->sala_id,
+                'description' => $reserva->description,
+                'sala_nombre' => $sala ? $sala->sala_nombre : '',
+            ];
+
+            $data = json_decode(json_encode($reservas), true);
+
+            if (ltrim(auth()->user()->email) == 'correoofjcali@cendoj.ramajudicial.gov.co') {
+                $reparto = 'rsaofjudicialcali@cendoj.ramajudicial.gov.co';
+            } else {
+                $reparto = ltrim(auth()->user()->email);  
+            }
+
+            $despachoCorreo = ltrim($reserva->correo_despacho ?? '');
+
+            if (!empty($despachoCorreo)) {
+                app()->terminating(function () use ($data, $reserva, $reparto, $despachoCorreo) {
+                    try {
+                        Mail::send('emails.ReservaSalas', $data, function ($message) use ($reserva, $reparto, $despachoCorreo) {
+                            $message->from('informacion@disajcali.gov.co', 'SISTEMA DE REGISTRO DE REQUERIMIENTO INFORMÁTICOS – DISAJ CALI');
+                            $message->to($despachoCorreo);
+                            if (!empty($reparto)) {
+                                $message->cc($reparto);
+                            }
+                            $message->subject('ASIGNACION SALA PARA AUDIENCIA: ' . $reserva->despacho);
+                        });
+                    } catch (\Throwable $e) {
+                        \Illuminate\Support\Facades\Log::warning('Error enviando correo de reserva: ' . $e->getMessage());
+                    }
+                });
+            }
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Reserva realizada correctamente!'
+            ]);
+        }
+
+        return "Reserva realizada correctamente!";
     }
 
     public function ReservasHoy()
     {
         $eventos = ReservaSalaAudiencia::ReservasHoy();
-        //dd($eventos);
-         $Ubicaciones = ReservaSalaAudiencia::ubicaciones();
-       
-        
-        //dd(intval($sala),$nombre);
-       return view('reservaSalas.ReservasDia',compact('Ubicaciones','eventos')); 
-        
+        $Ubicaciones = ReservaSalaAudiencia::ubicaciones();
+        return view('reservaSalas.ReservasDia', compact('Ubicaciones', 'eventos')); 
     }
 
     public function publico()
     {
         $eventos = ReservaSalaAudiencia::ReservasHoy();
-        //dd($eventos);
-       
-        
-        //dd(intval($sala),$nombre);
-       return view('reservaSalas.ReservasPublico',compact('eventos')); 
+        return view('reservaSalas.ReservasPublico', compact('eventos')); 
     }
 
     public function update(Request $request, ReservaSalaAudiencia $reservaSalaAudiencia)
@@ -296,54 +271,70 @@ class ReservaSalaAudienciaController extends Controller
 
     public function ReservarSalasEliminar(Request $request)
     {
-        
-      $reserva = ReservaSalaAudiencia::findOrFail($request->id);
-       // auth()->user()->id
-      if(ltrim( auth()->user()->email) =='correoofjcali@cendoj.ramajudicial.gov.co'){
-			$reparto = 'rsaofjudicialcali@cendoj.ramajudicial.gov.co';
-		}else{
-			$reparto = ltrim( auth()->user()->email);  
-		 }
-     // $reparto = ltrim( auth()->user()->email);    //'correoofjcali@cendoj.ramajudicial.gov.co';
-	  $despacho =ltrim($reserva->correo_despacho);
-       
-       $sala = SalaAudiencia::where('id',$reserva->sala_id)->first();
-								  	//dd($sala);
-	
-       
-       if( auth()->user()->id == $reserva->user_id){
-           
-         $reserva=[
-					'radicacion' => $reserva->radicacion,
-				  	'despacho_id' => $reserva->despacho_id,
-				  	'correo_despacho' =>$reserva->correo_despacho,
-				  	'despacho' => $reserva->despacho,
-				  	'nombre_fiscal' => $reserva->nombre_fiscal,
-				  	'nombre_indiciado' => $reserva->nombre_indiciado,
-				  	'fecha_inicio' => $reserva->fecha_inicio,
-				  	'hora_inicio' => $reserva->hora_inicio,
-				  	'fecha_fin' => $reserva->fecha_fin,
-				  	'hora_fin' => $reserva->hora_fin,
-				  	'sala_id' => $reserva->sala_id,
-				  	'description' =>$reserva->description,
-				  	'sala_nombre'=> $sala->sala_nombre,
-				];
-       $data=  json_decode(json_encode($reserva), true);
-           
-         //dd('hola');  
-         $reserva1 = ReservaSalaAudiencia::findOrFail($request->id);
-         $reserva1->delete();	 
-								 
-								 Mail::send('emails.EliminacionReservaSala',$data, function ($message) use ($reserva,$reparto,$despacho) {
-                             
-                                        $message->from('informacion@disajcali.gov.co', 'SISTEMA DE REGISTRO DE REQUERIMIENTO INFORMÁTICOS – DISAJ CALI');
-                                        $message->to($despacho);
-                                        $message->cc($reparto);
-                                        $message->subject('ELIMANACION DE RESERVA DE AUDIENCIA: '.$despacho);
-                                        });
-                    
-       }
-       
-       //dd($reserva);
+        $reserva = ReservaSalaAudiencia::findOrFail($request->id);
+
+        if (!(auth()->user()->id == $reserva->user_id || in_array((string) auth()->user()->rol, ['1', '21'], true))) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'No tiene permisos para eliminar esta reserva.'
+                ], 403);
+            }
+            return abort(403, 'No tiene permisos para eliminar esta reserva.');
+        }
+
+        if (ltrim(auth()->user()->email) == 'correoofjcali@cendoj.ramajudicial.gov.co') {
+            $reparto = 'rsaofjudicialcali@cendoj.ramajudicial.gov.co';
+        } else {
+            $reparto = ltrim(auth()->user()->email);  
+        }
+
+        $despachoCorreo = ltrim($reserva->correo_despacho ?? '');
+        $sala = SalaAudiencia::where('id', $reserva->sala_id)->first();
+
+        $reservaData = [
+            'radicacion' => $reserva->radicacion,
+            'despacho_id' => $reserva->despacho_id,
+            'correo_despacho' => $reserva->correo_despacho,
+            'despacho' => $reserva->despacho,
+            'nombre_fiscal' => $reserva->nombre_fiscal,
+            'nombre_indiciado' => $reserva->nombre_indiciado,
+            'fecha_inicio' => $reserva->fecha_inicio,
+            'hora_inicio' => $reserva->hora_inicio,
+            'fecha_fin' => $reserva->fecha_fin,
+            'hora_fin' => $reserva->hora_fin,
+            'sala_id' => $reserva->sala_id,
+            'description' => $reserva->description,
+            'sala_nombre' => $sala ? $sala->sala_nombre : '',
+        ];
+        $data = json_decode(json_encode($reservaData), true);
+
+        $reserva->delete();
+
+        if (!empty($despachoCorreo)) {
+            app()->terminating(function () use ($data, $reparto, $despachoCorreo) {
+                try {
+                    Mail::send('emails.EliminacionReservaSala', $data, function ($message) use ($reparto, $despachoCorreo) {
+                        $message->from('informacion@disajcali.gov.co', 'SISTEMA DE REGISTRO DE REQUERIMIENTO INFORMÁTICOS – DISAJ CALI');
+                        $message->to($despachoCorreo);
+                        if (!empty($reparto)) {
+                            $message->cc($reparto);
+                        }
+                        $message->subject('ELIMINACION DE RESERVA DE AUDIENCIA: ' . $despachoCorreo);
+                    });
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Error enviando correo de eliminación: ' . $e->getMessage());
+                }
+            });
+        }
+
+        if ($request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Reserva eliminada correctamente!'
+            ]);
+        }
+
+        return "Reserva eliminada correctamente!";
     }
 }

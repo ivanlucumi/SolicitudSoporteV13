@@ -6,6 +6,6 @@ class TecnicoSoporteMiddleware extends RoleMiddleware
 {
     protected function allowedRoles(): array
     {
-        return ['17'];
+        return ['2', '17', '1'];
     }
 }

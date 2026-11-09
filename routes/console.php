@@ -13,3 +13,10 @@ Artisan::command('inspire', function () {
     ->name('britilana_verificar_inasistencias')
     ->withoutOverlapping();
 
+// Procesamiento de cola de correos cada minuto (para hosting compartido y Amazon SES)
+\Illuminate\Support\Facades\Schedule::command('correos:procesar-cola')
+    ->everyMinute()
+    ->name('procesar_cola_correos')
+    ->withoutOverlapping(5)
+    ->runInBackground();
+

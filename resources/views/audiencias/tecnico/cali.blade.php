@@ -1,178 +1,248 @@
 @extends('layouts.tecnicos')
-<!--ponerle titulo a la paginga-->
 @section('title', 'Solicitud Audiencia Cali')
-@section('cabecera', ' Solicitud de Audiencia Cali')
+@section('cabecera', 'Solicitud de Audiencia Cali')
 
 @section('content') 
 
+<style>
+  .audiencias-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .audiencias-card-header {
+    background-color: #004182;
+    color: #ffffff;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .audiencias-card-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff !important;
+  }
+  .audiencias-card-body {
+    padding: 15px;
+    background: #ffffff;
+  }
+  .alert-reserva-info {
+    background-color: #f0f7ff;
+    border-left: 4px solid #004182;
+    padding: 12px 18px;
+    border-radius: 4px;
+    margin-bottom: 18px;
+    color: #1e3a8a;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+</style>
 
-<div class="" style="text-align: left">	
-	<a href="{!! url('tecnico/solicitud/audiencia/virtual')!!}" class="btn btn-warning btn-sm" >Audiencias Cali</a>
-</div>
-
-<div class="container-fluid">
-  <div class="" style="text-align: right">
-    <nav class="navbar navbar-light bg-light">
-      <form action="{{ route('tecnico.solicitud') }}" method="POST">
-    @csrf
-      
-        <input class="form-group mr-sm-2 shadow @error('fecha') is-invalid @enderror" placeholder="Buscar por fecha" autocomplete="off" aria-label="Search" type="date" name="fecha" id="fecha" value="{{ old('fecha') }}">
-@error('fecha')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror	
-        <input class="form-group mr-sm-2 shadow @error('email') is-invalid @enderror" placeholder="Buscar por Email" autocomplete="off" aria-label="Search" type="email" name="email" id="email" value="{{ old('email') }}">
-@error('email')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-        <input class="form-group mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado" autocomplete="off" aria-label="Search" type="number" name="radicado" id="radicado" value="{{ old('radicado') }}">
-@error('radicado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-        <button class="form-group btn btn-success my-2 my-sm-0 shadow" type="submit">Buscar</button>
-      </form>
-    </nav>
+<div class="alert-reserva-info">
+  <i class="fa fa-info-circle" style="font-size: 18px; color: #004182;"></i>
+  <div>
+    <strong>Estado de Reservas:</strong> Actualmente tiene <strong>{{$conteReservasTecnico}}</strong> reserva(s). 
+    @if($conteReservasTecnico >= 2)
+      <span class="text-danger" style="font-weight: bold;">(Límite alcanzado: no podrá reservar más hasta que asigne las actuales).</span>
+    @else
+      <span class="text-muted">(Máximo permitido: 2 reservas simultáneas).</span>
+    @endif
   </div>
-  
 </div>
 
-<p><center> <strong>Actualmente tiene {{$conteReservasTecnico}} Reserva, Si tiene mas de 2, no prodr&aacute; Reservar más hasta que las Asigne</strong> </center></p>
-
-
-<div class="table-responsive shadow" >
-	<table id="table9" class="table  table-hover table-condensed table-bordered " style="display: block;
-  overflow: auto;
-  width: 100%;
-  height: 800px">
-	
-	</div>	
-	    <thead class="shadow" style="background-color: #004182; color: #fff;">
-		    <tr class="shadow">
-		        <th scope="col">EMAIL</th>
-				<th scope="col">NOMBRE ENTIDAD</th>
-				<th scope="col">FECHA PROGRAMADA</th>
-				<th scope="col">INICIO</th>
-				<!--th scope="col">FIN</th-->
-				<th scope="col">CIUDAD</th>					     
-				<th scope="col">RADICADO</th>
-				<th scope="col">F. SOLICITUD</th>
-				<th scope="col">PRIVADA</th>
-				<th scope="col">DECLARANTE O INDICIADO</th>	
-				<th scope="col">TELEFONO</th>
-				<th scope="col">ID</th>					     
-                <th scope="col">URL</th>	
-                <th scope="col">RESERVA</th>
-                <th scope="col">C&Aacute;RCEL</th>
-				<th scope="col">ENTIDAD</th>
-				
-		    </tr>
-	    </thead>
+<div class="audiencias-card" style="margin-bottom: 20px;">
+  <div class="audiencias-card-body" style="padding: 16px;">
+    <div class="row" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px;">
       
-            @if($solicitudes != null)
-            @foreach($solicitudes as $solicitud)
-            <tbody data-id="{!!$solicitud->id!!}" class="buscar " >
-                <tr class="table-light"  
-                @if($solicitud->quien_asigno ==  auth()->user()->id)
-                <?php echo 'style="background-color: #C3F8BC"'; ?>
-                @endif
-                @if($solicitud->quien_asigno == null)                 
-                <?php echo 'style="background-color: #"'; ?>
-                @endif
-                @if($solicitud->quien_asigno !=  auth()->user()->id)
-                <?php echo 'style="background-color: #FBBAB4"'; ?>
-                @endif>
-                    <th scope="row">{{$solicitud->email}} </th>									
-                    <th scope="row">{{$solicitud->nombre_entidad}}</th>
-                    <th scope="row">{{$solicitud->fecha_prgramada}}</th>
-                    <th scope="row">{{$solicitud->hora_inicio}}</th>									
-                    <!--th scope="row">{{$solicitud->hora_fin}}</th-->									
-                    <th scope="row">{{$solicitud->ciudad_destino}}</th>					
-                    <th scope="row">{{$solicitud->numero_radicado_proceso}}</th>
-                    <th scope="row">{{$solicitud->fecha_solicitud}}</th>
-                    <th scope="row">@if($solicitud->audiencia_privada == 1)
-                                    SI
-                                    @else
-                                    NO
-                                    @endif
-                    </th>
-                    <th scope="row">{{$solicitud->declarante_indiciado}}</th>	
-                    <th scope="row" style="width:1px !important">{{str_replace(' ', '', $solicitud->telefono)}}</th>
+      <div class="col-xs-12 col-sm-3">
+        <a href="{!! url('tecnico/solicitud/audiencia/virtual')!!}" class="btn-solid-primary" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+          <i class="fa fa-refresh"></i> Audiencias Cali
+        </a>
+      </div>
+      
+      <div class="col-xs-12 col-sm-9 text-right">
+        <form action="{{ route('tecnico.solicitud') }}" method="POST" class="form-inline" style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+          @csrf
+          <div class="form-group" style="margin-bottom: 0;">
+            <input class="form-control @error('fecha') is-invalid @enderror" placeholder="Buscar por fecha" autocomplete="off" type="date" name="fecha" id="fecha" value="{{ old('fecha') }}" style="width: auto;">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <input class="form-control @error('email') is-invalid @enderror" placeholder="Buscar por Email" autocomplete="off" type="email" name="email" id="email" value="{{ old('email') }}" style="width: 180px;">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <input class="form-control @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado" autocomplete="off" type="number" name="radicado" id="radicado" value="{{ old('radicado') }}" style="width: 160px;">
+          </div>
+          <button class="btn btn-solid-primary" type="submit" style="display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa fa-search"></i> Buscar
+          </button>
+        </form>
+      </div>
 
-                    <form action="{{ route('tecnico.almacenar.solicitud',$solicitud->id) }}" method="POST">
-    @csrf
-    @method('PUT')          
-                    <th scope="row"><input type="hidden" name="id_r" value="{{$solicitud->id}}"><input type="text" id="inputId{{$solicitud->id}}" name="id_conexion" required  
-                      @if($solicitud->quien_asigno !=  auth()->user()->id)
-                      <?php echo 'disabled="disabled"'; ?>                      
-                      @endif></th>              
-                    <th scope="row"><input type="text" id="inputUrl{{$solicitud->id}}" name="url_conexion" required
-                      @if($solicitud->quien_asigno !=  auth()->user()->id)
-                      <?php echo 'disabled="disabled"'; ?>                      
-                      @endif></th>      
-                    <th>
-                       <center>
-                        @if($solicitud->quien_asigno ==  auth()->user()->id)
-                            
-                                <button class="fa fa-save btn btn-success btn-block elevation-3" type="submit">Guardar</button>                        
-                                 </form>
-                            
-                         <!-- soltar-->
-                         <form action="{{ route('tecnico.soltar.estado.solicitud',$solicitud->id) }}" method="POST">
-    @csrf
-    @method('PUT')          
-                            <button class="fa fa-save btn btn-warning btn-block elevation-3" type="submit">Soltar</button>                        
-                         </form>
-                          
-                        @endif
-                        @if($solicitud->quien_asigno == null)
-                            @if($conteReservasTecnico <= 1)
-                            <button class="btn btn-warning btn-block boton-asignar-tecnico-audienciaV">ok</button>
-                            @else
-                                <button class="btn btn-danger btn-block ">No se puede reservar mas de 2</button>
-                                @endif
-                            @endif
-                        @if($solicitud->quien_asigno !=  auth()->user()->id)
-                        
-                        @endif
-                        
-                       </center>
-                    </th>   
-                    <th>
-                     @foreach($solicitud->Detenidos as $detenido)
-                        {{$detenido->ciudad}} -> {{$detenido->nombre_estalecimiento}}<br>
-                     @endforeach</th>
-                    <th scope="row">{{$solicitud->entidad_destino}}</th>
-                </tr>	                
-            </tbody>
-            @endforeach
-        @else
-        <tr class="table-light">
-            <p class="lead">Actualmente esta secion no cuenta con información disponible, lo invitamos a seguir navegando en las demás pestañas.</p3>
-        </tr>
-        @endif
-	
-	</table>
+    </div>
+  </div>
 </div>
 
+<div class="audiencias-card">
+  <div class="audiencias-card-header">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <i class="fa fa-university" style="font-size: 18px;"></i>
+      <h3>Solicitudes de Audiencias Cali</h3>
+    </div>
+    @php
+      $totalSolicitudes = isset($solicitudes) ? count($solicitudes) : 0;
+    @endphp
+    <div>
+      <span class="badge-pill-solid" style="background-color: #ffffff; color: #004182; font-weight: 700; font-size: 12px; padding: 5px 12px;">
+        TOTAL: {{ $totalSolicitudes }}
+      </span>
+    </div>
+  </div>
+
+  <div class="audiencias-card-body">
+    <div class="table-responsive">
+      <table id="table9" class="table table-hover table-bordered table-modern" style="width: 100%; margin-bottom: 0;">
+        <thead>
+          <tr>
+            <th>EMAIL</th>
+            <th>NOMBRE ENTIDAD</th>
+            <th style="width: 110px;">FECHA PROGRAMADA</th>
+            <th style="width: 75px;">INICIO</th>
+            <th>CIUDAD</th>					     
+            <th>RADICADO</th>
+            <th style="width: 95px;">F. SOLICITUD</th>
+            <th style="width: 70px; text-align: center;">PRIVADA</th>
+            <th>DECLARANTE O INDICIADO</th>	
+            <th>TELÉFONO</th>
+            <th style="width: 100px;">ID CONEXIÓN</th>					     
+            <th style="width: 160px;">URL CONEXIÓN</th>	
+            <th style="width: 110px; text-align: center;">RESERVA / ACCIÓN</th>
+            <th>CÁRCEL</th>
+            <th>ENTIDAD</th>
+          </tr>
+        </thead>
+      
+        @if(isset($solicitudes) && count($solicitudes) > 0)
+          @foreach($solicitudes as $solicitud)
+          <tbody data-id="{!!$solicitud->id!!}" class="buscar">
+            <tr 
+              @if($solicitud->quien_asigno == auth()->user()->id)
+                style="background-color: #e8f5e9; border-left: 4px solid #2e7d32;"
+              @elseif($solicitud->quien_asigno == null)                 
+                style="background-color: #ffffff;"
+              @else
+                style="background-color: #ffebee; border-left: 4px solid #c62828;"
+              @endif>
+              
+              <td><small>{{$solicitud->email}}</small></td>									
+              <td><strong>{{$solicitud->nombre_entidad}}</strong></td>
+              <td><span class="badge-pill-solid badge-pill-secondary">{{$solicitud->fecha_prgramada}}</span></td>
+              <td>{{$solicitud->hora_inicio}}</td>									
+              <td>{{$solicitud->ciudad_destino}}</td>					
+              <td><span class="badge-pill-solid badge-pill-primary">{{$solicitud->numero_radicado_proceso}}</span></td>
+              <td><small>{{$solicitud->fecha_solicitud}}</small></td>
+              <td style="text-align: center;">
+                @if($solicitud->audiencia_privada == 1)
+                  <span class="badge-pill-solid badge-pill-warning">SI</span>
+                @else
+                  <span class="badge-pill-solid badge-pill-secondary">NO</span>
+                @endif
+              </td>
+              <td>{{$solicitud->declarante_indiciado}}</td>	
+              <td>{{str_replace(' ', '', $solicitud->telefono)}}</td>
+
+              <form action="{{ route('tecnico.almacenar.solicitud',$solicitud->id) }}" method="POST">
+                @csrf
+                @method('PUT')          
+                <td>
+                  <input type="hidden" name="id_r" value="{{$solicitud->id}}">
+                  <input type="text" class="form-control input-sm" id="inputId{{$solicitud->id}}" name="id_conexion" required  
+                    @if($solicitud->quien_asigno != auth()->user()->id)
+                      disabled="disabled"
+                    @endif>
+                </td>              
+                <td>
+                  <input type="text" class="form-control input-sm" id="inputUrl{{$solicitud->id}}" name="url_conexion" required
+                    @if($solicitud->quien_asigno != auth()->user()->id)
+                      disabled="disabled"
+                    @endif>
+                </td>      
+                <td style="text-align: center;">
+                  @if($solicitud->quien_asigno == auth()->user()->id)
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                      <button class="btn btn-sm btn-solid-primary" type="submit" style="font-size: 11px;">
+                        <i class="fa fa-save"></i> Guardar
+                      </button>                        
+              </form>
+                      
+                      <form action="{{ route('tecnico.soltar.estado.solicitud',$solicitud->id) }}" method="POST">
+                        @csrf
+                        @method('PUT')          
+                        <button class="btn btn-sm btn-warning" type="submit" style="font-size: 11px;">
+                          <i class="fa fa-unlock"></i> Soltar
+                        </button>                        
+                      </form>
+                    </div>
+                  @elseif($solicitud->quien_asigno == null)
+                    </form>
+                    @if($conteReservasTecnico <= 1)
+                      <button class="btn btn-sm btn-solid-primary boton-asignar-tecnico-audienciaV" style="width: 100%;">
+                        <i class="fa fa-check"></i> Reservar
+                      </button>
+                    @else
+                      <span class="badge-pill-solid badge-pill-danger" style="display: block; font-size: 10px;">Límite alcanzado</span>
+                    @endif
+                  @else
+                    </form>
+                    <span class="badge-pill-solid badge-pill-secondary" style="font-size: 10px;">En uso</span>
+                  @endif
+                </td>   
+                <td>
+                  @if($solicitud->Detenidos)
+                    @foreach($solicitud->Detenidos as $detenido)
+                      <small><strong>{{$detenido->ciudad}}:</strong> {{$detenido->nombre_estalecimiento}}</small><br>
+                    @endforeach
+                  @endif
+                </td>
+                <td>{{$solicitud->entidad_destino}}</td>
+            </tr>	                
+          </tbody>
+          @endforeach
+        @else
+          <tbody>
+            <tr>
+              <td colspan="15" class="text-center" style="padding: 30px; color: #64748b;">
+                <i class="fa fa-info-circle" style="font-size: 24px; color: #004182; display: block; margin-bottom: 8px;"></i>
+                Actualmente esta sección no cuenta con información disponible para los filtros aplicados.
+              </td>
+            </tr>
+          </tbody>
+        @endif
+      </table>
+    </div>
+  </div>
+</div>
 
 <form id="form-verificar-disponibilidad" action="{{ route('tecnico.verificar.estado.solicitud',':ESTADO_ID') }}" method="POST">
     @csrf
 </form>
 
-
-
-
 <div class="container-fluid">
     @include('audiencias.tecnico.modal.modal_revisar_solicitud',['solicitudAudiencia'=> $solicitudAudiencia,
              'url'=> 'virtual.audiencia.confirmar', 'method'=>'POST'])   
- </div>
+</div>
    
-  @push('scripts')
-    
+@push('scripts')
 <script src="/js/jquery.js"></script>
 <script src="/tablefilter/tablefilter.js"></script>
 <script src="/js/audiencias/filtroaudiencias.js"></script>  
 <script src="/js/audiencias/tecnico.js"></script> 
-
-  @endpush
+@endpush
 
 @endsection

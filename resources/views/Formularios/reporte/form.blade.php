@@ -1,4 +1,4 @@
-<form action="{{ route('$url') }}" method="POST">
+<form action="{{ isset($url) ? route($url) : '' }}" method="POST">
     @csrf 
     <div class="row ">
     

@@ -35,6 +35,8 @@ class IngresoOficinaJudicialSolicitud extends Model
         'hora_salida',
         'firma_salida',
         'fecha_registro_salida',
+        'fecha_asignada_at',
+        'fecha_asignada_por',
         'observaciones',
     ];
 
@@ -84,6 +86,7 @@ class IngresoOficinaJudicialSolicitud extends Model
 
     protected $casts = [
         'fecha_ingreso' => 'date',
+        'fecha_asignada_at' => 'datetime',
         'fecha_registro_entrada' => 'datetime',
         'fecha_registro_salida' => 'datetime',
     ];
@@ -111,6 +114,7 @@ class IngresoOficinaJudicialSolicitud extends Model
         $hoy = Carbon::today()->toDateString();
         
         return self::where('estado', 'SOLICITADO')
+            ->whereNotNull('fecha_ingreso')
             ->whereDate('fecha_ingreso', '<', $hoy)
             ->update([
                 'estado' => 'NO_ASISTIO',
@@ -135,9 +139,12 @@ class IngresoOficinaJudicialSolicitud extends Model
     {
         switch ($this->estado) {
             case 'SOLICITADO':
-                return '<span class="label label-warning" style="font-size: 12px; padding: 5px 10px; border-radius: 4px;"><i class="fa fa-clock-o"></i> SOLICITADO / PENDIENTE</span>';
+                if (empty($this->fecha_ingreso)) {
+                    return '<span class="label label-warning" style="font-size: 12px; padding: 5px 10px; border-radius: 4px; background-color: #d97706;"><i class="fa fa-clock-o"></i> PENDIENTE ASIGNAR FECHA</span>';
+                }
+                return '<span class="label label-info" style="font-size: 12px; padding: 5px 10px; border-radius: 4px; background-color: #0284c7;"><i class="fa fa-calendar-check-o"></i> PROGRAMADO / PENDIENTE</span>';
             case 'EN_SALA':
-                return '<span class="label label-primary" style="font-size: 12px; padding: 5px 10px; border-radius: 4px; background-color: #0284c7;"><i class="fa fa-sign-in"></i> EN SALA / INGRESÓ</span>';
+                return '<span class="label label-primary" style="font-size: 12px; padding: 5px 10px; border-radius: 4px; background-color: #0ea5e9;"><i class="fa fa-sign-in"></i> EN SALA / INGRESÓ</span>';
             case 'FINALIZADO':
                 return '<span class="label label-success" style="font-size: 12px; padding: 5px 10px; border-radius: 4px; background-color: #16a34a;"><i class="fa fa-check-circle"></i> FINALIZADO / SALIÓ</span>';
             case 'NO_ASISTIO':

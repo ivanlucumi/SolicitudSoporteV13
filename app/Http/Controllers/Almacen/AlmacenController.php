@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Response;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schema;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -60,242 +61,612 @@ class AlmacenController extends Controller
     }
     public function Solicitudes(Request $request)
     {
-        $circuitos =  auth()->user()->circuito_almacen;
-        
-        $circuito = explode(',',$circuitos);
-        
-        //dd($circuito);
-        
-        
-        
-        
-        if(!empty($request->all())){
-       /* $Solicitudes =SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-        ->where('id_despacho',$request->despacho)
-        ->where('num_seguimiento',null)
-        ->where('fecha_respuesta',null)
-        ->whereIn('circuito', $circuito)
-        ->select('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada')
-        ->groupBy('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada')
-        ->get();*/
-        
-        
-         $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
-        ->where('id_despacho', $request->despacho)
-        ->where('estado_solicitud','!=', 'REALIZADO')
-        ->whereNull('fecha_respuesta')
-        ->whereIn('circuito', $circuito)
-        ->selectRaw(
-            'id_despacho, 
-            id_quien_atendio,
-            num_seguimiento,
-            fecha_solicitud,
-            COUNT(DISTINCT elemento) as total_elementos, 
-            SUM(cantidad) as total_cantidad, 
-            GROUP_CONCAT(observaciones SEPARATOR ", ") as observaciones_combinadas'
-        )
-        ->groupBy('id_despacho', 'num_seguimiento','id_quien_atendio','fecha_solicitud') // Asegúrate de incluir num_seguimiento aquí
-        ->orderBy('fecha_solicitud', 'asc') // orden ascendente
-        ->get();
-        
-        //dd($Solicitudes);
-        $despacho =$request->despacho;
-        }else{
-         /* $Solicitudes =SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-        ->where('num_seguimiento',null)
-        ->where('fecha_respuesta',null)
-        ->whereIn('circuito', $circuito)
-        ->select('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada')
-        ->groupBy('id_despacho','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada')
-        ->get();*/
-        
-        $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
-        //->where('id_despacho', $request->despacho)
-        ->where('estado_solicitud','!=', 'REALIZADO')
-        ->whereNull('fecha_respuesta')
-        ->whereIn('circuito', $circuito)
-        ->selectRaw(
-            'id_despacho, 
-            id_quien_atendio,
-            num_seguimiento,
-            fecha_solicitud,
-            COUNT(DISTINCT elemento) as total_elementos, 
-            SUM(cantidad) as total_cantidad, 
-            GROUP_CONCAT(observaciones SEPARATOR ", ") as observaciones_combinadas'
-        )
-        ->groupBy('id_despacho', 'num_seguimiento','id_quien_atendio','fecha_solicitud') // Asegúrate de incluir num_seguimiento aquí
-        ->orderBy('fecha_solicitud', 'asc') // orden ascendente
-        ->get();
-        
-        //dd($Solicitudes);
-        
-        $despacho =null;
+        $circuitosRaw = auth()->user()->circuito_almacen ?? '';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuitosUsuario = array_filter(array_map('trim', explode(',', $circuitosUpper)));
+
+        $query = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
+            ->where('estado_solicitud', '!=', 'REALIZADO')
+            ->whereNull('fecha_respuesta');
+
+        // Validar estrictamente por circuito (ej: CALI solo ve CALI, BUGA solo BUGA)
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
+            $query->whereIn('circuito', $circuitosUsuario);
         }
-        
-        
-       // dd($Solicitudes);
-        $despachos = SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-        //->where('num_seguimiento',null)
-        ->where('fecha_respuesta',null)
-        ->whereIn('circuito', $circuito)
-        ->distinct('id_despacho')
-        ->pluck('despacho','id_despacho');
-        //dd($despacho);
-        return view('Almacen.Solicitudes',compact('Solicitudes','despachos','despacho'));
-       
-        
+
+        if (!empty($request->despacho)) {
+            $query->where('id_despacho', $request->despacho);
+            $despacho = $request->despacho;
+        } else {
+            $despacho = null;
+        }
+
+        $Solicitudes = $query->selectRaw(
+            'id_despacho, 
+            id_quien_atendio,
+            MAX(quien_atendio) as quien_atendio,
+            MAX(despacho) as despacho,
+            num_seguimiento,
+            fecha_solicitud,
+            MAX(circuito) as circuito,
+            COUNT(DISTINCT elemento) as total_elementos, 
+            SUM(cantidad) as total_cantidad, 
+            GROUP_CONCAT(observaciones SEPARATOR ", ") as observaciones_combinadas'
+        )
+        ->groupBy('id_despacho', 'num_seguimiento', 'id_quien_atendio', 'fecha_solicitud')
+        ->orderBy('fecha_solicitud', 'asc')
+        ->get();
+
+        $despachosQuery = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
+            ->whereNull('fecha_respuesta');
+
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
+            $despachosQuery->whereIn('circuito', $circuitosUsuario);
+        }
+
+        $despachos = $despachosQuery->distinct('id_despacho')
+            ->pluck('despacho', 'id_despacho');
+
+        return view('Almacen.Solicitudes', compact('Solicitudes', 'despachos', 'despacho'));
     }
-    
-    /*public function SolicitudDespacho(Request $request,$id){
-        
-        //dd($id);
-        $circuitos =  auth()->user()->circuito_almacen;
-        
-        $circuito = explode(',',$circuitos);
-       // dd($circuito);
-        
-        
-        
-        $Solicitudes =SolicitudAlmacen::where('estado_solicitud','ENVIADO')
-        //->where('id_despacho',$id)
-        ->where('num_seguimiento',$id)
-        //->where('fecha_respuesta',null)
-        ->where('estado_solicitud','!=', 'REALIZADO')
-        //->whereIn('circuito', $circuito)
-        ->select('id_despacho','num_seguimiento','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada')
-        ->groupBy('id_despacho','num_seguimiento','id','elemento','id_elemento','cantidad','fecha_solicitud','observaciones','cantidad_entregada')
-        ->get();
-        //dd($Solicitudes);
-        
-        
-        if(empty($Solicitudes->id_quien_atendio) || $Solicitudes->id_quien_atendio ==  auth()->user()->id ){
-           $solicitudFinal = SolicitudAlmacen::where('num_seguimiento',$request->id)
-                //->where('mes_solicitud', $mes)
-                ->where('estado_solicitud', 'ENVIADO')
-                ->update(['id_quien_atendio' =>  auth()->user()->id,
-                          'quien_atendio'=> auth()->user()->name." ". auth()->user()->lastname]); 
-        }else{
-          return redirect()->back()->with('error', 'ESTE REQUERIMIENTO YA ESTA SIENDO ATENTIDO.');  
-        }
-        
-        
-        if( auth()->user()->circuito_almacen != "CALI"){
-            
-            
-            
-              $Solicitudes->each(function ($elemento) {
-                  
-                //ELEMENTOS DEL INVENTARIODEL CIRCUITO
-                $elementosDisponible = InventarioCircuito::where('user_id', auth()->id())
-                ->where('inventario_general_id', $elemento->id_elemento)
-                ->sum('cantidad_disponible');
-                  
-                // Sumar todas las cantidades ASIGNADAS DESDE ALMACEN CALI para este elemento (de la tabla despachos)
-                $totalAsignado = SolicitudAlmacen::where('id_elemento', $elemento->id)
-                ->where('id_despacho', auth()->user()->codigo_oficina_apoyo)
-                    ->sum('cantidad_entregada');
-                    
-                // Sumar todas las cantidades ENTREGADAS A LOS JUZGADOS DE LOS CIRCUITOS (de la tabla inventario_circuito)
-                $totalEntregado = SolicitudAlmacen::where('id_elemento', $elemento->id_elemento)
-                ->where('id_quien_atendio', auth()->id())
-                ->sum('cantidad_entregada');
-                
-                //DD($totalAsignado,$totalEntregado,$elementosDisponible,$elemento);
-                    
-                // Calcular disponibilidad
-                $elemento->disponible = max(0, ($elementosDisponible + $totalAsignado) - $totalEntregado);
-            });   
-            
-           // DD($Solicitudes);
-            
-        }
-        
-        
-        
-        
-        
-        
-        $nombreDespacho = $Solicitudes[0]->NomDespacho->nombreDespacho;
-        
-        //dd($nombreDespacho);
-        
-        return view('Almacen.Resolver',compact('Solicitudes'));
-        
-    }*/
-    
-    public function SolicitudDespacho(Request $request, $id)
-{
-    $circuitos =  auth()->user()->circuito_almacen;
-    $circuito = explode(',', $circuitos);
 
-    $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
-        ->where('num_seguimiento', $id)
-        ->where('estado_solicitud', '!=', 'REALIZADO')
-        ->select(
-            'id_despacho',
-            'num_seguimiento',
-            'id',
-            'elemento',
-            'id_elemento',
-            'cantidad',
-            'fecha_solicitud',
-            'observaciones',
-            'cantidad_entregada',
-            'cedula',
-            'nombre',
-            'apellido'
-        )
-        ->groupBy(
-            'id_despacho',
-            'num_seguimiento',
-            'id',
-            'elemento',
-            'id_elemento',
-            'cantidad',
-            'fecha_solicitud',
-            'observaciones',
-            'cantidad_entregada',
-            'cedula',
-            'nombre',
-            'apellido'
-        )
-        ->get();
+    /**
+     * Tomar / Asignar una solicitud de almacén a la bandeja del usuario actual.
+     * Valida obligatoriamente que la solicitud pertenezca al circuito del usuario.
+     */
+    public function tomarSolicitud(Request $request, $num_seguimiento)
+    {
+        $solicitudes = SolicitudAlmacen::where('num_seguimiento', $num_seguimiento)
+            ->where('estado_solicitud', 'ENVIADO')
+            ->whereNull('fecha_respuesta')
+            ->get();
 
-    // Verificar si puede atender la solicitud
-    if (empty($Solicitudes->first()->id_quien_atendio) || $Solicitudes->first()->id_quien_atendio ==  auth()->user()->id) {
-        SolicitudAlmacen::where('num_seguimiento', $request->id)
+        if ($solicitudes->isEmpty()) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'No se encontró la solicitud o ya fue finalizada.'
+                ], 404);
+            }
+            return redirect()->route('almacen.Solicitudes')->with('error', 'No se encontró la solicitud o ya fue finalizada.');
+        }
+
+        $primera = $solicitudes->first();
+
+        // 1. VALIDACIÓN ESTRICTA DE CIRCUITO
+        $circuitosRaw = auth()->user()->circuito_almacen ?? '';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuitosUsuario = array_filter(array_map('trim', explode(',', $circuitosUpper)));
+
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
+            $circuitoSolicitud = mb_strtoupper(trim($primera->circuito ?? ''), 'UTF-8');
+            if (!in_array($circuitoSolicitud, $circuitosUsuario)) {
+                $msg = 'Acceso Denegado: Esta solicitud pertenece al circuito "' . ($primera->circuito ?: 'NO DEFINIDO') . '". Su usuario solo puede tomar solicitudes de su circuito asignado (' . $circuitosRaw . ').';
+                if ($request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $msg], 403);
+                }
+                return redirect()->route('almacen.Solicitudes')->with('error', $msg);
+            }
+        }
+
+        // 2. Validar si ya está siendo atendida por otro funcionario
+        if (!empty($primera->id_quien_atendio) && $primera->id_quien_atendio != auth()->id()) {
+            $msg = 'Esta solicitud ya está siendo atendida por: ' . ($primera->quien_atendio ?: 'otro funcionario');
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => $msg
+                ], 409);
+            }
+            return redirect()->route('almacen.Solicitudes')->with('warning', $msg);
+        }
+
+        // 3. Asignar al usuario autenticado
+        $nombreCompleto = trim(auth()->user()->name . ' ' . (auth()->user()->lastname ?? ''));
+        SolicitudAlmacen::where('num_seguimiento', $num_seguimiento)
             ->where('estado_solicitud', 'ENVIADO')
             ->update([
-                'id_quien_atendio' =>  auth()->user()->id,
-                'quien_atendio' =>  auth()->user()->name . ' ' .  auth()->user()->lastname
+                'id_quien_atendio' => auth()->id(),
+                'quien_atendio' => $nombreCompleto,
             ]);
-    } else {
-        return redirect()->back()->with('error', 'ESTE REQUERIMIENTO YA ESTÁ SIENDO ATENDIDO.');
+
+        $urlResolver = route('almacen.solicitudelemento.despacho', $num_seguimiento);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => '¡Solicitud asignada a su bandeja con éxito!',
+                'quien_atendio' => $nombreCompleto,
+                'url_resolver' => $urlResolver
+            ]);
+        }
+
+        if ($request->has('tramitar') || $request->input('accion') === 'tramitar') {
+            return redirect($urlResolver)->with('success', 'Ha tomado la solicitud N° ' . $num_seguimiento . ' con éxito. Ahora puede tramitarla.');
+        }
+
+        return redirect()->route('almacen.Solicitudes')->with('success', 'Ha tomado la solicitud N° ' . $num_seguimiento . ' con éxito. Ahora se encuentra en su bandeja de atención.');
     }
 
-    // Calcular disponibilidad si no es CALI
-    if ( auth()->user()->circuito_almacen != 'CALI') {
-        $Solicitudes->each(function ($elemento) {
-            $cantidadCircuito = InventarioCircuito::where('user_id', auth()->id())
-                ->where('inventario_general_id', $elemento->id_elemento)
-                ->sum('cantidad_disponible');
+    /**
+     * Liberar una solicitud de almacén para que quede disponible en el pool general.
+     */
+    public function liberarSolicitud(Request $request, $num_seguimiento)
+    {
+        $solicitudes = SolicitudAlmacen::where('num_seguimiento', $num_seguimiento)
+            ->where('estado_solicitud', 'ENVIADO')
+            ->whereNull('fecha_respuesta')
+            ->get();
 
-            $totalAsignado = SolicitudAlmacen::where('id_elemento', $elemento->id_elemento)
-                ->where('id_despacho',  auth()->user()->codigo_oficina_apoyo)
-                ->sum('cantidad_entregada');
+        if ($solicitudes->isEmpty()) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => 'No se encontró la solicitud o ya fue finalizada.'
+                ], 404);
+            }
+            return redirect()->route('almacen.Solicitudes')->with('error', 'No se encontró la solicitud o ya fue finalizada.');
+        }
 
-            $totalEntregado = SolicitudAlmacen::where('id_elemento', $elemento->id_elemento)
-                ->where('id_quien_atendio', auth()->id())
-                ->sum('cantidad_entregada');
+        $primera = $solicitudes->first();
 
-            $elemento->disponible = max(0, ($cantidadCircuito + $totalAsignado) - $totalEntregado);
-        });
+        // Validar permisos de liberación
+        $esAdminAlmacen = (auth()->user()->email === 'almacen@disajcali.gov.co' || (auth()->user()->id_rol ?? null) == 1);
+        if ($primera->id_quien_atendio != auth()->id() && !$esAdminAlmacen) {
+            $msg = 'Solo el funcionario asignado (' . ($primera->quien_atendio ?: 'quien la tomó') . ') o un administrador puede liberar esta solicitud.';
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false, 
+                    'message' => $msg
+                ], 403);
+            }
+            return redirect()->route('almacen.Solicitudes')->with('error', $msg);
+        }
+
+        SolicitudAlmacen::where('num_seguimiento', $num_seguimiento)
+            ->where('estado_solicitud', 'ENVIADO')
+            ->update([
+                'id_quien_atendio' => null,
+                'quien_atendio' => null,
+            ]);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Solicitud liberada exitosamente. Ahora cualquier funcionario puede tomarla.'
+            ]);
+        }
+
+        return redirect()->route('almacen.Solicitudes')->with('success', 'Solicitud N° ' . $num_seguimiento . ' liberada. Ahora se encuentra disponible para cualquier funcionario.');
     }
 
-    $nombreDespacho = $Solicitudes->first()->NomDespacho->nombreDespacho;
+    public function SolicitudDespacho(Request $request, $id)
+    {
+        $circuitosRaw = auth()->user()->circuito_almacen ?? '';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuitosUsuario = array_filter(array_map('trim', explode(',', $circuitosUpper)));
 
-    return view('Almacen.Resolver', compact('Solicitudes', 'nombreDespacho'));
-}
+        $Solicitudes = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
+            ->where('num_seguimiento', $id)
+            ->where('estado_solicitud', '!=', 'REALIZADO')
+            ->select(
+                'id_despacho',
+                'num_seguimiento',
+                'id',
+                'elemento',
+                'id_elemento',
+                'cantidad',
+                'fecha_solicitud',
+                'observaciones',
+                'cantidad_entregada',
+                'cedula',
+                'nombre',
+                'apellido',
+                'id_quien_atendio',
+                'quien_atendio',
+                'circuito',
+                'despacho'
+            )
+            ->groupBy(
+                'id_despacho',
+                'num_seguimiento',
+                'id',
+                'elemento',
+                'id_elemento',
+                'cantidad',
+                'fecha_solicitud',
+                'observaciones',
+                'cantidad_entregada',
+                'cedula',
+                'nombre',
+                'apellido',
+                'id_quien_atendio',
+                'quien_atendio',
+                'circuito',
+                'despacho'
+            )
+            ->get();
+
+        if ($Solicitudes->isEmpty()) {
+            return redirect()->route('almacen.Solicitudes')->with('error', 'No se encontró la solicitud especificada o ya fue tramitada.');
+        }
+
+        $primera = $Solicitudes->first();
+
+        // VALIDACIÓN ESTRICTA DE CIRCUITO
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
+            $circuitoSolicitud = mb_strtoupper(trim($primera->circuito ?? ''), 'UTF-8');
+            if (!in_array($circuitoSolicitud, $circuitosUsuario)) {
+                return redirect()->route('almacen.Solicitudes')->with('error', 'Acceso denegado: Esta solicitud pertenece al circuito "' . ($primera->circuito ?: 'NO DEFINIDO') . '". Su usuario solo puede atender solicitudes de su circuito asignado (' . $circuitosRaw . ').');
+            }
+        }
+
+        // Verificar si puede atender la solicitud
+        if (empty($primera->id_quien_atendio) || $primera->id_quien_atendio == auth()->user()->id) {
+            $nombreCompleto = trim(auth()->user()->name . ' ' . (auth()->user()->lastname ?? ''));
+            SolicitudAlmacen::where('num_seguimiento', $id)
+                ->where('estado_solicitud', 'ENVIADO')
+                ->update([
+                    'id_quien_atendio' => auth()->user()->id,
+                    'quien_atendio' => $nombreCompleto
+                ]);
+        } else {
+            return redirect()->route('almacen.Solicitudes')->with('warning', 'ESTE REQUERIMIENTO YA ESTÁ SIENDO ATENDIDO POR: ' . ($primera->quien_atendio ?: 'OTRO FUNCIONARIO') . '.');
+        }
+
+        // Calcular disponibilidad si no es CALI
+        if (auth()->user()->circuito_almacen != 'CALI') {
+            $Solicitudes->each(function ($elemento) {
+                $cantidadCircuito = InventarioCircuito::where('user_id', auth()->id())
+                    ->where('inventario_general_id', $elemento->id_elemento)
+                    ->sum('cantidad_disponible');
+
+                $totalAsignado = SolicitudAlmacen::where('id_elemento', $elemento->id_elemento)
+                    ->where('id_despacho', auth()->user()->codigo_oficina_apoyo)
+                    ->sum('cantidad_entregada');
+
+                $totalEntregado = SolicitudAlmacen::where('id_elemento', $elemento->id_elemento)
+                    ->where('id_quien_atendio', auth()->id())
+                    ->sum('cantidad_entregada');
+
+                $elemento->disponible = max(0, ($cantidadCircuito + $totalAsignado) - $totalEntregado);
+            });
+        }
+
+        $nombreDespacho = $Solicitudes->first()->NomDespacho?->nombreDespacho ?? ($Solicitudes->first()->despacho ?: 'Despacho No Identificado');
+
+        return view('Almacen.Resolver', compact('Solicitudes', 'nombreDespacho'));
+    }
+
+    /**
+     * MÓDULO DE SOLICITUD Y GASTO INTERNO DE ALMACÉN
+     * Permite que el personal de almacén solicite insumos y registre su propio gasto interno.
+     */
+    public function gastoInternoIndex()
+    {
+        $circuitosRaw = auth()->user()->circuito_almacen ?? 'CALI';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuitosArray = array_filter(array_map('trim', explode(',', $circuitosUpper)));
+        $circuito = $circuitosArray[0] ?? 'CALI';
+
+        // Obtener inventario del circuito/almacén propio
+        if ($circuito === 'CALI') {
+            $inventario = InventarioAlmacen::where('status', 'Disponible')
+                ->where('cantidad_final', '>', 0)
+                ->orderBy('descripcion', 'ASC')
+                ->get()
+                ->map(function ($item) {
+                    return (object) [
+                        'inventario_id' => $item->inventario_id,
+                        'descripcion' => $item->descripcion,
+                        'stock' => $item->cantidad_final ?? 0,
+                    ];
+                });
+        } else {
+            $circuitosInv = InventarioCircuito::where('circuito', $circuito)
+                ->where('status', 'Disponible')
+                ->where('cantidad_disponible', '>', 0)
+                ->with('almacen')
+                ->get()
+                ->map(function ($item) {
+                    return (object) [
+                        'inventario_id' => $item->inventario_general_id,
+                        'descripcion' => $item->almacen->descripcion ?? ('Elemento #' . $item->inventario_general_id),
+                        'stock' => $item->cantidad_disponible ?? 0,
+                    ];
+                });
+
+            if ($circuitosInv->isEmpty()) {
+                $inventario = InventarioAlmacen::where('status', 'Disponible')
+                    ->where('cantidad_final', '>', 0)
+                    ->orderBy('descripcion', 'ASC')
+                    ->get()
+                    ->map(function ($item) {
+                        return (object) [
+                            'inventario_id' => $item->inventario_id,
+                            'descripcion' => $item->descripcion,
+                            'stock' => $item->cantidad_final ?? 0,
+                        ];
+                    });
+            } else {
+                $inventario = $circuitosInv;
+            }
+        }
+
+        $fecha = Carbon::now();
+        $mes = $fecha->month;
+        $userCedula = auth()->user()->cedula;
+
+        // Ítems en borrador (pendientes por enviar) para este usuario en el mes actual
+        $solicitudes = SolicitudAlmacen::where('id_despacho', $userCedula)
+            ->where('mes_solicitud', $mes)
+            ->whereNull('estado_solicitud')
+            ->get();
+
+        // Solicitudes / Gastos ya formalizados o en trámite este mes
+        $gastosMes = SolicitudAlmacen::where('id_despacho', $userCedula)
+            ->where('mes_solicitud', $mes)
+            ->whereNotNull('num_seguimiento')
+            ->orderBy('fecha_solicitud', 'desc')
+            ->get();
+
+        return view('Almacen.GastoInterno', compact('inventario', 'solicitudes', 'gastosMes', 'circuito'));
+    }
+
+    /**
+     * Agregar elemento al borrador de gasto interno de almacén
+     */
+    public function gastoInternoSave(Request $request)
+    {
+        $this->validate($request, [
+            'elemento' => 'required|string',
+            'cantidad' => 'required|numeric|min:1',
+        ]);
+
+        $circuitosRaw = auth()->user()->circuito_almacen ?? 'CALI';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuitosArray = array_filter(array_map('trim', explode(',', $circuitosUpper)));
+        $circuito = $circuitosArray[0] ?? 'CALI';
+
+        $fecha = Carbon::now();
+        $mes = $fecha->month;
+        $userCedula = auth()->user()->cedula;
+
+        $consulta = SolicitudAlmacen::where('elemento', $request->elemento)
+            ->where('id_despacho', $userCedula)
+            ->where('mes_solicitud', $mes)
+            ->whereNull('estado_solicitud')
+            ->first();
+
+        if (!empty($consulta)) {
+            return response()->json(['error' => 'Este elemento ya está agregado en el borrador de solicitud actual.']);
+        }
+
+        // Validar stock disponible en el inventario propio del almacén
+        $stockDisponible = 0;
+        $idElemento = 9999;
+
+        if ($circuito === 'CALI') {
+            $invItem = InventarioAlmacen::where('descripcion', $request->elemento)->first();
+            if ($invItem) {
+                $stockDisponible = $invItem->cantidad_final ?? 0;
+                $idElemento = $invItem->inventario_id;
+            }
+        } else {
+            $invCirc = InventarioCircuito::where('circuito', $circuito)
+                ->whereHas('almacen', function($q) use ($request) {
+                    $q->where('descripcion', $request->elemento);
+                })
+                ->first();
+            if ($invCirc) {
+                $stockDisponible = $invCirc->cantidad_disponible ?? 0;
+                $idElemento = $invCirc->inventario_general_id;
+            } else {
+                $invItem = InventarioAlmacen::where('descripcion', $request->elemento)->first();
+                if ($invItem) {
+                    $stockDisponible = $invItem->cantidad_final ?? 0;
+                    $idElemento = $invItem->inventario_id;
+                }
+            }
+        }
+
+        if ($request->elemento !== 'OTRO' && $stockDisponible > 0 && $request->cantidad > $stockDisponible) {
+            return response()->json([
+                'error' => "La cantidad solicitada ({$request->cantidad}) supera el stock disponible en el inventario de su almacén ({$stockDisponible})."
+            ]);
+        }
+
+        $solicitud = new SolicitudAlmacen();
+        $solicitud->id_elemento = $idElemento;
+        $solicitud->elemento = $request->elemento;
+        $solicitud->cantidad = $request->cantidad;
+        $solicitud->observaciones = $request->observaciones ?: 'Gasto interno oficina de almacén';
+        $solicitud->id_despacho = $userCedula;
+        $solicitud->despacho = 'OFICINA ALMACÉN - ' . $circuito . ' (GASTO INTERNO)';
+        $solicitud->circuito = $circuito;
+        $solicitud->correo_despacho = auth()->user()->email;
+        $solicitud->mes_solicitud = $mes;
+        $solicitud->fecha_solicitud = $fecha;
+        $solicitud->estado_solicitud = null; // Borrador
+        $solicitud->save();
+
+        return response()->json($solicitud);
+    }
+
+    /**
+     * Eliminar ítem del borrador de gasto interno
+     */
+    public function gastoInternoDelete($id)
+    {
+        $item = SolicitudAlmacen::where('id', $id)
+            ->where('id_despacho', auth()->user()->cedula)
+            ->whereNull('estado_solicitud')
+            ->first();
+
+        if ($item) {
+            $item->delete();
+            return response()->json(['success' => true]);
+        }
+
+        return response()->json(['success' => false, 'message' => 'No se encontró el elemento a eliminar.'], 404);
+    }
+
+    /**
+     * Formalizar y registrar la solicitud de gasto interno
+     */
+    public function gastoInternoFinalizar(Request $request)
+    {
+        $this->validate($request, [
+            'cedula' => 'required',
+            'nombre' => 'required|string',
+            'apellido' => 'required|string',
+        ]);
+
+        $userCedula = auth()->user()->cedula;
+        $fechaActual = Carbon::now();
+        $mes = $fechaActual->month;
+
+        // Fecha de respuesta (columna oficial en la tabla solicitudes_almacen)
+        $fechaRespuesta = $request->filled('fecha_respuesta')
+            ? Carbon::parse($request->fecha_respuesta)
+            : $fechaActual;
+
+        $solicitudes = SolicitudAlmacen::where('id_despacho', $userCedula)
+            ->where('mes_solicitud', $mes)
+            ->whereNull('estado_solicitud')
+            ->get();
+
+        if ($solicitudes->isEmpty()) {
+            return redirect()->back()->with('error', 'No tiene elementos en el borrador para registrar.');
+        }
+
+        $circuitosRaw = auth()->user()->circuito_almacen ?? 'CALI';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuitosArray = array_filter(array_map('trim', explode(',', $circuitosUpper)));
+        $circuito = $circuitosArray[0] ?? 'CALI';
+
+        // Generar código de seguimiento
+        $key = 'GAS-' . strtoupper(substr($circuito, 0, 3)) . '-' . date('Ym') . '-' . mt_rand(1000, 9999);
+        $tipoGasto = $request->input('tipo_gasto', 'inmediato');
+        $cantidadesEntregadas = $request->input('cantidad_entregada', []);
+
+        DB::beginTransaction();
+        try {
+            foreach ($solicitudes as $item) {
+                // Cantidad entregada sugerida o personalizada
+                $cantPedida = intval($item->cantidad);
+                $cantEntregada = isset($cantidadesEntregadas[$item->id]) && is_numeric($cantidadesEntregadas[$item->id]) && intval($cantidadesEntregadas[$item->id]) > 0
+                    ? intval($cantidadesEntregadas[$item->id])
+                    : $cantPedida;
+
+                if ($tipoGasto === 'inmediato') {
+                    // Descontar del inventario del circuito/almacén correspondiente según la cantidad entregada
+                    $cantADescontar = $cantEntregada;
+
+                    if ($circuito === 'CALI') {
+                        $invAlm = InventarioAlmacen::where('inventario_id', $item->id_elemento)
+                            ->orWhere('descripcion', $item->elemento)
+                            ->first();
+                        if ($invAlm) {
+                            $invAlm->cantidad_final = max(0, ($invAlm->cantidad_final ?? 0) - $cantADescontar);
+                            if ($invAlm->cantidad_final <= 0) {
+                                $invAlm->status = 'Agotado';
+                            }
+                            $invAlm->save();
+                        }
+                    } else {
+                        $invCirc = InventarioCircuito::where('circuito', $circuito)
+                            ->where(function ($q) use ($item) {
+                                $q->where('inventario_general_id', $item->id_elemento)
+                                  ->orWhere('user_id', auth()->id());
+                            })
+                            ->first();
+
+                        if ($invCirc) {
+                            $invCirc->cantidad_disponible = max(0, ($invCirc->cantidad_disponible ?? 0) - $cantADescontar);
+                            if ($invCirc->cantidad_disponible <= 0) {
+                                $invCirc->status = 'Agotado';
+                            }
+                            $invCirc->save();
+                        } else {
+                            $invAlm = InventarioAlmacen::where('inventario_id', $item->id_elemento)
+                                ->orWhere('descripcion', $item->elemento)
+                                ->first();
+                            if ($invAlm) {
+                                $invAlm->cantidad_final = max(0, ($invAlm->cantidad_final ?? 0) - $cantADescontar);
+                                if ($invAlm->cantidad_final <= 0) {
+                                    $invAlm->status = 'Agotado';
+                                }
+                                $invAlm->save();
+                            }
+                        }
+                    }
+
+                    // Registrar como gasto formalizado y legalizado con fecha_respuesta y demás datos sugeridos
+                    $item->estado_solicitud = 'ENVIADO';
+                    $item->num_seguimiento = $key;
+                    $item->cedula = $request->cedula;
+                    $item->nombre = $request->nombre;
+                    $item->apellido = $request->apellido;
+                    $item->cantidad_entregada = $cantEntregada;
+                    $item->fecha_respuesta = $fechaRespuesta;
+                    $item->id_quien_atendio = auth()->id();
+                    $item->quien_atendio = trim(auth()->user()->name . ' ' . (auth()->user()->lastname ?? ''));
+                    $item->correo_despacho = auth()->user()->email ?? $item->correo_despacho;
+                    $item->circuito = $circuito;
+                    $item->despacho = 'OFICINA ALMACÉN - ' . $circuito . ' (GASTO INTERNO)';
+                    $item->observacion_cierre = $request->observaciones ?: ('Gasto interno de consumo de oficina de almacén ' . $circuito);
+                    $item->save();
+                } else {
+                    // Enviar como solicitud interna pendiente en la bandeja del mismo circuito del almacén
+                    $item->estado_solicitud = 'ENVIADO';
+                    $item->num_seguimiento = $key;
+                    $item->cedula = $request->cedula;
+                    $item->nombre = $request->nombre;
+                    $item->apellido = $request->apellido;
+                    $item->circuito = $circuito;
+                    $item->correo_despacho = auth()->user()->email ?? $item->correo_despacho;
+                    $item->fecha_solicitud = Carbon::now()->toDateString();
+                    $item->fecha_respuesta = null;
+                    $item->id_quien_atendio = null;
+                    $item->quien_atendio = null;
+                    $item->cantidad_entregada = null;
+                    if ($request->filled('observaciones')) {
+                        $item->observaciones = $request->observaciones;
+                    }
+                    $item->despacho = 'OFICINA ALMACÉN - ' . $circuito . ' (PEDIDO INTERNO)';
+                    $item->save();
+                }
+            }
+
+            DB::commit();
+
+            if ($tipoGasto === 'inmediato') {
+                return redirect()->route('almacen.gasto.index')->with('success', 'Gasto interno de almacén registrado, descontado de inventario y legalizado exitosamente con el código: ' . $key);
+            } else {
+                return redirect()->route('almacen.Solicitudes')->with('success', 'Solicitud interna de insumos creada para el circuito ' . $circuito . ' con el N° de seguimiento: ' . $key . '. Ya se encuentra disponible en amarillo en Solicitudes Pendientes para ser gestionada.');
+            }
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->back()->with('error', 'Error al registrar el gasto de almacén: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Historial de solicitudes y gastos internos de almacén
+     */
+    public function gastoInternoHistorico(Request $request)
+    {
+        $userCedula = auth()->user()->cedula;
+
+        $solicitudes = SolicitudAlmacen::where('id_despacho', $userCedula)
+            ->whereNotNull('num_seguimiento')
+            ->orderBy('fecha_solicitud', 'desc')
+            ->get()
+            ->groupBy('num_seguimiento');
+
+        return view('Almacen.HistoricoGasto', compact('solicitudes'));
+    }
 
     
     
@@ -331,7 +702,7 @@ class AlmacenController extends Controller
         $despachosQuery = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
             ->whereNotNull('num_seguimiento');
 
-        if (!empty($circuitosUpper) && $circuitosUpper !== 'CALI' && $circuitosUpper !== 'TODOS') {
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
             $despachosQuery->whereIn('circuito', $circuito);
         }
 
@@ -341,7 +712,7 @@ class AlmacenController extends Controller
         $query = SolicitudAlmacen::where('estado_solicitud', 'ENVIADO')
             ->whereNotNull('num_seguimiento');
 
-        if (!empty($circuitosUpper) && $circuitosUpper !== 'CALI' && $circuitosUpper !== 'TODOS') {
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
             $query->whereIn('circuito', $circuito);
         }
 
@@ -563,14 +934,44 @@ class AlmacenController extends Controller
            return redirect()->route('almacen.Solicitudes')->with('error', 'La Solicitud ya se soluciono.'); 
         }
          
-        // Actualizar el estado de las solicitudes
-           $solicitudFinal = SolicitudAlmacen::where('num_seguimiento',$request->id)
+            // Actualizar el estado de las solicitudes
+            $solicitudFinal = SolicitudAlmacen::where('num_seguimiento',$request->id)
                 //->where('mes_solicitud', $mes)
                 ->where('estado_solicitud', 'ENVIADO')
                 ->update(['fecha_respuesta' => $fecha,
                           'quien_atendio'=> auth()->user()->name,
                           'id_quien_atendio'=> auth()->user()->id,
                           'observacion_cierre'=>$request->observaciones]);
+
+            // Descontar inventario si es solicitud o gasto interno propio de almacén
+            foreach ($Solicitud as $itemSol) {
+                $cantDesc = $itemSol->cantidad_entregada ?? $itemSol->cantidad;
+                if ($cantDesc > 0 && (str_contains($itemSol->despacho ?? '', 'ALMACÉN') || str_starts_with($itemSol->num_seguimiento ?? '', 'GAS-'))) {
+                    if (($itemSol->circuito ?? '') === 'CALI') {
+                        $invAlm = InventarioAlmacen::where('inventario_id', $itemSol->id_elemento)
+                            ->orWhere('descripcion', $itemSol->elemento)
+                            ->first();
+                        if ($invAlm) {
+                            $invAlm->cantidad_final = max(0, ($invAlm->cantidad_final ?? 0) - $cantDesc);
+                            if ($invAlm->cantidad_final <= 0) {
+                                $invAlm->status = 'Agotado';
+                            }
+                            $invAlm->save();
+                        }
+                    } else {
+                        $invCirc = InventarioCircuito::where('circuito', $itemSol->circuito)
+                            ->where('inventario_general_id', $itemSol->id_elemento)
+                            ->first();
+                        if ($invCirc) {
+                            $invCirc->cantidad_disponible = max(0, ($invCirc->cantidad_disponible ?? 0) - $cantDesc);
+                            if ($invCirc->cantidad_disponible <= 0) {
+                                $invCirc->status = 'Agotado';
+                            }
+                            $invCirc->save();
+                        }
+                    }
+                }
+            }
         
           
                 
@@ -580,9 +981,9 @@ class AlmacenController extends Controller
             ->first(); 
          // dd($solicitudFinal,$Solici);
             
-         $nombreDespacho = $Solici->NomDespacho->nombreDespacho ?? 'Nombre no disponible';
+         $nombreDespacho = $Solici?->NomDespacho?->nombreDespacho ?? ($Solici?->despacho ?? 'Oficina de Almacén');
         //$email = 'gmstdesajvalle3@cendoj.ramajudicial.gov.co';
-        $email = $Solici->correo_despacho;
+        $email = $Solici?->correo_despacho ?? auth()->user()->email;
         $elementos = $Solicitud->toArray();
         
         //$mailOficina = SolicitudAlmacen::Oficinas($circuito[0]);
@@ -621,8 +1022,9 @@ class AlmacenController extends Controller
         ini_set('memory_limit', '1024M');
         set_time_limit(300);
 
-        $circuitos = auth()->user()->circuito_almacen;
-        $circuito = explode(',', $circuitos);
+        $circuitosRaw = auth()->user()->circuito_almacen ?? '';
+        $circuitosUpper = mb_strtoupper(trim($circuitosRaw), 'UTF-8');
+        $circuito = array_filter(array_map('trim', explode(',', $circuitosUpper)));
         
         $fecha = Carbon::now();
         $mes = $fecha->month;
@@ -637,7 +1039,7 @@ class AlmacenController extends Controller
         ->whereNull('fecha_respuesta')
         ->where('mes_solicitud', $mes);
          
-        if ($circuitos != "CALI") {
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
             $solicitudes->whereIn('circuito', $circuito);
         }
 
@@ -675,8 +1077,8 @@ class AlmacenController extends Controller
             $query->whereNotNull('num_seguimiento');
         }
 
-        // Restringir por circuito solo si el usuario tiene circuito asignado distinto de CALI o TODOS
-        if (!empty($circuitosUpper) && $circuitosUpper !== 'CALI' && $circuitosUpper !== 'TODOS') {
+        // Restringir por circuito del usuario autenticado (ej: CALI solo descarga CALI)
+        if (!empty($circuitosUpper) && $circuitosUpper !== 'TODOS') {
             $query->whereIn('circuito', $circuito);
         }
 

@@ -231,6 +231,7 @@ desired effect
 <script src="/adminlte/bower_components/datatables.net-bs/js/dataTables.bootstrap.min.js"></script> 
 <script src="/adminlte/dist/js/adminlte.min.js"></script>
 <script src="/js/adminlte-layout.js"></script>
+<script src="{{ asset('js/sweetalert2.all.js') }}"></script>
 
 <script src="/adminlte/bower_components/select2/dist/js/select2.full.min.js"></script>
 <script src="/adminlte/plugins/iCheck/icheck.min.js"></script>

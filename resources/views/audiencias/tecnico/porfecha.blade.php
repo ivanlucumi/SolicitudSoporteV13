@@ -1,103 +1,160 @@
 @extends('layouts.tecnicos')
-<!--ponerle titulo a la paginga-->
 @section('title', 'Solicitud Audiencia')
 @section('cabecera', 'Audiencias Virtuales Agendadas')
 
 @section('content') 
 
-<div class="" style="text-align: left">	
-	<a href="{!! url('tecnicos')!!}" class="btn btn-warning btn-sm" >Audiencias Hoy</a>
-</div>
+<style>
+  .audiencias-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .audiencias-card-header {
+    background-color: #004182;
+    color: #ffffff;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .audiencias-card-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff !important;
+  }
+  .audiencias-card-body {
+    padding: 15px;
+    background: #ffffff;
+  }
+</style>
 
-<div class="container-fluid">
-  <div class="" style="text-align: right">
-    <nav class="navbar navbar-light bg-light">
-      <form action="{{ route('tecnico.solicitud.porfecha') }}" method="POST">
-    @csrf
+<div class="audiencias-card" style="margin-bottom: 20px;">
+  <div class="audiencias-card-body" style="padding: 16px;">
+    <div class="row" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px;">
       
-        <input class="form-group mr-sm-2 shadow @error('fecha') is-invalid @enderror" placeholder="Buscar por fecha" autocomplete="off" aria-label="Search" type="date" name="fecha" id="fecha" value="{{ old('fecha') }}">
-@error('fecha')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-        <input class="form-group mr-sm-2 shadow @error('email') is-invalid @enderror" placeholder="Buscar por Email" autocomplete="off" aria-label="Search" type="email" name="email" id="email" value="{{ old('email') }}">
-@error('email')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-        <input class="form-group mr-sm-2 shadow @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado" autocomplete="off" aria-label="Search" type="number" name="radicado" id="radicado" value="{{ old('radicado') }}">
-@error('radicado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-        <button class="form-group btn btn-success my-2 my-sm-0 shadow "  type="submit">Buscar</button>
-      </form>
-    </nav>
+      <div class="col-xs-12 col-sm-3">
+        <a href="{!! url('tecnicos')!!}" class="btn-solid-primary" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+          <i class="fa fa-calendar-check-o"></i> Audiencias Hoy
+        </a>
+      </div>
+      
+      <div class="col-xs-12 col-sm-9 text-right">
+        <form action="{{ route('tecnico.solicitud.porfecha') }}" method="POST" class="form-inline" style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+          @csrf
+          <div class="form-group" style="margin-bottom: 0;">
+            <input class="form-control @error('fecha') is-invalid @enderror" placeholder="Buscar por fecha" autocomplete="off" type="date" name="fecha" id="fecha" value="{{ old('fecha') }}" style="width: auto;">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <input class="form-control @error('email') is-invalid @enderror" placeholder="Buscar por Email" autocomplete="off" type="email" name="email" id="email" value="{{ old('email') }}" style="width: 180px;">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <input class="form-control @error('radicado') is-invalid @enderror" placeholder="Buscar por radicado" autocomplete="off" type="number" name="radicado" id="radicado" value="{{ old('radicado') }}" style="width: 160px;">
+          </div>
+          <button class="btn btn-solid-primary" type="submit" style="display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa fa-search"></i> Buscar
+          </button>
+        </form>
+      </div>
+
+    </div>
   </div>
-  
 </div>
 
-<div class="table-responsive shadow">
-	<table id="table9" class="table  table-hover table-condensed table-bordered " style="display: block;
-  overflow: auto;
-  width: 100%;
-  height: 800px">
-</div>
-	<div >
-	    <thead class="shadow" style="background-color: #004182; color: #fff; width:100px; height:115px; overflow: scroll">
-		    <tr class="shadow">
-		        <th>EMAIL</th>
-				<th>NOMBRE ENTIDAD</th>
-				<th>FECHA PROGRAMADA</th>
-				<th>INICIO</th>
-				<th>FIN</th>
-				<th>CIUDAD</th>
-				<th>ENTIDAD</th>					     
-				<th>RADICADO</th>
-				<th>F. SOLICITUD</th>
-				<th>PRIVADA</th>
-				<th>DECLARANTE O INDICIADO</th>	
-				<th>TELEFONO</th>					     
-				<th>ID</th>					     
-                <th>URL</th>	
-                <th>ACCION</th>				     
-				
-		    </tr>
-	    </thead>
-	    
-            @if($solicitudes != null)
-            @foreach($solicitudes as $solicitud)
-            <tbody data-id="{!!$solicitud->id!!}" class="buscar ">
-                <tr class="table-light" id="color-fondo">
-                    <th scope="row">{{$solicitud->email}}</th>									
-                    <th scope="row">{{$solicitud->nombre_entidad}}</th>
-                    <th scope="row">{{$solicitud->fecha_prgramada}}</th>
-                    <th scope="row">{{$solicitud->hora_inicio}}</th>									
-                    <th scope="row">{{$solicitud->hora_fin}}</th>									
-                    <th scope="row">{{$solicitud->ciudad_destino}}</th>
-                    <th scope="row">{{$solicitud->entidad_destino}}</th>					
-                    <th scope="row">{{$solicitud->numero_radicado_proceso}}</th>
-                    <th scope="row">{{$solicitud->fecha_solicitud}}</th>
-                    <th scope="row">@if($solicitud->audiencia_privada == 1)
-                                    SI
-                                    @else
-                                    NO
-                                    @endif
-                    </th>
-                    <th scope="row">{{$solicitud->declarante_indiciado}}</th>	
-                    <th scope="row">{{$solicitud->telefono}}</th>
-                    <th scope="row">{{$solicitud->id_conexion}}</th>	
-                    <th scope="row">{{$solicitud->enlace}}</th>	
-                    <th scope="row">*****</th>	
-                                    
-            </tbody>
-            @endforeach
+<div class="audiencias-card">
+  <div class="audiencias-card-header">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <i class="fa fa-calendar" style="font-size: 18px;"></i>
+      <h3>Listado de Audiencias Agendadas</h3>
+    </div>
+    @php
+      $totalSolicitudes = isset($solicitudes) ? count($solicitudes) : 0;
+    @endphp
+    <div>
+      <span class="badge-pill-solid" style="background-color: #ffffff; color: #004182; font-weight: 700; font-size: 12px; padding: 5px 12px;">
+        TOTAL: {{ $totalSolicitudes }}
+      </span>
+    </div>
+  </div>
+
+  <div class="audiencias-card-body">
+    <div class="table-responsive">
+      <table id="table9" class="table table-bordered table-striped table-hover table-modern" style="margin-bottom: 0;">
+        <thead>
+          <tr>
+            <th>EMAIL</th>
+            <th>NOMBRE ENTIDAD</th>
+            <th style="width: 110px;">FECHA PROGRAMADA</th>
+            <th style="width: 80px;">INICIO</th>
+            <th style="width: 80px;">FIN</th>
+            <th>CIUDAD</th>
+            <th>ENTIDAD</th>					     
+            <th>RADICADO</th>
+            <th style="width: 100px;">F. SOLICITUD</th>
+            <th style="width: 70px; text-align: center;">PRIVADA</th>
+            <th>DECLARANTE O INDICIADO</th>	
+            <th>TELÉFONO</th>					     
+            <th style="width: 80px;">ID</th>					     
+            <th>URL</th>	
+            <th style="width: 80px; text-align: center;">ACCIÓN</th>				     
+          </tr>
+        </thead>
+        @if(isset($solicitudes) && count($solicitudes) > 0)
+          @foreach($solicitudes as $solicitud)
+          <tbody data-id="{!!$solicitud->id!!}" class="buscar">
+            <tr>
+              <td><small>{{ $solicitud->email }}</small></td>									
+              <td><strong>{{ $solicitud->nombre_entidad }}</strong></td>
+              <td><span class="badge-pill-solid badge-pill-secondary">{{ $solicitud->fecha_prgramada }}</span></td>
+              <td>{{ $solicitud->hora_inicio }}</td>									
+              <td>{{ $solicitud->hora_fin }}</td>									
+              <td>{{ $solicitud->ciudad_destino }}</td>
+              <td>{{ $solicitud->entidad_destino }}</td>					
+              <td><span class="badge-pill-solid badge-pill-primary">{{ $solicitud->numero_radicado_proceso }}</span></td>
+              <td><small>{{ $solicitud->fecha_solicitud }}</small></td>
+              <td style="text-align: center;">
+                @if($solicitud->audiencia_privada == 1)
+                  <span class="badge-pill-solid badge-pill-warning">SI</span>
+                @else
+                  <span class="badge-pill-solid badge-pill-secondary">NO</span>
+                @endif
+              </td>
+              <td>{{ $solicitud->declarante_indiciado }}</td>	
+              <td>{{ $solicitud->telefono }}</td>
+              <td><code>{{ $solicitud->id_conexion }}</code></td>	
+              <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                @if($solicitud->enlace)
+                  <a href="{{ $solicitud->enlace }}" target="_blank" style="color: #004182;" title="{{ $solicitud->enlace }}">
+                    {{ $solicitud->enlace }}
+                  </a>
+                @else
+                  <span class="text-muted">-</span>
+                @endif
+              </td>	
+              <td style="text-align: center;">
+                <span class="badge-pill-solid badge-pill-success">AGENDADA</span>
+              </td>	
+            </tr>
+          </tbody>
+          @endforeach
         @else
-        <tr class="table-light">
-            <p class="lead">Actualmente esta secion no cuenta con información disponible, lo invitamos a seguir navegando en las demás pestañas.</p3>
-        </tr>
+          <tbody>
+            <tr>
+              <td colspan="15" class="text-center" style="padding: 30px; color: #64748b;">
+                <i class="fa fa-info-circle" style="font-size: 24px; color: #004182; display: block; margin-bottom: 8px;"></i>
+                Actualmente esta sección no cuenta con audiencias programadas para los criterios seleccionados.
+              </td>
+            </tr>
+          </tbody>
         @endif
-	
-	</table>
+      </table>
+    </div>
+  </div>
 </div>
-
 
 <form id="form-verificar-disponibilidad" action="{{ route('tecnico.verificar.estado.solicitud',':VERIFICAR_ID') }}" method="POST">
     @csrf
@@ -107,19 +164,16 @@
     @csrf
 </form>
 
-
 <div class="container-fluid">
     @include('audiencias.tecnico.modal.modal_revisar_solicitud',['solicitudAudiencia'=> $solicitudAudiencia,
              'url'=> 'virtual.audiencia.confirmar', 'method'=>'POST'])   
- </div>
+</div>
    
-  @push('scripts')
-    
+@push('scripts')
 <script src="/js/jquery.js"></script>
 <script src="/tablefilter/tablefilter.js"></script>
 <script src="/js/audiencias/filtroaudiencias.js"></script>  
 <script src="/js/audiencias/tecnico.js"></script>  
-
-  @endpush
+@endpush
 
 @endsection

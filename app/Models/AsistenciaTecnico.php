@@ -22,7 +22,24 @@ class AsistenciaTecnico extends Model
         'ip_salida',
         'observaciones',
         'latitude',
-        'longitude'];
+        'longitude',
+        'dispositivo',
+    ];
+
+    public static function checkTableSchema()
+    {
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('asistencia_tecnicos')) {
+                if (!\Illuminate\Support\Facades\Schema::hasColumn('asistencia_tecnicos', 'dispositivo')) {
+                    \Illuminate\Support\Facades\Schema::table('asistencia_tecnicos', function (\Illuminate\Database\Schema\Blueprint $table) {
+                        $table->string('dispositivo', 50)->nullable()->after('longitude');
+                    });
+                }
+            }
+        } catch (\Throwable $e) {
+            // Silencioso si la columna ya existe o no hay permisos DDL
+        }
+    }
 
 
 public static function Sedes(){

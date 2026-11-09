@@ -42,7 +42,12 @@
                     &nbsp;|&nbsp; 
                     <i class="fa fa-calendar-plus-o text-primary"></i> Radicada: <strong style="color: #0284c7;">{{ $solicitud->created_at ? $solicitud->created_at->format('d/m/Y H:i') : '-' }}</strong>
                     &nbsp;|&nbsp; 
-                    <i class="fa fa-calendar-check-o text-yellow"></i> Visita Programada: <strong style="color: #0f172a;">{{ $solicitud->fecha_ingreso ? $solicitud->fecha_ingreso->format('d/m/Y') : '-' }}</strong>
+                    <i class="fa fa-calendar-check-o text-yellow"></i> Visita Programada: 
+                    @if($solicitud->fecha_ingreso)
+                        <strong style="color: #0f172a;">{{ $solicitud->fecha_ingreso->format('d/m/Y') }}</strong>
+                    @else
+                        <span class="label" style="background-color: #003f75; color: #ffffff; padding: 3px 8px; border-radius: 4px;">Pendiente por Asignar</span>
+                    @endif
                 </p>
             </div>
             <div class="col-md-5 text-right" style="padding-top: 10px;">
@@ -107,7 +112,72 @@
             </div>
         @endif
 
+        @if(empty($solicitud->fecha_ingreso) && empty($estaFinalizada))
+            <!-- AVISO FECHA PENDIENTE DE ASIGNACIÓN -->
+            <div class="alert" style="border-radius: 8px; font-size: 14px; padding: 16px 20px; margin-bottom: 20px; border-left: 5px solid #003f75; background-color: #eff6ff; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="display: flex; align-items: flex-start;">
+                    <i class="fa fa-clock-o" style="color: #003f75; font-size: 22px; margin-right: 12px; margin-top: 2px;"></i>
+                    <div>
+                        <h4 style="margin: 0 0 5px 0; font-weight: 700; color: #003f75; font-size: 15px;">
+                            Solicitud Radicada - Fecha de Visita en Programación
+                        </h4>
+                        <p style="margin: 0; color: #1e3a8a; font-size: 13px; line-height: 1.5;">
+                            La Oficina Judicial / Archivo Central revisará los expedientes solicitados y le asignará la fecha autorizada para la asistencia a la sede <strong>{{ $solicitud->sede }}</strong>.
+                            Tan pronto la fecha sea programada, recibirá de manera automática un correo electrónico en <strong>{{ $solicitud->email_usuario }}</strong> con la confirmación de la cita y las indicaciones pertinentes.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        @elseif($solicitud->fecha_ingreso && empty($estaFinalizada))
+            <!-- AVISO FECHA CONFIRMADA -->
+            <div class="alert" style="border-radius: 8px; font-size: 14px; padding: 16px 20px; margin-bottom: 20px; border-left: 5px solid #16a34a; background-color: #f0fdf4; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="display: flex; align-items: flex-start;">
+                    <i class="fa fa-calendar-check-o" style="color: #16a34a; font-size: 22px; margin-right: 12px; margin-top: 2px;"></i>
+                    <div>
+                        <h4 style="margin: 0 0 5px 0; font-weight: 700; color: #166534; font-size: 15px;">
+                            Fecha de Visita Confirmada por Oficina Judicial
+                        </h4>
+                        <p style="margin: 0; color: #15803d; font-size: 13px; line-height: 1.5;">
+                            La fecha autorizada para la visita a la sede <strong>{{ $solicitud->sede }}</strong> es el día <strong>{{ $solicitud->fecha_ingreso->format('d/m/Y') }}</strong>.
+                            El funcionario <strong>{{ $solicitud->nombre_empleado }}</strong> (C.C. {{ $solicitud->cedula_empleado }}) deberá presentarse con sus elementos de protección obligatorios (guantes, tapabocas) y carné institucional.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <!-- ESTADO Y DATOS BÁSICOS -->
+        <div class="box box-solid" style="border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 20px;">
+            <div class="box-body" style="padding: 20px;">
+                <div class="row">
+                    <div class="col-md-3 col-sm-6">
+                        <label class="text-muted" style="font-size: 11px; text-transform: uppercase;">Estado de la Visita:</label>
+                        <div>{!! $solicitud->estado_badge !!}</div>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <label class="text-muted" style="font-size: 11px; text-transform: uppercase;"><i class="fa fa-calendar-plus-o text-primary"></i> Fecha de Radicación:</label>
+                        <div style="font-weight: 700; color: #0284c7; font-size: 13px;">{{ $solicitud->created_at ? $solicitud->created_at->format('d/m/Y h:i A') : '-' }}</div>
+                        <small class="text-muted">Fecha de radicación del requerimiento</small>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <label class="text-muted" style="font-size: 11px; text-transform: uppercase;"><i class="fa fa-calendar-check-o text-yellow"></i> Fecha Programada Visita:</label>
+                        <div style="font-weight: 700; color: #0f172a; font-size: 13px;">
+                            @if($solicitud->fecha_ingreso)
+                                {{ $solicitud->fecha_ingreso->format('d/m/Y') }}
+                            @else
+                                <span class="label" style="background-color: #003f75; color: #ffffff;">POR ASIGNAR POR ARCHIVO</span>
+                            @endif
+                        </div>
+                        <small class="text-muted">Sede: <strong>{{ $solicitud->sede }}</strong></small>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <label class="text-muted" style="font-size: 11px; text-transform: uppercase;">Funcionario que Asistirá:</label>
+                        <div style="font-weight: 700; color: #0f172a;">{{ $solicitud->nombre_empleado }}</div>
+                        <small class="text-muted"><i class="fa fa-id-card-o"></i> C.C. {{ $solicitud->cedula_empleado }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
 
             <!-- RELACIÓN DE EXPEDIENTES (PERMITE CAMBIAR ¿SE LLEVÓ / RETIRÓ? Y OBSERVACIONES) -->
             <div class="box box-primary" style="border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 20px;">

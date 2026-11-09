@@ -467,50 +467,60 @@
 }
 
 .modal-modern .modal-header {
-    background-color: var(--exp-primary);
-    color: #ffffff;
-    padding: 18px 24px;
-    border-bottom: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    background-color: var(--exp-primary) !important;
+    color: #ffffff !important;
+    padding: 16px 48px !important;
+    border-bottom: none !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    min-height: 56px;
 }
 
-.modal-modern .modal-header.purple {
-    background-color: var(--exp-indigo);
-}
-
-.modal-modern .modal-header.teal {
-    background-color: var(--exp-teal);
-}
-
+.modal-modern .modal-header.purple,
+.modal-modern .modal-header.teal,
 .modal-modern .modal-header.danger {
-    background-color: var(--exp-danger);
+    background-color: var(--exp-primary) !important;
 }
 
 .modal-modern .modal-title {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    gap: 10px;
+    margin: 0 auto !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em !important;
+    color: #ffffff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    gap: 10px !important;
+    width: 100% !important;
 }
 
 .modal-modern .modal-header .close {
-    color: #ffffff;
-    opacity: 0.85;
-    font-size: 24px;
-    font-weight: 300;
-    text-shadow: none;
-    transition: opacity 0.2s;
-    margin-top: -2px;
+    position: absolute !important;
+    right: 18px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    color: #ffffff !important;
+    opacity: 0.85 !important;
+    font-size: 26px !important;
+    font-weight: 300 !important;
+    text-shadow: none !important;
+    transition: opacity 0.2s, transform 0.2s !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+    z-index: 10 !important;
+    border: none !important;
+    background: transparent !important;
 }
 
 .modal-modern .modal-header .close:hover {
-    opacity: 1;
+    opacity: 1 !important;
+    transform: translateY(-50%) scale(1.15) !important;
 }
 
 .modal-modern .modal-body {
@@ -554,8 +564,10 @@
     gap: 8px;
 }
 
-.modal-section-title.purple { color: var(--exp-indigo); }
-.modal-section-title.teal { color: var(--exp-teal); }
+.modal-section-title.purple,
+.modal-section-title.teal { 
+    color: var(--exp-primary) !important; 
+}
 
 /* Campos de Formulario Modernos */
 .form-group-modern {

@@ -42,7 +42,12 @@
                     &nbsp;|&nbsp; 
                     <i class="fa fa-calendar-plus-o text-primary"></i> Radicada: <strong style="color: #0284c7;">{{ $solicitud->created_at ? $solicitud->created_at->format('d/m/Y H:i') : '-' }}</strong>
                     &nbsp;|&nbsp; 
-                    <i class="fa fa-calendar-check-o text-yellow"></i> Visita Programada: <strong style="color: #0f172a;">{{ $solicitud->fecha_ingreso ? $solicitud->fecha_ingreso->format('d/m/Y') : '-' }}</strong>
+                    <i class="fa fa-calendar-check-o text-yellow"></i> Visita Programada: 
+                    @if($solicitud->fecha_ingreso)
+                        <strong style="color: #0f172a;">{{ $solicitud->fecha_ingreso->format('d/m/Y') }}</strong>
+                    @else
+                        <span class="label" style="background-color: #003f75; color: #ffffff; padding: 3px 8px; border-radius: 4px;">Por Asignar</span>
+                    @endif
                 </p>
             </div>
             <div class="col-md-5 text-right" style="padding-top: 10px;">
@@ -134,6 +139,28 @@
         </div>
         @endif
 
+        @if($esOficina && empty($estaFinalizada) && empty($solicitud->fecha_ingreso))
+            <!-- AVISO PENDIENTE DE ASIGNACIÓN DE FECHA POR OFICINA JUDICIAL -->
+            <div class="alert" style="background-color: #eff6ff; border-left: 5px solid #003f75; color: #1e3a8a; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                    <div style="max-width: 75%;">
+                        <h4 style="margin: 0 0 5px 0; font-size: 16px; font-weight: 700; color: #003f75;">
+                            <i class="fa fa-calendar-plus-o"></i> Solicitud Pendiente de Asignación de Fecha
+                        </h4>
+                        <p style="margin: 0; font-size: 13px; color: #1e40af;">
+                            El despacho ha radicado la solicitud. Como rol de Oficina Judicial, debe asignar la fecha autorizada en que el funcionario acudirá a la sede <strong>{{ $solicitud->sede }}</strong>.
+                            Al asignar la fecha, se despachará de forma inmediata una confirmación electrónica al correo institucional del despacho (<strong>{{ $solicitud->email_usuario }}</strong>).
+                        </p>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <button type="button" class="btn btn-lg" onclick="$('#modalAsignarFecha').modal('show');" style="background-color: #003f75; color: #ffffff; font-weight: 700; border-radius: 4px; padding: 10px 22px; box-shadow: 0 4px 6px rgba(0,63,117,0.25);">
+                            <i class="fa fa-calendar-check-o"></i> Asignar Fecha Ahora
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <!-- ESTADO Y DATOS BÁSICOS -->
         <div class="box box-solid" style="border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 20px;">
             <div class="box-body" style="padding: 20px;">
@@ -149,7 +176,23 @@
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <label class="text-muted" style="font-size: 11px; text-transform: uppercase;"><i class="fa fa-calendar-check-o text-yellow"></i> Fecha Programada Visita:</label>
-                        <div style="font-weight: 700; color: #0f172a; font-size: 13px;">{{ $solicitud->fecha_ingreso ? $solicitud->fecha_ingreso->format('d/m/Y') : '-' }}</div>
+                        <div style="font-weight: 700; color: #0f172a; font-size: 13px;">
+                            @if($solicitud->fecha_ingreso)
+                                {{ $solicitud->fecha_ingreso->format('d/m/Y') }}
+                                @if($esOficina && empty($estaFinalizada))
+                                    <button type="button" class="btn btn-xs btn-default" onclick="$('#modalAsignarFecha').modal('show');" title="Reprogramar fecha de visita" style="margin-left: 6px; color: #003f75; border-radius: 4px;">
+                                        <i class="fa fa-pencil"></i> Cambiar
+                                    </button>
+                                @endif
+                            @else
+                                <span class="label" style="background-color: #003f75; color: #ffffff;">POR ASIGNAR</span>
+                                @if($esOficina && empty($estaFinalizada))
+                                    <button type="button" class="btn btn-xs btn-primary" onclick="$('#modalAsignarFecha').modal('show');" style="margin-left: 6px; background-color: #003f75; border-color: #003f75; border-radius: 4px;">
+                                        <i class="fa fa-calendar-plus-o"></i> Asignar
+                                    </button>
+                                @endif
+                            @endif
+                        </div>
                         <small class="text-muted">Sede: <strong>{{ $solicitud->sede }}</strong></small>
                     </div>
                     <div class="col-md-3 col-sm-6">
@@ -579,4 +622,84 @@
         }
     }
 </script>
+
+@if($esOficina && empty($estaFinalizada))
+<!-- ============================================================== -->
+<!-- MODAL: ASIGNAR / REPROGRAMAR FECHA DE INGRESO -->
+<!-- ============================================================== -->
+<div class="modal fade" id="modalAsignarFecha" tabindex="-1" role="dialog" aria-labelledby="modalAsignarFechaLabel">
+    <div class="modal-dialog modal-md" role="document">
+        <div class="modal-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+            <div class="modal-header" style="background-color: #003f75; color: #ffffff; padding: 15px 20px;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: #ffffff; opacity: 0.85;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+                <h4 class="modal-title" id="modalAsignarFechaLabel" style="font-weight: 700; color: #ffffff;">
+                    <i class="fa fa-calendar-check-o"></i> Asignar Fecha de Ingreso: {{ $solicitud->codigo_solicitud }}
+                </h4>
+            </div>
+            <form id="formAsignarFechaShow" action="{{ route('oficinajudicial.solicitudexpedientes.guardarFecha', $solicitud->id) }}" method="POST" onsubmit="document.getElementById('btnSubmitAsignarShow').disabled=true; document.getElementById('btnSubmitAsignarShow').innerHTML='<i class=\'fa fa-spinner fa-spin\'></i> Asignando y Notificando...';">
+                @csrf
+                <div class="modal-body" style="padding: 20px;">
+                    <!-- RESUMEN -->
+                    <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 14px 16px; margin-bottom: 20px;">
+                        <div class="row">
+                            <div class="col-xs-6" style="margin-bottom: 8px;">
+                                <small class="text-muted" style="display: block; font-weight: 600; text-transform: uppercase; font-size: 10px;">Despacho / Juzgado</small>
+                                <strong style="color: #0f172a; font-size: 13px;">{{ $solicitud->juzgado }}</strong>
+                            </div>
+                            <div class="col-xs-6" style="margin-bottom: 8px;">
+                                <small class="text-muted" style="display: block; font-weight: 600; text-transform: uppercase; font-size: 10px;">Sede Archivo</small>
+                                <span class="label" style="background-color: #003f75; color: #ffffff; font-size: 11px;">{{ $solicitud->sede }}</span>
+                            </div>
+                            <div class="col-xs-6">
+                                <small class="text-muted" style="display: block; font-weight: 600; text-transform: uppercase; font-size: 10px;">Funcionario</small>
+                                <span style="font-weight: 600; color: #334155;">{{ $solicitud->nombre_empleado }} ({{ $solicitud->cedula_empleado }})</span>
+                            </div>
+                            <div class="col-xs-6">
+                                <small class="text-muted" style="display: block; font-weight: 600; text-transform: uppercase; font-size: 10px;">Correo Despacho</small>
+                                <span style="font-size: 12px; color: #0284c7;"><i class="fa fa-envelope-o"></i> {{ $solicitud->email_usuario }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FECHA -->
+                    <div class="form-group" style="margin-bottom: 18px;">
+                        <label for="fecha_ingreso_show" style="font-weight: 700; color: #0f172a; font-size: 13px;">
+                            <i class="fa fa-calendar text-primary"></i> Fecha Asignada para la Visita <span class="text-danger">*</span>:
+                        </label>
+                        <input type="date" name="fecha_ingreso" id="fecha_ingreso_show" class="form-control input-lg" required min="{{ date('Y-m-d') }}" value="{{ $solicitud->fecha_ingreso ? $solicitud->fecha_ingreso->toDateString() : date('Y-m-d') }}" style="font-weight: 700; font-size: 16px; border: 2px solid #003f75; border-radius: 6px;">
+                        <small class="text-muted" style="display: block; margin-top: 5px;">
+                            Seleccione el día hábil en que el funcionario del juzgado podrá acudir a la sede asignada.
+                        </small>
+                    </div>
+
+                    <!-- OBSERVACIONES -->
+                    <div class="form-group" style="margin-bottom: 18px;">
+                        <label for="observaciones_programacion_show" style="font-weight: 600; color: #334155;">
+                            Instrucciones u Observaciones para el Despacho (Opcional):
+                        </label>
+                        <textarea name="observaciones_programacion" id="observaciones_programacion_show" class="form-control" rows="3" placeholder="Ej: Presentarse en horario de 8:00 AM a 12:00 M. Preguntar por el encargado del bloque C." style="resize: vertical; text-transform: uppercase; border-radius: 6px;"></textarea>
+                    </div>
+
+                    <div style="background-color: #eff6ff; border-left: 4px solid #003f75; padding: 12px 14px; border-radius: 4px;">
+                        <div style="display: flex; align-items: flex-start;">
+                            <i class="fa fa-paper-plane" style="color: #003f75; font-size: 16px; margin-right: 10px; margin-top: 2px;"></i>
+                            <div style="font-size: 12px; color: #1e3a8a; line-height: 1.45;">
+                                <strong>Envío automático de correo:</strong> Al confirmar la fecha, se enviará de inmediato una confirmación electrónica a <u>{{ $solicitud->email_usuario }}</u> con la fecha autorizada y los requisitos obligatorios de ingreso.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 14px 20px;">
+                    <button type="button" class="btn btn-default" data-dismiss="modal" style="font-weight: 600; border-radius: 4px;">Cancelar</button>
+                    <button type="submit" id="btnSubmitAsignarShow" class="btn" style="background-color: #003f75; color: #ffffff; font-weight: 700; padding: 8px 22px; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,63,117,0.3);">
+                        <i class="fa fa-calendar-check-o"></i> Asignar Fecha y Notificar Despacho
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
 @endsection

@@ -40,12 +40,20 @@ class ForgotPasswordController extends Controller
             return back()->with('error_swal', 'Has superado el límite de intentos. Por favor, intenta de nuevo en ' . $minutes . ' minutos.');
         }
 
-        // We will validate the email first. 
-        // We add the 'exists' rule to check if it's in the users table.
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
+        // Validación de correo y captcha
         $request->validate([
-            'email' => 'required|email|exists:users,email'
+            'email' => 'required|email|exists:users,email',
+            'captcha' => 'required|captcha',
         ], [
-            'email.exists' => 'No encontramos ningún usuario con ese correo electrónico.'
+            'email.required' => 'El correo electrónico es obligatorio.',
+            'email.email' => 'Debe ingresar un correo electrónico válido.',
+            'email.exists' => 'No encontramos ningún usuario con ese correo electrónico registrado.',
+            'captcha.required' => 'El código de seguridad (Captcha) es obligatorio.',
+            'captcha.captcha' => 'El código de seguridad es incorrecto o ha caducado. Inténtelo de nuevo.',
         ]);
 
         // Hit the rate limiter. We set the decay to 10 minutes (600 seconds)
@@ -59,7 +67,11 @@ class ForgotPasswordController extends Controller
         );
 
         return $response == Password::RESET_LINK_SENT
-                    ? back()->with('success_swal', 'El enlace de recuperación ha sido enviado exitosamente al correo: ' . $request->email)
-                    : back()->withErrors(['email' => __($response)]);
+                    ? back()
+                        ->with('status', '¡El enlace de recuperación ha sido enviado exitosamente a su correo electrónico!')
+                        ->with('success_swal', 'El enlace de recuperación ha sido enviado exitosamente al correo: ' . $request->email)
+                    : back()
+                        ->withErrors(['email' => trans($response)])
+                        ->with('error_swal', trans($response));
     }
 }

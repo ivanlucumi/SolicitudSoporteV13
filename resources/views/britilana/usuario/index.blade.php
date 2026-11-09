@@ -112,7 +112,14 @@
                                     </span>
                                 </td>
                                 <td style="padding: 14px 15px; font-weight: 600;">
-                                    <i class="fa fa-calendar-check-o text-muted"></i> {{ $sol->fecha_ingreso ? $sol->fecha_ingreso->format('d/m/Y') : '-' }}
+                                    @if($sol->fecha_ingreso)
+                                        <div style="color: #0f172a;"><i class="fa fa-calendar-check-o text-success"></i> {{ $sol->fecha_ingreso->format('d/m/Y') }}</div>
+                                        <small class="text-muted" style="font-size: 11px;">Programada</small>
+                                    @else
+                                        <span class="label label-warning" style="font-size: 11px; padding: 4px 8px; border-radius: 4px; background-color: #d97706;" title="La Oficina Judicial asignará la fecha y le enviará la confirmación al correo del despacho">
+                                            <i class="fa fa-clock-o"></i> Por asignar por Archivo
+                                        </span>
+                                    @endif
                                 </td>
                                 <td style="padding: 14px 15px;">
                                     <strong>{{ $sol->nombre_empleado }}</strong><br>

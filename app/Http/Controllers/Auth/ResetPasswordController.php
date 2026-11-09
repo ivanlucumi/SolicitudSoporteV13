@@ -23,6 +23,43 @@ class ResetPasswordController extends Controller
     }
 
     /**
+     * Get the password reset validation rules.
+     *
+     * @return array
+     */
+    protected function rules()
+    {
+        return [
+            'token' => 'required',
+            'email' => 'required|email',
+            'password' => [
+                'required',
+                'confirmed',
+                'min:10',
+                'regex:/[A-Z]/',
+                'regex:/[a-z]/',
+                'regex:/[0-9]/',
+                'regex:/[@$!%*#?&_\-\.]/',
+            ],
+        ];
+    }
+
+    /**
+     * Get the password reset validation error messages.
+     *
+     * @return array
+     */
+    protected function validationErrorMessages()
+    {
+        return [
+            'password.required' => 'Debe ingresar una nueva contraseña.',
+            'password.min' => 'La nueva contraseña debe tener como mínimo 10 caracteres.',
+            'password.regex' => 'La contraseña debe incluir al menos una mayúscula, una minúscula, un número y un carácter especial (@, $, !, %, *, #, ?, &, _, -, .).',
+            'password.confirmed' => 'La confirmación de la contraseña no coincide.',
+        ];
+    }
+
+    /**
      * Asigna la contraseña sin provocar doble hasheo y actualiza el estado cambiopassword.
      *
      * @param  \Illuminate\Contracts\Auth\CanResetPassword  $user

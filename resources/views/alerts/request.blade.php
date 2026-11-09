@@ -1,4 +1,4 @@
-@if ($errors->any())
+@if (isset($errors) && $errors->any())
 <div class="alert alert-danger alert-dismissible fade in" role="alert" style="font-size:15px;">
 
     <button type="button"

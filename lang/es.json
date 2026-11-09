@@ -1,0 +1,16 @@
+{
+    "Login": "Iniciar Sesión",
+    "Logout": "Cerrar Sesión",
+    "Register": "Registrarse",
+    "Email Address": "Dirección de Correo Electrónico",
+    "Password": "Contraseña",
+    "Confirm Password": "Confirmar Contraseña",
+    "Remember Me": "Recordarme",
+    "Forgot Your Password?": "¿Olvidó su contraseña?",
+    "Reset Password": "Restablecer Contraseña",
+    "Send Password Reset Link": "Enviar Enlace de Restablecimiento",
+    "The :attribute field is required.": "El campo :attribute es obligatorio.",
+    "These credentials do not match our records.": "Estas credenciales no coinciden con nuestros registros.",
+    "Too many login attempts. Please try again in :seconds seconds.": "Demasiados intentos de acceso. Por favor, inténtelo de nuevo en :seconds segundos.",
+    "The provided password is incorrect.": "La contraseña proporcionada es incorrecta."
+}

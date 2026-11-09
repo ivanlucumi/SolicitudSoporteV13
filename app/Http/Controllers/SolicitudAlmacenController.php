@@ -59,18 +59,17 @@ class SolicitudAlmacenController extends Controller
         //dd($Estado);
         
         $despacho = Despacho::where('codigoDespacho', auth()->user()->cedula)->first();
+        $circuitoUser = $despacho->circuito ?? (auth()->user()->circuito_almacen ?: 'CALI');
         
-        if(!$despacho){
+        if(!$despacho && empty(auth()->user()->circuito_almacen)){
           $inventario=InventarioAlmacen::where('status','Disponible')->
             orderBy('descripcion', 'ASC')
             ->get();   
         }else{
-        
-          
-            
-           $inventario =InventarioCircuito::InventarioAlmacenCircuito2($despacho->circuito); 
-           
-           
+           $inventario = InventarioCircuito::InventarioAlmacenCircuito2($circuitoUser); 
+           if ($inventario->isEmpty()) {
+               $inventario = InventarioAlmacen::where('status','Disponible')->orderBy('descripcion', 'ASC')->get();
+           }
         }
         
         /*$inventario=InventarioAlmacen::where('status','Disponible')->
@@ -149,11 +148,12 @@ class SolicitudAlmacenController extends Controller
         ->select('circuito')
         ->first();
         
-        if(Empty($despacho)){
-           Session::flash('error', 'No tiene Tiene Circuito Asignado!');
-            return Redirect::back(); 
-        }
+        $circuito = $despacho->circuito ?? (auth()->user()->circuito_almacen ?: null);
         
+        if(empty($circuito)){
+           Session::flash('error', 'No tiene Circuito Asignado!');
+           return Redirect::back(); 
+        }
         
         $fecha=Carbon::Now();
        // $dia_semana=$fecha->dayOfWeek;
@@ -167,7 +167,6 @@ class SolicitudAlmacenController extends Controller
         
         if(!empty($consulta)){
            return response()->json(['error' => 'El elemento ya está registrado en este mes.']);
-       
         }
         
         if(empty($request->observaciones)){
@@ -182,26 +181,23 @@ class SolicitudAlmacenController extends Controller
             $Elemento = InventarioAlmacen::where('descripcion','OTRO')->first();
         }
         
-        //dd($Elemento,'valor');
-        
-        
         $elementos = new SolicitudAlmacen();
         $elementos->id_elemento = $Elemento->inventario_id;
         $elementos->elemento = $request->elemento;
         $elementos->cantidad = $request->cantidad;
         $elementos->observaciones = $request->observaciones;
         $elementos->id_despacho = auth()->user()->cedula;
-        $elementos->despacho = auth()->user()->name." ". auth()->user()->lastname;
+        $elementos->despacho = $despacho ? (auth()->user()->name." ". auth()->user()->lastname) : ('ALMACÉN ' . $circuito . ' - GASTO INTERNO');
         if( auth()->user()->tipo_rol =="OFICINA"){
             $elementos->circuito = "CALI";
         }else{
-        $elementos->circuito = $despacho->circuito;
+            $elementos->circuito = $circuito;
         }
         
         $elementos->correo_despacho =  auth()->user()->email;
         $elementos->mes_solicitud =$mes;
         $elementos->fecha_solicitud =$fecha;
-        $elementos->save();
+        $elementos->save();;
         
         
        /* if(!empty( auth()->user()->codigo_oficina_almacen)){
@@ -298,26 +294,28 @@ class SolicitudAlmacenController extends Controller
         ->select('circuito')
         ->first();
         
-        if(Empty($despacho)){
-           Session::flash('error', 'No tiene Tiene Circuito Asignado!');
-            return Redirect::back(); 
+        $circuito = $despacho->circuito ?? (auth()->user()->circuito_almacen ?: null);
+        
+        if(empty($circuito)){
+           Session::flash('error', 'No tiene Circuito Asignado!');
+           return Redirect::back(); 
         }
         
-        $mailOficina = SolicitudAlmacen::Oficinas($despacho->circuito);
+        try {
+            $mailOficina = SolicitudAlmacen::Oficinas($circuito);
+        } catch (\Exception $e) {
+            $mailOficina = 'almacali@cendoj.ramajudicial.gov.co';
+        }
         
-        //$mailOficina ='siriscali@cendoj.ramajudicial.gov.co';
-        
-        $email =  auth()->user()->email;
-        //$email = 'gmstdesajvalle3@cendoj.ramajudicial.gov.co';
-        //$email = $request->correo_despacho;
-        
+        $email = auth()->user()->email;
         $elementos = $Solicitud->toArray();
         
-        //dd($elementos);
-        
-        if($despacho->circuito != "CALI"){
-           // Enviar el correo utilizando un Mailable
-            Mail::to([$email,$mailOficina])->send(new NotificacionSolicitudAlmacen($elementos, $nombreDespacho)); 
+        if($circuito != "CALI" && !empty($mailOficina)){
+            try {
+                Mail::to([$email,$mailOficina])->send(new NotificacionSolicitudAlmacen($elementos, $nombreDespacho)); 
+            } catch (\Exception $e) {
+                // Log and continue
+            }
         }
         
         

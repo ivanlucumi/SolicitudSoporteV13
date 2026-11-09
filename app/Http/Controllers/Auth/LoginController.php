@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\AuthDiagnosticLogger;
 use App\Support\RoleHome;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
-
 use Illuminate\Http\Request;
-
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class LoginController extends Controller
 {
@@ -26,12 +26,39 @@ class LoginController extends Controller
     use AuthenticatesUsers;
 
     /**
+     * Create a new controller instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        $this->middleware('guest')->except('logout');
+    }
+
+    /**
+     * Muestra el formulario de inicio de sesión con prevención de caché (anti-bfcache)
+     * e imagen de captcha generada inline (data URI) para eliminar condiciones de carrera en móviles.
+     */
+    public function showLoginForm(Request $request)
+    {
+        AuthDiagnosticLogger::logPageView($request, 'login');
+
+        // Genera el captcha sincronizado en la misma sesión HTTP sin peticiones secundarias
+        $captchaData = app('captcha')->create('default', true);
+        $captchaImage = $captchaData['img'] ?? null;
+
+        return response()
+            ->view('auth.login', ['captchaImage' => $captchaImage])
+            ->header('Cache-Control', 'no-cache, no-store, max-age=0, must-revalidate')
+            ->header('Pragma', 'no-cache')
+            ->header('Expires', 'Fri, 01 Jan 1990 00:00:00 GMT');
+    }
+
+    /**
      * Where to redirect users after login.
      *
      * @var string
      */
-    
-     
     public function redirectTo()
     {
         $user = auth()->user();
@@ -41,7 +68,7 @@ class LoginController extends Controller
 
         return 'administrador/';
     }
-    
+
     protected function authenticated(Request $request, $user)
     {
         if ($request->hasSession()) {
@@ -88,31 +115,85 @@ class LoginController extends Controller
         return false;
     }
 
+    /**
+     * Valida las credenciales y el captcha registrando anomalías diagnósticas.
+     */
     protected function validateLogin(Request $request)
     {
-        //dd($request->all());
-    $this->validate($request, [
-    //'g-recaptcha-response' => 'required|captcha',
-        //$this->loginUsername() => 'required', 'pass' => 'required','g-recaptcha-response' => 'required|captcha',
-    ]);
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
+        try {
+            $this->validate($request, [
+                $this->username() => 'required|string',
+                'password' => 'required|string',
+                'captcha' => 'required|captcha',
+            ], [
+                'captcha.required' => 'El código de seguridad (Captcha) es obligatorio.',
+                'captcha.captcha' => 'El código de seguridad es incorrecto o ha caducado. Inténtelo de nuevo.',
+            ]);
+        } catch (ValidationException $e) {
+            AuthDiagnosticLogger::logValidationFailure($request, array_keys($e->errors()));
+            throw $e;
+        }
     }
 
     /**
-     * Create a new controller instance.
-     *
-     * @return void
+     * Envía la respuesta de login exitoso con regeneración de sesión y log de auditoría.
      */
-    public function __construct()
+    protected function sendLoginResponse(Request $request)
     {
-        $this->middleware('guest')->except('logout');
+        $request->session()->regenerate();
+
+        $this->clearLoginAttempts($request);
+
+        $user = $this->guard()->user();
+        $target = RoleHome::requiresPasswordChange($user)
+            ? RoleHome::changePasswordPath()
+            : RoleHome::pathFor($user->rol);
+
+        AuthDiagnosticLogger::logAttemptSuccess($request, $user, $target);
+
+        if ($response = $this->authenticated($request, $user)) {
+            return $response;
+        }
+
+        return $request->wantsJson()
+            ? new \Illuminate\Http\JsonResponse([], 204)
+            : redirect()->intended($this->redirectPath());
     }
 
+    /**
+     * Envía respuesta de error al fallar credenciales con log diagnóstico.
+     */
+    protected function sendFailedLoginResponse(Request $request)
+    {
+        AuthDiagnosticLogger::logAttemptFailure(
+            $request,
+            $request->input($this->username()),
+            'invalid_credentials'
+        );
 
-     public function logout(){    
-        
-         auth()->logout();
+        throw ValidationException::withMessages([
+            $this->username() => [trans('auth.failed')],
+        ]);
+    }
+
+    /**
+     * Cierre de sesión seguro con invalidación de sesión y regeneración de token CSRF.
+     */
+    public function logout(Request $request)
+    {
+        $userId = auth()->id();
+        $this->guard()->logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        AuthDiagnosticLogger::logLogout($request, $userId);
 
         return redirect(property_exists($this, 'redirectAfterLogout') ? $this->redirectAfterLogout : '/');
-        
     }
 }
+

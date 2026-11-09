@@ -25,8 +25,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
 <meta name="robots" content="noindex, nofollow">
   <!-- sweetalert -->
   <script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src='https://www.google.com/recaptcha/api.js'></script>
-<script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&render=explicit"async defer></script>
+
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 

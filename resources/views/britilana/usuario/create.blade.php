@@ -61,18 +61,17 @@
                             </div>
                         </div>
                         <div class="col-md-5">
-                            <label style="font-weight: 700; color: #334155; font-size: 14px;">
-                                Fecha Programada de Ingreso <span class="text-danger">*</span>:
-                            </label>
-                            <div class="input-group" style="margin-top: 8px;">
-                                <span class="input-group-addon" style="background-color: #f8fafc;"><i class="fa fa-calendar"></i></span>
-                                <input type="date" name="fecha_ingreso" id="fecha_ingreso" class="form-control input-lg" 
-                                       value="{{ old('fecha_ingreso', \Carbon\Carbon::today()->toDateString()) }}" 
-                                       min="{{ \Carbon\Carbon::today()->toDateString() }}" required style="font-size: 15px;">
+                            <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #003f75; padding: 14px 16px; border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
+                                <label style="font-weight: 700; color: #003f75; font-size: 14px; margin-bottom: 6px; display: block;">
+                                    <i class="fa fa-calendar-check-o" style="color: #003f75;"></i> Asignación de Fecha de Asistencia:
+                                </label>
+                                <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.45;">
+                                    La fecha de visita <strong>será programada y asignada por la Oficina Judicial / Archivo Central</strong> de acuerdo al alistamiento de los expedientes.
+                                </p>
+                                <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 12px; color: #003f75; font-weight: 600;">
+                                    <i class="fa fa-envelope-o"></i> Recibirá la confirmación con la fecha oficial en el correo de su despacho: <strong style="color: #003f75;">{{ $emailUsuario }}</strong>.
+                                </div>
                             </div>
-                            <small class="text-muted" style="margin-top: 4px; display: block;">
-                                <i class="fa fa-info-circle text-info"></i> Si no asiste en la fecha indicada, la solicitud se marcará automáticamente como <strong>NO ASISTIÓ</strong> al finalizar el día.
-                            </small>
                         </div>
                     </div>
                 </div>

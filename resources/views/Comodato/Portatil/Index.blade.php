@@ -1,856 +1,1124 @@
 <!DOCTYPE html>
-<!--
-This is a starter template page. Use this page to start your new project from
-scratch. This page gets rid of all links and provides the needed markup only.
--->
-<html>
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-  <meta name="keywords" content="Smartphone Compatible web template, free webdesigns for Nokia, Samsung, LG, SonyErricsson, Motorola web design, SIRIS CALI, DISAJCALI, siriscali, disajcali, mision, vision, consejo superior de la judicatura, directorio teléfonico disajcali"/>
-  <meta name="author" content="">
-  <!-- CSRF Token -->
+  <meta name="keywords" content="SIRIS CALI, DISAJCALI, Acta de Instalacion Portatiles, Rama Judicial"/>
+  <meta name="author" content="Consejo Superior de la Judicatura - Seccional Cali">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <script type="application/x-javascript"> addEventListener("load", function() { setTimeout(hideURLbar, 0); }, false); function hideURLbar(){ window.scrollTo(0,1); } </script>
-    <!-- librerías opcionales que activan el soporte de HTML5 para IE8 -->
-      <!--[if lt IE 9]>
-        <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
-        <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
-      <![endif]-->
-  <script src="https://cdn.jsdelivr.net/npm/vue"></script>
-  <title>ACTA DE INSTALACION PORTATIL</title>
 
-  <!-- sweetalert -->
+  <title>ACTA DE INSTALACIÓN - PORTÁTILES</title>
+
+  <!-- Favicon -->
+  <link rel="shortcut icon" href="{{ asset('img/icono.png') }}">
+
+  <!-- Fonts & Icons -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+
+  <!-- jQuery & Select2 -->
+  <script src="/js/jquery.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+  <!-- SweetAlert2 -->
   <script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Material+Icons">
-
-<link rel="shortcut icon" href="{{asset('img/icono.png')}}">
-
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-<style type="text/css">
-/*@media screen and (min-width: 600px) {
-    .ocultar-div{
-        visibility:hidden;
+  <style>
+    :root {
+      --primary-color: #004182;
+      --primary-hover: #003162;
+      --bg-body: #f1f5f9;
+      --card-bg: #ffffff;
+      --card-border: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-focus: #004182;
+      --border-color: #cbd5e1;
     }
-}*/
-		/* Sticky footer styles
--------------------------------------------------- */
-html {
-  position: relative;
-  min-height: 100%;
-}
-body {
-  margin-bottom: 60px; /* Margin bottom by footer height */
-}
-.footer {
-  position: absolute;
-  bottom: -60px;
-  width: 100%;
-  height: 60px; /* Set the fixed height of the footer here */
-  line-height: 30px; /* Vertically center the text there */
-  background-color: #004182;
-  color: #ffffff;
-}
 
-ul li:hover {background: #ffffff52;}
-
-.cBlanco{
-	color: #ffffff;
-}
-
-.navbar-default .navbar-nav>.open>a, .navbar-default .navbar-nav>.open>a:focus, .navbar-default .navbar-nav>.open>a:hover{
-  background-color: #a2a2a2b3;
-}
-
-.dropdown-menu > li > a:hover{
-  background-color: #a2a2a2b3;
-
-
-}
-        #canvas {
-    border: 1px solid black;
-}
-/* Custom page CSS
--------------------------------------------------- */
-/* Not required for template or sticky footer method. */
-
-#canvas{
-            border:1px solid #000000;
-            width: 100%;
-            height: 100%; 
-            background-color: #f8f7f7;
-        }
-        
-.div-tabla{
-    border-color: #aaaaaa;
-   border-width: 1px;
-   border-style: solid;
-}
-</style>
-
-<style>
-/*Mostraremos los campos requeridos de color amarillo*/
-    form input:required {
-       border:2px solid  salmon;
-    /* otras propiedades */
+    body {
+      background-color: var(--bg-body);
+      font-family: 'Roboto', sans-serif;
+      color: var(--text-main);
+      margin: 0;
+      padding-bottom: 70px;
+      font-size: 14px;
     }
-    /*Si el valor que el usuario escribe es valido, obtendra un color verde*/
-    form input:valid{
-        border:2px solid #AAF97D;
-        /* otras propiedades */
-    }
-    /*caso contrario, el color sera rojo*/
-    form input:focus:invalid{
-        border:2px solid red;
-        /* otras propiedades */
-    }
-    
-    form select:required {
-       border:2px solid  salmon;
-    /* otras propiedades */
-    }
-    /*Si el valor que el usuario escribe es valido, obtendra un color verde*/
-    form select:valid{
-        border:2px solid #AAF97D;
-        /* otras propiedades */
-    }
-    /*caso contrario, el color sera rojo*/
-    form select:focus:invalid{
-        border:2px solid  red;
-        /* otras propiedades */
-    }
-    form textarea:required {
-       border:2px solid  salmon;
-    /* otras propiedades */
-    }
-    /*Si el valor que el usuario escribe es valido, obtendra un color verde*/
-    form textarea:valid{
-        border:2px solid #AAF97D;
-        /* otras propiedades */
-    }
-    /*caso contrario, el color sera rojo*/
-    form textarea:focus:invalid{
-        border:2px solid  salmon;
-        /* otras propiedades */
-    }
-</style>
- <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
- <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" integrity="sha384-IQsoLXl5PILFhosVNubq5LC7Qb9DXgDA9i+tQ8Zj3iwWAwPtgFTxbJ8NT4GN1R8p" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js" integrity="sha384-cVKIPhGWiC2Al4u+LWgxfKTRIcfu0JTxR+EQDz/bgldoEyl4H0zUF0QKbrJ0EcQF" crossorigin="anonymous"></script>
 
-@stack('style')
+    /* Encabezado Corporativo */
+    .header-banner {
+      background-color: #ffffff;
+      border-bottom: 3px solid var(--primary-color);
+      padding: 16px 0;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+    }
 
+    .header-banner .logo-img {
+      max-height: 52px;
+      object-fit: contain;
+    }
 
-  <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
-  <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
-  <!--[if lt IE 9]>
-  <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
-  <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-  <![endif]-->
+    .header-banner .title-text {
+      text-align: right;
+      color: var(--primary-color);
+      font-weight: 700;
+      font-size: 15px;
+      line-height: 1.3;
+      margin: 0;
+    }
 
-  <!-- Google Font -->
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
+    .header-banner .subtitle-text {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin: 0;
+    }
+
+    /* Tarjetas de Sección (Módulos con Efecto) */
+    .section-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      margin-bottom: 24px;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .section-card:hover {
+      box-shadow: 0 8px 18px rgba(0, 65, 130, 0.08);
+      border-color: #cbd5e1;
+      transform: translateY(-2px);
+    }
+
+    .section-header {
+      background-color: var(--primary-color);
+      color: #ffffff;
+      padding: 13px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-header h4 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #ffffff !important;
+      letter-spacing: 0.3px;
+    }
+
+    .section-header .section-badge {
+      background-color: #ffffff;
+      color: var(--primary-color);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .section-body {
+      padding: 22px;
+      background: #ffffff;
+    }
+
+    /* Subtítulos de Grupo Interno */
+    .group-subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-color);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 6px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* Form Controls */
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .form-label span.req {
+      color: #dc2626;
+      font-weight: bold;
+    }
+
+    .form-control, .form-select {
+      font-size: 13.5px;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 8px 12px;
+      color: #1e293b;
+      background-color: #ffffff;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(0, 65, 130, 0.12);
+      outline: none;
+    }
+
+    .form-control::placeholder {
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    /* Estilo del Select2 adaptado */
+    .select2-container--default .select2-selection--single {
+      height: 38px !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: 6px !important;
+      padding: 5px 8px;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+      line-height: 26px !important;
+      font-size: 13.5px;
+      color: #1e293b;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+      height: 36px !important;
+    }
+    .select2-dropdown {
+      border: 1px solid var(--border-color) !important;
+      border-radius: 6px !important;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1) !important;
+    }
+
+    /* Módulo de Firma */
+    .signature-container {
+      background-color: #ffffff;
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+      position: relative;
+    }
+
+    .signature-container.signed {
+      border-color: #059669;
+      background-color: #f0fdf4;
+    }
+
+    .signature-canvas-wrapper {
+      position: relative;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+    }
+
+    #draw-canvas {
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .signature-guide-line {
+      position: absolute;
+      bottom: 45px;
+      left: 15px;
+      right: 15px;
+      border-bottom: 1px dashed #94a3b8;
+      pointer-events: none;
+      display: flex;
+      justify-content: space-between;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 500;
+      padding-bottom: 2px;
+    }
+
+    .signature-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      margin-top: 10px;
+    }
+
+    .status-pending {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .status-signed {
+      background-color: #d1fae5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    /* Botones Institucionales */
+    .btn-solid-primary {
+      background-color: var(--primary-color);
+      border: 1px solid var(--primary-color);
+      color: #ffffff !important;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 9px 20px;
+      font-size: 14px;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+    .btn-solid-primary:hover {
+      background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-solid-secondary {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155 !important;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 9px 20px;
+      font-size: 14px;
+      transition: background-color 0.2s ease;
+    }
+    .btn-solid-secondary:hover {
+      background-color: #e2e8f0;
+    }
+
+    .btn-submit-main {
+      background-color: var(--primary-color);
+      border: none;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 13px 28px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.1s ease;
+      box-shadow: 0 4px 10px rgba(0, 65, 130, 0.2);
+    }
+    .btn-submit-main:hover {
+      background-color: var(--primary-hover);
+      box-shadow: 0 6px 14px rgba(0, 65, 130, 0.28);
+      transform: translateY(-2px);
+      color: #ffffff;
+    }
+
+    /* Footer Fijo Institucional */
+    .footer-fixed {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background-color: var(--primary-color);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      box-shadow: 0 -2px 6px rgba(0,0,0,0.08);
+    }
+
+    @media (max-width: 768px) {
+      .header-banner .title-text {
+        text-align: center;
+        margin-top: 10px;
+      }
+      .footer-fixed {
+        flex-direction: column;
+        text-align: center;
+        gap: 4px;
+        font-size: 11px;
+      }
+    }
+  </style>
 </head>
-<!-- NAVIDAD
-<marquee style="position: absolute; z-index: 100"><img src="img/Navidad.gif"></marquee>
--->
 
-<!--
-BODY TAG OPTIONS:
-=================
-Apply one or more of the following classes to get the
-desired effect
-|---------------------------------------------------------|
-| SKINS         | skin-blue                               |
-|               | skin-black                              |
-|               | skin-purple                             |
-|               | skin-yellow                             |
-|               | skin-red                                |
-|               | skin-green                              |
-|---------------------------------------------------------|
-|LAYOUT OPTIONS | fixed                                   |
-|               | layout-boxed                            |
-|               | layout-top-nav                          |
-|               | sidebar-collapse                        |
-|               | sidebar-mini                            |
-|---------------------------------------------------------|
--->
-<body style="background: #fff;" >
-  <main role="main" class="container">
-      
- <div class="row">
-      <!--Logo principal index -->
-      <div class="col-xs-12  col-md-5">
-        <img src="/img/logoLargo.png" class="img-responsive">
-      </div>
-      <!-- Texto descriptivo del index y juzgadi-->
-      <div class="col-xs-12  col-md-7">
-        <p style="text-align: center; font-size: 17px; font-weight: bold;">
-          <br>Consejo Superior de la Judicatura<br>
-          Direcci&oacute;n Ejecutiva Seccional de Administraci&oacute;n Judicial<br>
-         <!-- Cali - Valle del Cauca1-->
-        </p>
-      </div>
+<body>
 
+  <!-- BANNER PRINCIPAL DE ENCABEZADO -->
+  <header class="header-banner">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-12 col-md-4 text-center text-md-start">
+          <img src="/img/logoLargo.png" alt="Rama Judicial" class="logo-img img-fluid">
+        </div>
+        <div class="col-12 col-md-8 text-center text-md-end mt-2 mt-md-0">
+          <h2 class="title-text">CONSEJO SUPERIOR DE LA JUDICATURA</h2>
+          <p class="subtitle-text">Dirección Ejecutiva Seccional de Administración Judicial - Cali</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="container">
+
+    <!-- ALERTAS -->
+    <div class="row justify-content-center">
+      <div class="col-12">
+        @include('alerts.flash-message')
+        @include('../alerts.success')
+        @include('../alerts.request')
+      </div>
     </div>
 
-<div class="container-fluid">
+    <!-- TÍTULO DEL ACTA -->
+    <div class="section-card text-center mb-4">
+      <div class="section-header justify-content-center" style="padding: 16px;">
+        <h4 style="font-size: 17px; font-weight: 700; text-transform: uppercase;">
+          <i class="fa fa-laptop"></i> ACTA DE INSTALACIÓN PORTÁTIL - ORDEN DE COMPRA 116415 DE 2023
+        </h4>
+      </div>
+    </div>
 
-    <div class="card">
-      <div class="card-body">
-        <div class="row justify-content-center">
-        <div class="col-md-12" style="display:block">
-             @include('alerts.flash-message')
-             @include('../alerts.success')
-                @include('../alerts.request')
-                @if ($soporte->id)
-			    <form action="{{ route('tecnico.firma.portatiles.store',$soporte->id) }}" method="POST">
-    @csrf
-    @method('PUT')
-                @else
+    <!-- FORMULARIO DE PORTÁTILES -->
+    @if ($soporte->id)
+      <form id="form-portatiles" action="{{ route('tecnico.firma.portatiles.store', $soporte->id) }}" method="POST">
+      @csrf
+      @method('PUT')
+    @else
+      <form id="form-portatiles" action="{{ route('tecnico.firma.portatiles.store') }}" method="POST">
+      @csrf
+    @endif
 
-                <form action="{{ route('tecnico.firma.portatiles.store') }}" method="POST">
-    @csrf
-                @endif
-                <div class="card-header"><h3><center>ACTA DE INSTALACION PORT&Aacute;TIL<br>
-                                                    ORDEN DE COMPRA 116415 DE 2023
-                                            </center>
-                                        </h3>
-                </div>
+      <!-- MÓDULO 1: INFORMACIÓN DEL SERVICIO -->
+      <div class="section-card">
+        <div class="section-header">
+          <h4><i class="fa fa-calendar-check-o"></i> 1. Información del Servicio</h4>
+          <span class="section-badge">Módulo 1</span>
+        </div>
+        <div class="section-body">
+          <div class="row">
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="fecha_instalacion">
+                Fecha de Instalación: <span class="req">*</span>
+              </label>
+              <input id="fecha_instalacion" class="form-control @error('fecha_instalacion') is-invalid @enderror" 
+                     autocomplete="off" type="date" name="fecha_instalacion" 
+                     value="{{ old('fecha_instalacion', $soporte->fecha_instalacion ?? date('Y-m-d')) }}" required>
+              @error('fecha_instalacion')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
+          </div>
+        </div>
+      </div>
 
-                    <div class="row">
-                        <p class=""><h5><center>Informaci&oacute;n del Servicio</center></h5></p>
-                        <hr>
-                    </div>
-                    <div class="row">
-                    <div class='col-xs-12 col-sm-2'>
-                        Fecha Instalaci&oacute;n:
-                    </div>
-                    <div class='col-xs-12 col-sm-4'>
-                     <input id="fecha_instalacion" class="form-control has-success has-warning @error('fecha_instalacion') is-invalid @enderror" placeholder="Ingrese N&uacute;mero de Caso" autocomplete="off" type="date" name="fecha_instalacion" value="{{ old('fecha_instalacion', $soporte->fecha_instalacion ?? $soporte->fecha_instalacion) }}">
-@error('fecha_instalacion')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+      <!-- MÓDULO 2: DATOS DEL DESPACHO Y CONTACTO -->
+      <div class="section-card">
+        <div class="section-header">
+          <h4><i class="fa fa-university"></i> 2. Datos del Despacho y Funcionario Receptor</h4>
+          <span class="section-badge">Módulo 2</span>
+        </div>
+        <div class="section-body">
+          <div class="row g-3">
+            
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="numero_cedula">
+                No. Identificación (Cédula): <span class="req">*</span>
+              </label>
+              <input id="numero_cedula" class="form-control @error('numero_cedula') is-invalid @enderror" 
+                     placeholder="Ingrese cédula para autocompletar" min="1" autocomplete="off" type="number" 
+                     name="numero_cedula" value="{{ old('numero_cedula', $soporte->numero_cedula ?? '') }}" required>
+              @error('numero_cedula')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                    </div>
-                    </div>
-                        
-                        <div class="row">
-                          <p class=""><h5><center>Datos del Despacho</center></h5></p>
-                          <hr>
-                        </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="nombre_contacto">
+                Nombre del Contacto / Funcionario: <span class="req">*</span>
+              </label>
+              <input id="nombre_contacto" class="form-control input_nombre @error('nombre_contacto') is-invalid @enderror" 
+                     pattern="[a-zA-Z\u00F1\u00D1\u00E0-\u00FC ]{2,254}" placeholder="Nombre completo" 
+                     autocomplete="off" type="text" name="nombre_contacto" 
+                     value="{{ old('nombre_contacto', $soporte->nombre_contacto ?? '') }}" required>
+              @error('nombre_contacto')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+              <span id="message" class="text-danger small" style="display:none;">Solo letras (A-Z o a-z).</span>
+            </div>
 
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="seccional">
+                Seccional: <span class="req">*</span>
+              </label>
+              <input id="seccional" class="form-control input_apellido @error('seccional') is-invalid @enderror" 
+                     placeholder="Ej: CALI" autocomplete="off" type="text" name="seccional" 
+                     value="{{ old('seccional', $soporte->seccional ?? '') }}" required>
+              @error('seccional')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                         <div class="form-group row mt-2 mb-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="ciudad">
+                Ciudad: <span class="req">*</span>
+              </label>
+              <select id="ciudad" class="form-control select2 @error('ciudad') is-invalid @enderror" name="ciudad" required style="width: 100%;">
+                <option value="">Seleccione Ciudad</option>
+                @foreach($ciudades as $key => $value)
+                  <option value="{{ $key }}" @selected(old('ciudad', $soporte->ciudad) == $key)>{{ $value }}</option>
+                @endforeach
+              </select>
+              @error('ciudad')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                <div class=" col-xs-12 col-md-4">
-                                  <label for="especialidad">* IDENTIFICACION:</label>
-                                  <input id="numero_cedula" class="form-control @error('numero_cedula') is-invalid @enderror" placeholder="Ingrese No. Identificaci&oacute;n" min="1" autocomplete="off" type="number" name="numero_cedula" value="{{ old('numero_cedula', $soporte->numero_cedula ?? $soporte-> numero_cedula) }}">
-@error('numero_cedula')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                                <div class=" col-xs-12 col-md-4">
-                                   <label for="especialidad">* NOMBRE CONTACTO:</label>
-                                  <input id="nombre_contacto" class="form-control input_nombre @error('nombre_contacto') is-invalid @enderror" pattern="[a-zA-Z\u00F1\u00D1\u00E0-\u00FC ]{2,254}" placeholder="Ingrese Nombre" autocomplete="off" type="text" name="nombre_contacto" value="{{ old('nombre_contacto', $soporte->nombre_contacto ?? $soporte->nombre_contacto) }}">
-@error('nombre_contacto')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                 <span id="message" style="background-color: Yellow; display:none ">
-                                      
-                                      Introduzca solo letras (A-Z) o (a-z).
-                                  
-                                 </span>
-                                </div>
-                                <div class=" col-xs-12 col-md-4">
-                                   <label for="seccional">* SECCIONAL:</label>
-                                  <input id="seccional" class="form-control input_apellido @error('seccional') is-invalid @enderror" placeholder="Ingrese Seccional" autocomplete="off" type="text" name="seccional" value="{{ old('seccional', $soporte->seccional ?? $soporte->seccional) }}">
-@error('seccional')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                        </div>
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="direccion">
+                Dirección del Despacho: <span class="req">*</span>
+              </label>
+              <input id="direccion" class="form-control @error('direccion') is-invalid @enderror" 
+                     placeholder="Ej: Calle 8 No. 1-16 Piso 3" autocomplete="off" type="text" name="direccion" 
+                     value="{{ old('direccion', $soporte->direccion ?? '') }}" required>
+              @error('direccion')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                         <div class="form-group row mt-2 mb-3">
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="telefono">
+                Teléfono / Extensión: <span class="req">*</span>
+              </label>
+              <input id="telefono" class="form-control @error('telefono') is-invalid @enderror" 
+                     placeholder="Ej: 8986868 EXT 1234" autocomplete="off" type="text" name="telefono" 
+                     value="{{ old('telefono', $soporte->telefono ?? '') }}" required>
+              @error('telefono')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                <div class=" col-xs-12 col-md-4">
-                                   <label for="ciudad">* CIUDAD:</label>
-                                  <select id="ciudad" class="form-control select-2 @error('ciudad') is-invalid @enderror" autocomplete="off" name="ciudad">
-    <option value="">Seleccione Ciudad</option>
-    @foreach($ciudades as $key => $value)
-        <option value="{{ $key }}" @selected(old('ciudad', $soporte->ciudad) == $key)>{{ $value }}</option>
-    @endforeach
-</select>
-@error('ciudad')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="email">
+                Correo Electrónico: <span class="req">*</span>
+              </label>
+              <input id="email" class="form-control @error('email') is-invalid @enderror" 
+                     placeholder="ejemplo@cendoj.ramajudicial.gov.co" autocomplete="off" type="email" name="email" 
+                     value="{{ old('email', $soporte->email ?? '') }}" required>
+              @error('email')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                </div>
-                                <div class=" col-xs-12 col-md-4">
-                                  <label for="direccion">* DIRECCI&Oacute;N:</label>
-                                  <input id="direccion" class="form-control @error('direccion') is-invalid @enderror" placeholder="Ingrese Direcci&oacute;n" autocomplete="off" type="text" name="direccion" value="{{ old('direccion', $soporte->direccion ?? $soporte->direccion) }}">
-@error('direccion')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+            <div class="col-12 col-md-6">
+              <label class="form-label" for="despacho">
+                Despacho Judicial: <span class="req">*</span>
+              </label>
+              <select id="despacho" class="form-control select2 @error('despacho') is-invalid @enderror" name="despacho" required style="width: 100%;">
+                <option value="">Seleccione Despacho</option>
+                @foreach($despachos as $key => $value)
+                  <option value="{{ $key }}" @selected(old('despacho', $soporte->despacho_id) == $key)>{{ $value }}</option>
+                @endforeach
+              </select>
+              @error('despacho')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                 </div>
+          </div>
+        </div>
+      </div>
 
-                                 <div class="col-xs-12 col-md-4 form-group ">
-                                 <label for="telefono">* TEL&Eacute;FONO:</label>
-                                  <input id="telefono" class="form-control @error('telefono') is-invalid @enderror" placeholder="Ingrese No. Tel&eacute;fono" min="1" autocomplete="off" type="text" name="telefono" value="{{ old('telefono', $soporte->telefono ?? $soporte->telefono) }}">
-@error('telefono')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                                <div class=" col-xs-12 col-md-6">
-                                  <label for="email">* CORREO:</label>
-                                  <input id="email" class="form-control @error('email') is-invalid @enderror" placeholder="Ingrese Correo" autocomplete="off" type="text" name="email" value="{{ old('email', $soporte->email ?? $soporte->email) }}">
-@error('email')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                                <div class=" col-xs-12 col-md-6">
-                                   <label for="despacho">* DESPACHO:</label>
-                                  <select id="despacho" class="form-control  @error('despacho') is-invalid @enderror" autocomplete="off" name="despacho">
-    <option value="">Seleccione Despacho</option>
-    @foreach($despachos as $key => $value)
-        <option value="{{ $key }}" @selected(old('despacho', $soporte->despacho_id) == $key)>{{ $value }}</option>
-    @endforeach
-</select>
-@error('despacho')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                        </div>
+      <!-- MÓDULO 3: DATOS DEL EQUIPO Y PERIFÉRICOS -->
+      <div class="section-card">
+        <div class="section-header">
+          <h4><i class="fa fa-laptop"></i> 3. Datos del Portátil y Periféricos Instalados</h4>
+          <span class="section-badge">Módulo 3</span>
+        </div>
+        <div class="section-body">
+          
+          <!-- SUBGRUPO 1: PORTATIL -->
+          <div class="group-subtitle">
+            <i class="fa fa-hdd-o"></i> Especificaciones del Portátil
+          </div>
+          <div class="row g-3 mb-4">
+            
+            <div class="col-12 col-md-2">
+              <label class="form-label" for="num_caja">
+                No. Caja: <span class="req">*</span>
+              </label>
+              <input id="num_caja" class="form-control @error('num_caja') is-invalid @enderror" 
+                     placeholder="Caja No." autocomplete="off" type="text" name="num_caja" 
+                     value="{{ old('num_caja', $soporte->num_caja ?? '') }}" required>
+              @error('num_caja')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                        <div class="row">
-                          <p class=""><h5><center>Datos Equipo Instalado</center></h5></p>
-                          <div class=" col-xs-12 col-md-1">
-                                  <label for="num_caja">*Num Caja:</label>
-                                  <input id="num_caja" class="form-control @error('num_caja') is-invalid @enderror" placeholder="Ingrese Placa del Equipo" min="1" autocomplete="off" type="text" name="num_caja" value="{{ old('num_caja', $soporte->num_caja ?? $soporte->num_caja) }}">
-@error('num_caja')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                            <div class=" col-xs-12 col-md-3">
-                                  <label for="placa">* Placa:</label>
-                                  <input id="placa_equipo" class="form-control @error('placa_equipo') is-invalid @enderror" placeholder="Ingrese Placa del Equipo" min="1" autocomplete="off" type="text" name="placa_equipo" value="{{ old('placa_equipo', $soporte->placa_equipo ?? $soporte->placa_equipo) }}">
-@error('placa_equipo')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                          
-                           <div class=" col-xs-12 col-md-4">
-                                   <label for="serial">* Serial Equipo:</label>
-                                  <input id="serial_equipo" class="form-control @error('serial_equipo') is-invalid @enderror" placeholder="Ingrese Serial" autocomplete="off" type="text" name="serial_equipo" value="{{ old('serial_equipo', $soporte->serial_equipo ?? $soporte->serial_equipo) }}">
-@error('serial_equipo')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+            <div class="col-12 col-md-3">
+              <label class="form-label" for="placa_equipo">
+                Placa Inventario: <span class="req">*</span>
+              </label>
+              <input id="placa_equipo" class="form-control @error('placa_equipo') is-invalid @enderror" 
+                     placeholder="Placa del equipo" autocomplete="off" type="text" name="placa_equipo" 
+                     value="{{ old('placa_equipo', $soporte->placa_equipo ?? '') }}" required>
+              @error('placa_equipo')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                </div>
-                               
-                                <div class=" col-xs-12 col-md-4">
-                                   <label for="marca_equipo">* Marca Equipo:</label>
-                                  <input id="marca" class="form-control @error('marca') is-invalid @enderror" placeholder="Ingrese Marca Equipo" autocomplete="off" type="text" name="marca" value="{{ old('marca', $soporte->marca ?? $soporte->marca) }}">
-@error('marca')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+            <div class="col-12 col-md-3">
+              <label class="form-label" for="serial_equipo">
+                Serial Equipo: <span class="req">*</span>
+              </label>
+              <input id="serial_equipo" class="form-control @error('serial_equipo') is-invalid @enderror" 
+                     placeholder="Serial automático por caja" autocomplete="off" type="text" name="serial_equipo" 
+                     value="{{ old('serial_equipo', $soporte->serial_equipo ?? '') }}" required>
+              @error('serial_equipo')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                </div>
-                                <div class=" col-xs-12 col-md-4">
-                                   <label for="modelo_equipo">* Modelo Equipo:</label>
-                                  <input id="modelo" class="form-control @error('modelo') is-invalid @enderror" placeholder="Ingrese Modelo Equipo" autocomplete="off" type="text" name="modelo" value="{{ old('modelo', $soporte->modelo ?? $soporte->modelo) }}">
-@error('modelo')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+            <div class="col-12 col-md-2">
+              <label class="form-label" for="marca">
+                Marca: <span class="req">*</span>
+              </label>
+              <input id="marca" class="form-control @error('marca') is-invalid @enderror" 
+                     placeholder="Marca" autocomplete="off" type="text" name="marca" 
+                     value="{{ old('marca', $soporte->marca ?? '') }}" required>
+              @error('marca')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                </div>
-                                <div class=" col-xs-12 col-md-4">
-                                  <label for="placa">* Placa Teclado:</label>
-                                  <input id="placa_teclado" class="form-control @error('placa_teclado') is-invalid @enderror" placeholder="Ingrese Placa del Equipo" min="1" autocomplete="off" type="text" name="placa_teclado" value="{{ old('placa_teclado', $soporte->placa_teclado ?? $soporte->placa_teclado) }}">
-@error('placa_teclado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                          
-                                 <div class=" col-xs-12 col-md-4">
-                                   <label for="serial">* Serial Teclado:</label>
-                                  <input id="serial_teclado" class="form-control @error('serial_teclado') is-invalid @enderror" placeholder="Ingrese Serial" autocomplete="off" type="text" name="serial_teclado" value="{{ old('serial_teclado', $soporte->serial_teclado ?? $soporte->serial_teclado) }}">
-@error('serial_teclado')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+            <div class="col-12 col-md-2">
+              <label class="form-label" for="modelo">
+                Modelo: <span class="req">*</span>
+              </label>
+              <input id="modelo" class="form-control @error('modelo') is-invalid @enderror" 
+                     placeholder="Modelo" autocomplete="off" type="text" name="modelo" 
+                     value="{{ old('modelo', $soporte->modelo ?? '') }}" required>
+              @error('modelo')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                                </div>
-                                <div class=" col-xs-12 col-md-4">
-                                  <label for="placa">* Placa Mouse:</label>
-                                  <input id="placa_mouse" class="form-control @error('placa_mouse') is-invalid @enderror" placeholder="Ingrese Placa del Equipo" min="1" autocomplete="off" type="text" name="placa_mouse" value="{{ old('placa_mouse', $soporte->placa_mouse ?? $soporte->placa_mouse) }}">
-@error('placa_mouse')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                                </div>
-                          
-                                 <div class=" col-xs-12 col-md-4">
-                                   <label for="serial">* Serial Mouse:</label>
-                                  <input id="serial_mouse" class="form-control @error('serial_mouse') is-invalid @enderror" placeholder="Ingrese Serial" autocomplete="off" type="text" name="serial_mouse" value="{{ old('serial_mouse', $soporte->serial_mouse ?? $soporte->serial_mouse) }}">
-@error('serial_mouse')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+            <div class="col-12 col-md-4">
+              <label class="form-label" for="ip">
+                Dirección IP Portátil: <span class="req">*</span>
+              </label>
+              <input id="ip" class="form-control @error('ip') is-invalid @enderror" 
+                     placeholder="Ej: 192.168.1.150" autocomplete="off" type="text" name="ip" 
+                     value="{{ old('ip', $soporte->ip ?? '') }}" required>
+              @error('ip')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+              <div id="demo" class="small mt-1 text-muted"></div>
+            </div>
 
-                                </div>
-                                
-                                 <div class=" col-xs-12 col-md-4" id="form_ip">
-                                   <label for="ip">* Ip Portatil:</label>
-                                   <input class="form-control @error('ip') is-invalid @enderror" placeholder="Registrar Ip Impresora" autocomplete="off" id="ip" type="text" name="ip" value="{{ old('ip', $soporte->ip ?? '') }}">
-@error('ip')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
+          </div>
 
-                                </div>
-                                
+          <!-- SUBGRUPO 2: PERIFÉRICOS (TECLADO Y MOUSE) -->
+          <div class="group-subtitle">
+            <i class="fa fa-keyboard-o"></i> Periféricos Asignados
+          </div>
+          <div class="row g-3">
+            
+            <div class="col-12 col-md-3">
+              <label class="form-label" for="placa_teclado">
+                Placa Teclado: <span class="req">*</span>
+              </label>
+              <input id="placa_teclado" class="form-control @error('placa_teclado') is-invalid @enderror" 
+                     placeholder="Placa del teclado" autocomplete="off" type="text" name="placa_teclado" 
+                     value="{{ old('placa_teclado', $soporte->placa_teclado ?? '') }}" required>
+              @error('placa_teclado')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
 
-                        </div>
-                       <hr>
-                       <div class="row">
-                        <p class=""><h5><center>Descripci&oacute;n del Servicio</center></h5></p>
-                        <textarea id="descripcion_servicio" class="form-control @error('descripcion_servicio') is-invalid @enderror" style="height: 6em" placeholder="Descripci&oacute;n del Diagn&oacute;stico" min="1" autocomplete="off" name="descripcion_servicio">{{ old('descripcion_servicio', $soporte->descripcion_servicio ?? 'La instalación del portatil en el despacho se lleva a cabo de acuerdo con la distribución establecida por el Supervisor del Contrato.') }}</textarea>
-@error('descripcion_servicio')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                        
-                      </div>
-                      <div class="row">
-                        <p class=""><h5><center>Observaciones</center></h5></p>
-                         <textarea id="observaciones" class="form-control @error('observaciones') is-invalid @enderror" style="height: 6em" placeholder="Observaci&oacute;n Ingeniero" min="1" autocomplete="off" name="observaciones">{{ old('observaciones', $soporte->observaciones ?? $soporte->observaciones) }}</textarea>
-@error('observaciones')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                        
-                        </div>
-                      
-                      </div>
-                      <hr>
-                      
-                      </div>
-                      <hr>
-                         <div class="row">   
-                            <div class="form-group col-xs-12  col-sm-6 " >
-                                <label for="firma">Firma Aceptacion Ingreso:</label>
-                                <div id="div" autofocus>
-                                <canvas id="draw-canvas" width="359" height="359" style='border: 1px solid #CCC;' >Su navegador no soporta canvas :( </canvas>
-                                </div>
-                                <div class="row">
-                                    <div class="form-group col-xs-12  col-sm-6 " id="oculto-guardar" style="display: block;" >
-                                        <button class="btn btn-danger btn-guardar btn-sm pull-left " type='button' id="draw-submitBtn" style="display: block;" title="Guarde la firma para poder almacenar el comprobante">Firmar Documento</button>
-                                    </div>
-                                    <div class="form-group col-xs-12  col-sm-6 " id="muestro-guardar" style="display: block;">
-                                        <button class="btn btn-dark  btn-sm " id="draw-clearBtn" type='button' >Volver a Firmar</button>
-                                    </div>
-                                </div>
-                                <input type='hidden' name='firma' id='imagen' value="" required />
-                            </div>   
-                            <div class="form-group col-xs-12  col-sm-6">
-                                 
-                            </div>
-                        
-                            
-                        </div>
-                       
-                            <br>
-                        </div>
-                        <!--input type="hidden" value="" id="firma" name="firma"-->
-                         <hr>
-                        <div class="form-group row mb-0">
-                            <div class="col-md-6 offset-md-4">
-                                <button id="bt_envio" type="submit" class="btn btn-primary btn-block" >
-                                    REGISTRAR INFORMACI&Oacute;N
-                                </button>
-                            </div>
-                        </div>
-                        <br><br><br>
-                    </form>
+            <div class="col-12 col-md-3">
+              <label class="form-label" for="serial_teclado">
+                Serial Teclado: <span class="req">*</span>
+              </label>
+              <input id="serial_teclado" class="form-control @error('serial_teclado') is-invalid @enderror" 
+                     placeholder="Serial del teclado" autocomplete="off" type="text" name="serial_teclado" 
+                     value="{{ old('serial_teclado', $soporte->serial_teclado ?? '') }}" required>
+              @error('serial_teclado')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
+
+            <div class="col-12 col-md-3">
+              <label class="form-label" for="placa_mouse">
+                Placa Mouse: <span class="req">*</span>
+              </label>
+              <input id="placa_mouse" class="form-control @error('placa_mouse') is-invalid @enderror" 
+                     placeholder="Placa del mouse" autocomplete="off" type="text" name="placa_mouse" 
+                     value="{{ old('placa_mouse', $soporte->placa_mouse ?? '') }}" required>
+              @error('placa_mouse')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
+
+            <div class="col-12 col-md-3">
+              <label class="form-label" for="serial_mouse">
+                Serial Mouse: <span class="req">*</span>
+              </label>
+              <input id="serial_mouse" class="form-control @error('serial_mouse') is-invalid @enderror" 
+                     placeholder="Serial del mouse" autocomplete="off" type="text" name="serial_mouse" 
+                     value="{{ old('serial_mouse', $soporte->serial_mouse ?? '') }}" required>
+              @error('serial_mouse')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
+
+          </div>
 
         </div>
-    </div>
       </div>
+
+      <!-- MÓDULO 4: DESCRIPCIÓN DEL SERVICIO Y OBSERVACIONES -->
+      <div class="section-card">
+        <div class="section-header">
+          <h4><i class="fa fa-align-left"></i> 4. Diagnóstico, Servicio y Observaciones</h4>
+          <span class="section-badge">Módulo 4</span>
+        </div>
+        <div class="section-body">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label" for="descripcion_servicio">
+                Descripción del Servicio Realizado: <span class="req">*</span>
+              </label>
+              <textarea id="descripcion_servicio" class="form-control @error('descripcion_servicio') is-invalid @enderror" 
+                        style="height: 90px;" placeholder="Detalles de la instalación del servicio..." 
+                        autocomplete="off" name="descripcion_servicio" required>{{ old('descripcion_servicio', $soporte->descripcion_servicio ?? 'La instalación del portatil en el despacho se lleva a cabo de acuerdo con la distribución establecida por el Supervisor del Contrato.') }}</textarea>
+              @error('descripcion_servicio')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
+
+            <div class="col-12">
+              <label class="form-label" for="observaciones">
+                Observaciones del Técnico: <span class="req">*</span>
+              </label>
+              <textarea id="observaciones" class="form-control @error('observaciones') is-invalid @enderror" 
+                        style="height: 90px;" placeholder="Ingrese cualquier novedad u observación técnica..." 
+                        autocomplete="off" name="observaciones" required>{{ old('observaciones', $soporte->observaciones ?? 'Se realiza entrega a satisfacción del equipo en funcionamiento.') }}</textarea>
+              @error('observaciones')
+                <div class="invalid-feedback">{{ $message }}</div>
+              @enderror
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MÓDULO 5: FIRMA DIGITAL DE ACEPTACIÓN -->
+      <div class="section-card">
+        <div class="section-header">
+          <h4><i class="fa fa-pencil-square-o"></i> 5. Firma Digital de Aceptación del Ingreso</h4>
+          <span class="section-badge">Módulo 5</span>
+        </div>
+        <div class="section-body">
+          <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+              
+              <div class="text-center mb-3">
+                <p class="mb-1 text-muted" style="font-size: 13px;">
+                  Dibuje la firma dentro del recuadro usando el ratón o la pantalla táctil.
+                </p>
+                <div id="firma-indicator" class="signature-status-pill status-pending">
+                  <i class="fa fa-pencil"></i> <span id="firma-text">Pendiente de Firma</span>
+                </div>
+              </div>
+
+              <!-- CONTENEDOR DEL CANVAS DE FIRMA -->
+              <div class="signature-container mb-3" id="signature-container">
+                <div class="signature-canvas-wrapper">
+                  <canvas id="draw-canvas" width="440" height="220">
+                    Su navegador no soporta lienzo interactivo HTML5.
+                  </canvas>
+                  <div class="signature-guide-line">
+                    <span>X</span>
+                    <span>Línea de Firma del Funcionario</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- BOTONES DE ACCIÓN DE FIRMA -->
+              <div class="d-flex justify-content-center gap-3">
+                <div id="muestro-guardar" style="display: block;">
+                  <button class="btn btn-solid-secondary btn-sm" id="draw-clearBtn" type="button" title="Borrar trazo actual">
+                    <i class="fa fa-eraser"></i> Volver a Firmar
+                  </button>
+                </div>
+                <div id="oculto-guardar" style="display: block;">
+                  <button class="btn btn-solid-primary btn-sm btn-guardar" type="button" id="draw-submitBtn" title="Confirmar firma">
+                    <i class="fa fa-check"></i> Confirmar Firma
+                  </button>
+                </div>
+              </div>
+
+              <!-- INPUT OCULTO DE FIRMA OBLIGATORIA -->
+              <input type="hidden" name="firma" id="imagen" value="{{ old('firma', '') }}" required>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTÓN DE ENVÍO FINAL -->
+      <div class="row mt-4 mb-5">
+        <div class="col-12 text-center">
+          <button id="bt_envio" type="submit" class="btn btn-submit-main px-5">
+            <i class="fa fa-save"></i> REGISTRAR INFORMACIÓN DEL ACTA
+          </button>
+        </div>
+      </div>
+
+    </form>
+
+  </main>
+
+  <!-- FOOTER INFORMATIVO -->
+  <footer class="footer-fixed">
+    <div>
+      <i class="fa fa-shield"></i> Sistema de Gestión y Soporte TI - Rama Judicial Seccional Cali
     </div>
+    <div>
+      Acta de Portátiles Digitalizada &bull; {{ date('Y') }}
+    </div>
+  </footer>
 
-</div>
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
 
-
-
-
-
-<script src="js/jquery-3.2.1.min.js"></script>
-<script src="adminlte/bower_components/jquery/dist/jquery.min.js"></script>
-<script src="adminlte/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
-
-<script>
-     /*
-          El siguiente codigo en JS Contiene mucho codigo
-          de las siguietes 3 fuentes:
-          https://stipaltamar.github.io/dibujoCanvas/
-          https://developer.mozilla.org/samples/domref/touchevents.html - https://developer.mozilla.org/es/docs/DOM/Touch_events
-          http://bencentra.com/canvas/signature/signature.html - https://bencentra.com/code/2014/12/05/html5-canvas-touch-events.html
-  */
-  
-  (function() { // Comenzamos una funcion auto-ejecutable
-  
-  // Obtenenemos un intervalo regular(Tiempo) en la pamtalla
-  window.requestAnimFrame = (function (callback) {
-    return window.requestAnimationFrame ||
-          window.webkitRequestAnimationFrame ||
-          window.mozRequestAnimationFrame ||
-          window.oRequestAnimationFrame ||
-          window.msRequestAnimaitonFrame ||
-          function (callback) {
-             window.setTimeout(callback, 1000/60);
-            // Retrasa la ejecucion de la funcion para mejorar la experiencia
-          };
-  })();
-  
-  // Traemos el canvas mediante el id del elemento html
-  var canvas = document.getElementById("draw-canvas");
-  var ctx = canvas.getContext("2d");
-  
-  
-  // Mandamos llamar a los Elemetos interactivos de la Interfaz HTML
-  var drawText = document.getElementById("draw-dataUrl");
-  var drawImage = document.getElementById("draw-image");
-  var clearBtn = document.getElementById("draw-clearBtn");
-  var submitBtn = document.getElementById("draw-submitBtn");
-  clearBtn.addEventListener("click", function (e) {
-    // Definimos que pasa cuando el boton draw-clearBtn es pulsado
-    clearCanvas();
-    //drawImage.setAttribute("src", "");
-    imagen.value = '';
-    document.getElementById('imagen').value = '';
-    document.getElementById('oculto-guardar').style.display = '';
-    //alert(document.getElementById('oculto-guardar').style.display = 'none' );
-
-  }, false);
-    // Definimos que pasa cuando el boton draw-submitBtn es pulsado
-  submitBtn.addEventListener("click", function (e) {
-    var canvas = document.getElementById('draw-canvas');    
-    var dataUrl = canvas.toDataURL();
-    console.log(dataUrl);
-    //alert(dataUrl);
-    
-    //drawImage.setAttribute("src", dataUrl);
-    imagen.value = dataUrl;
-    document.getElementById('oculto-guardar').style.display = 'none'; 
-   // alert(document.getElementById('oculto-guardar').style.display = 'block' );
-   }, false);
-  
-  // Activamos MouseEvent para nuestra pagina
-  var drawing = false;
-  var mousePos = { x:0, y:0 };
-  var lastPos = mousePos;
-  canvas.addEventListener("mousedown", function (e)
-  {
-    /*
-      Mas alla de solo llamar a una funcion, usamos function (e){...}
-      para mas versatilidad cuando ocurre un evento
-    */
-    var tint = "#000000";
-    var punta = 3;
-    //console.log(e);
-    drawing = true;
-    lastPos = getMousePos(canvas, e);
-  }, false);
-  canvas.addEventListener("mouseup", function (e)
-  {
-    drawing = false;
-  }, false);
-  canvas.addEventListener("mousemove", function (e)
-  {
-    mousePos = getMousePos(canvas, e);
-  }, false);
-  
-  // Activamos touchEvent para nuestra pagina
-  canvas.addEventListener("touchstart", function (e) {
-    mousePos = getTouchPos(canvas, e);
-    //console.log(mousePos);
-    e.preventDefault(); // Prevent scrolling when touching the canvas
-    var touch = e.touches[0];
-    var mouseEvent = new MouseEvent("mousedown", {
-      clientX: touch.clientX,
-      clientY: touch.clientY
+  <!-- SELECT2 INICIALIZACIÓN -->
+  <script>
+    $(document).ready(function() {
+      $('.select2').select2({
+        width: '100%',
+        placeholder: 'Seleccione una opción'
+      });
     });
-    canvas.dispatchEvent(mouseEvent);
-  }, false);
+  </script>
 
-  canvas.addEventListener("touchend", function (e) {
-    e.preventDefault(); // Prevent scrolling when touching the canvas
-    var mouseEvent = new MouseEvent("mouseup", {});
-    canvas.dispatchEvent(mouseEvent);
-  }, false);
+  <!-- SCRIPT DIGITAL CANVAS SIGNATURE ENGINE -->
+  <script>
+    (function() {
+      window.requestAnimFrame = (function (callback) {
+        return window.requestAnimationFrame ||
+              window.webkitRequestAnimationFrame ||
+              window.mozRequestAnimationFrame ||
+              window.oRequestAnimationFrame ||
+              window.msRequestAnimationFrame ||
+              function (callback) {
+                 window.setTimeout(callback, 1000 / 60);
+              };
+      })();
 
-  canvas.addEventListener("touchleave", function (e) {
-    // Realiza el mismo proceso que touchend en caso de que el dedo se deslice fuera del canvas
-    e.preventDefault(); // Prevent scrolling when touching the canvas
-    var mouseEvent = new MouseEvent("mouseup", {});
-    canvas.dispatchEvent(mouseEvent);
-  }, false);
+      var canvas = document.getElementById("draw-canvas");
+      var ctx = canvas.getContext("2d");
+      var hiddenInput = document.getElementById("imagen");
+      var clearBtn = document.getElementById("draw-clearBtn");
+      var submitBtn = document.getElementById("draw-submitBtn");
+      var indicator = document.getElementById("firma-indicator");
+      var indicatorText = document.getElementById("firma-text");
+      var container = document.getElementById("signature-container");
 
-  canvas.addEventListener("touchmove", function (e) {
-    e.preventDefault(); // Prevent scrolling when touching the canvas
-    var touch = e.touches[0];
-    var mouseEvent = new MouseEvent("mousemove", {
-      clientX: touch.clientX,
-      clientY: touch.clientY
-    });
+      var drawing = false;
+      var hasDrawn = false;
+      var mousePos = { x: 0, y: 0 };
+      var lastPos = mousePos;
 
-    canvas.dispatchEvent(mouseEvent);
-  }, false);
-  
-  // Get the position of the mouse relative to the canvas
-  function getMousePos(canvasDom, mouseEvent) {
-    var rect = canvasDom.getBoundingClientRect();
-    /*
-      Devuelve el tamaño de un elemento y su posición relativa respecto
-      a la ventana de visualización (viewport).
-    */
-    return {
-      x: mouseEvent.clientX - rect.left,
-      y: mouseEvent.clientY - rect.top
-    };
-  }
-  
-  // Get the position of a touch relative to the canvas
-  function getTouchPos(canvasDom, touchEvent) {
-    var rect = canvasDom.getBoundingClientRect();
-    //console.log(touchEvent);
-    /*
-      Devuelve el tamaño de un elemento y su posición relativa respecto
-      a la ventana de visualización (viewport).
-    */
-    return {
-      x: touchEvent.touches[0].clientX - rect.left, // Popiedad de todo evento Touch
-      y: touchEvent.touches[0].clientY - rect.top
-    };
-  }
-  
-  // Draw to the canvas
-  function renderCanvas() {
-    if (drawing) {
-      var tint = "#000000";
-      var punta = 3;
-      ctx.strokeStyle = tint.value;
-      ctx.beginPath();
-      ctx.moveTo(lastPos.x, lastPos.y);
-      ctx.lineTo(mousePos.x, mousePos.y);
-      //console.log(punta.value);
-      ctx.lineWidth = punta.value;
-      ctx.stroke();
-      ctx.closePath();
-      lastPos = mousePos;
-    }
-  }
-  
-  function clearCanvas() {
-    canvas.width = canvas.width;
-  }
-  
-  // Allow for animation
-  (function drawLoop () {
-    requestAnimFrame(drawLoop);
-    renderCanvas();
-  })();
+      // Configuración de trazo fluido y elegante
+      ctx.strokeStyle = "#002b49";
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
 
-  
-})(); 
+      // Restauración de firma previa en caso de redirección por error de validación
+      var oldFirma = {!! json_encode(old('firma', '')) !!};
+      if (oldFirma && oldFirma.indexOf('data:image') === 0) {
+        var preImg = new Image();
+        preImg.onload = function() {
+          ctx.drawImage(preImg, 0, 0);
+          hasDrawn = true;
+          hiddenInput.value = oldFirma;
+          indicator.className = "signature-status-pill status-signed";
+          indicatorText.innerHTML = '<i class="fa fa-check-circle"></i> Firma Capturada';
+          container.classList.add("signed");
+        };
+        preImg.src = oldFirma;
+      }
 
+      // Obtener coordenadas de mouse
+      function getMousePos(canvasDom, mouseEvent) {
+        var rect = canvasDom.getBoundingClientRect();
+        var scaleX = canvasDom.width / rect.width;
+        var scaleY = canvasDom.height / rect.height;
+        return {
+          x: (mouseEvent.clientX - rect.left) * scaleX,
+          y: (mouseEvent.clientY - rect.top) * scaleY
+        };
+      }
 
+      // Obtener coordenadas de touch
+      function getTouchPos(canvasDom, touchEvent) {
+        var rect = canvasDom.getBoundingClientRect();
+        var scaleX = canvasDom.width / rect.width;
+        var scaleY = canvasDom.height / rect.height;
+        return {
+          x: (touchEvent.touches[0].clientX - rect.left) * scaleX,
+          y: (touchEvent.touches[0].clientY - rect.top) * scaleY
+        };
+      }
 
-</script>
+      // Renderizar trazo
+      function renderCanvas() {
+        if (drawing) {
+          ctx.beginPath();
+          ctx.moveTo(lastPos.x, lastPos.y);
+          ctx.lineTo(mousePos.x, mousePos.y);
+          ctx.stroke();
+          lastPos = mousePos;
+        }
+      }
 
+      // Limpiar lienzo
+      function clearCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+        hiddenInput.value = '';
+        indicator.className = "signature-status-pill status-pending";
+        indicatorText.innerText = "Pendiente de Firma";
+        container.classList.remove("signed");
+      }
 
-<script>
-       //EMPLEADO
-     
-    var verifCedula = document.getElementById('numero_cedula');
-    verifCedula.addEventListener('input', function() 
-    {
+      // Eventos de ratón
+      canvas.addEventListener("mousedown", function(e) {
+        drawing = true;
+        hasDrawn = true;
+        lastPos = getMousePos(canvas, e);
+      }, false);
 
-        console.log(this.value.nombre);
+      canvas.addEventListener("mouseup", function(e) {
+        drawing = false;
+        autoSyncFirma();
+      }, false);
 
-        $.get("/tecnico/soporte/consulta/cedula/corte/" + this.value + "", function(response, juzgado) {
+      canvas.addEventListener("mousemove", function(e) {
+        mousePos = getMousePos(canvas, e);
+      }, false);
 
-            //console.log(response[0].nameE)
-            console.log(response[0].correoD)
-            if (Object.keys(response).length > 0) {
-                document.getElementById('nombre_contacto').value = response[0].nameE +" "+response[0].lastnameE;
-                //document.getElementById('cargo').value = response[0].cargo_titular;
-                
-                document.getElementById('telefono').value = response[0].telefono+" EXT "+response[0].extension;
-                document.getElementById('direccion').value = response[0].direccion;
-                
-                document.getElementById('seccional').value = "CALI";
-                document.getElementById('email').value = response[0].correoD;
-                
-                
-            } else {
-                document.getElementById('nombre_contacto').value = "";
-                document.getElementById('telefono').value = "";
-                document.getElementById('direccion').value = "";
-                document.getElementById('seccional').value = "";
-                document.getElementById('email').value = "";
-            }
-            $("#despacho").val(response[0].cod_despacho);
-            $("#ciudad").val(response[0].nombreCiudad);
-            
-            
+      // Eventos táctiles (Móviles / Tablets)
+      canvas.addEventListener("touchstart", function(e) {
+        mousePos = getTouchPos(canvas, e);
+        e.preventDefault();
+        drawing = true;
+        hasDrawn = true;
+        lastPos = mousePos;
+      }, false);
+
+      canvas.addEventListener("touchend", function(e) {
+        e.preventDefault();
+        drawing = false;
+        autoSyncFirma();
+      }, false);
+
+      canvas.addEventListener("touchmove", function(e) {
+        e.preventDefault();
+        mousePos = getTouchPos(canvas, e);
+      }, false);
+
+      // Sincronización automática de firma al soltar
+      function autoSyncFirma() {
+        if (hasDrawn) {
+          var dataUrl = canvas.toDataURL("image/png");
+          hiddenInput.value = dataUrl;
+          indicator.className = "signature-status-pill status-signed";
+          indicatorText.innerHTML = '<i class="fa fa-check-circle"></i> Firma Capturada';
+          container.classList.add("signed");
+        }
+      }
+
+      // Botón: Volver a firmar
+      clearBtn.addEventListener("click", function(e) {
+        e.preventDefault();
+        clearCanvas();
+      }, false);
+
+      // Botón: Confirmar firma
+      submitBtn.addEventListener("click", function(e) {
+        e.preventDefault();
+        if (!hasDrawn) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Lienzo Vacío',
+            text: 'Por favor, realice la firma en el recuadro antes de confirmarla.',
+            confirmButtonColor: '#004182'
+          });
+          return;
+        }
+        autoSyncFirma();
+        Swal.fire({
+          icon: 'success',
+          title: 'Firma Confirmada',
+          text: 'La firma ha sido capturada y asociada al acta.',
+          timer: 1800,
+          showConfirmButton: false
         });
-    });
-    
-    
-    //IMPRESORA
-    
-     //var verifSerie = document.getElementById('serial');
-     var verifSerie = document.getElementById('num_caja');
-    verifSerie.addEventListener('input', function() 
-    {
+      }, false);
 
-        console.log(this.value);
-        
+      // Loop de dibujo continuo
+      (function drawLoop() {
+        requestAnimFrame(drawLoop);
+        renderCanvas();
+      })();
+
+      // Validación al enviar el formulario
+      var form = document.getElementById('form-portatiles');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+          if (!hiddenInput.value || hiddenInput.value.trim() === '' || !hasDrawn) {
+            e.preventDefault();
+            Swal.fire({
+              icon: 'error',
+              title: 'Firma Requerida',
+              text: 'Debe firmar el acta de instalación para poder continuar.',
+              confirmButtonColor: '#004182'
+            });
+            // Hacer scroll hasta el contenedor de la firma
+            container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return false;
+          }
+        });
+      }
+
+    })();
+  </script>
+
+  <!-- AUTOCOMPLETADOS Y LOGICA DE CAMPOS -->
+  <script>
+    // AUTOCOMPLETADO POR CÉDULA
+    var verifCedula = document.getElementById('numero_cedula');
+    if (verifCedula) {
+      verifCedula.addEventListener('input', function() {
+        if (this.value.trim().length >= 4) {
+          $.get("/tecnico/soporte/consulta/cedula/corte/" + this.value, function(response) {
+            if (response && Object.keys(response).length > 0) {
+              document.getElementById('nombre_contacto').value = (response[0].nameE || '') + " " + (response[0].lastnameE || '');
+              document.getElementById('telefono').value = (response[0].telefono || '') + (response[0].extension ? " EXT " + response[0].extension : '');
+              document.getElementById('direccion').value = response[0].direccion || '';
+              document.getElementById('seccional').value = "CALI";
+              document.getElementById('email').value = response[0].correoD || '';
+              
+              if (response[0].cod_despacho) {
+                $("#despacho").val(response[0].cod_despacho).trigger('change');
+              }
+              if (response[0].nombreCiudad) {
+                $("#ciudad").val(response[0].nombreCiudad).trigger('change');
+              }
+            }
+          });
+        }
+      });
+    }
+
+    // AUTOCOMPLETADO POR NUMERO DE CAJA / SERIAL
+    var verifSerie = document.getElementById('num_caja');
+    if (verifSerie) {
+      verifSerie.addEventListener('input', function() {
         document.getElementById('placa_equipo').value = "";
         document.getElementById('serial_equipo').value = "";
+        document.getElementById('marca').value = "";
         document.getElementById('modelo').value = "";
-        document.getElementById('serial_teclado').value = "";
         document.getElementById('placa_teclado').value = "";
-        document.getElementById('serial_mouse').value = "";
+        document.getElementById('serial_teclado').value = "";
         document.getElementById('placa_mouse').value = "";
+        document.getElementById('serial_mouse').value = "";
 
-        $.get("/tecnico/soporte/consulta/serie/portatil/" + this.value + "", function(response) {
-                console.log(response.placa_equipo)
-                console.log(response.serial_equipo)
-                
-                
-            if (Object.keys(response).length > 0) {
-                document.getElementById('placa_equipo').value = response.placa_equipo;
-                document.getElementById('serial_equipo').value = response.serial_equipo;
-                document.getElementById('marca').value = response.marca;
-                document.getElementById('modelo').value = response.modelo;
-                document.getElementById('serial_teclado').value = response.serial_teclado;
-                document.getElementById('placa_teclado').value = response.placa_teclado;
-                document.getElementById('serial_mouse').value = response.serial_mouse;
-                document.getElementById('placa_mouse').value = response.placa_mouse;
-                
-                
-            } else {
-                document.getElementById('placa_equipo').value = "";
-                document.getElementById('serial_equipo').value = "";
-                document.getElementById('modelo').value = "";
-                document.getElementById('modelo').value = "";
-                document.getElementById('serial_teclado').value = "";
-                document.getElementById('placa_teclado').value = "";
-                document.getElementById('serial_mouse').value = "";
-                document.getElementById('placa_mouse').value = "";
+        if (this.value.trim().length >= 1) {
+          $.get("/tecnico/soporte/consulta/serie/portatil/" + this.value, function(response) {
+            if (response && Object.keys(response).length > 0) {
+              document.getElementById('placa_equipo').value = response.placa_equipo || '';
+              document.getElementById('serial_equipo').value = response.serial_equipo || '';
+              document.getElementById('marca').value = response.marca || '';
+              document.getElementById('modelo').value = response.modelo || '';
+              document.getElementById('placa_teclado').value = response.placa_teclado || '';
+              document.getElementById('serial_teclado').value = response.serial_teclado || '';
+              document.getElementById('placa_mouse').value = response.placa_mouse || '';
+              document.getElementById('serial_mouse').value = response.serial_mouse || '';
+
+              if (response.placa_equipo === "PORTATIL ASIGNADO") {
+                Swal.fire({
+                  icon: 'warning',
+                  title: 'Equipo Ya Asignado',
+                  text: 'Este portátil ya se encuentra registrado como asignado.',
+                  confirmButtonColor: '#004182'
+                });
+              } else if (response.placa_equipo && response.placa_equipo.indexOf("NO EXISTE") !== -1) {
+                Swal.fire({
+                  icon: 'info',
+                  title: 'Caja No Encontrada',
+                  text: 'Verifique el número de caja ingresado.',
+                  confirmButtonColor: '#004182'
+                });
+              }
             }
-            
-            
-            
-        });
-    });
-    
-    
-    //EQUIPO DE SOPORTE
-    
-    /* var verifPlaca = document.getElementById('placa');
-    verifPlaca.addEventListener('input', function() 
-    {
-
-        console.log(this.value.nombre);
-
-        $.get("/tecnico/soporte/consulta/inventario/" + this.value + "", function(response, juzgado) {
-
-            console.log(response.serial)
-           if (Object.keys(response).length > 0) {
-                document.getElementById('serial_equipo').value = response.serial;
-                document.getElementById('marca_equipo').value = response.marca;
-                document.getElementById('modelo_equipo').value = response.modelo;
-            } else {
-                document.getElementById('serial_equipo').value = "";
-                document.getElementById('marca_equipo').value = "";
-                document.getElementById('modelo_equipo').value = "";
-            }
-          //  $("#despacho").val(response.cod_despacho);
-            
-            
-        });
-    });*/
-    
-  
-    
-    /*jQuery(document).ready(function() {
-        jQuery('.input_apellido').keypress(function(tecla) {
-        if((tecla.charCode < 97 || tecla.charCode > 122) && (tecla.charCode < 65 || tecla.charCode > 90) && (tecla.charCode != 'Alt'+165)) return false;
-        });
-    });*/
-    
-    $(".nombre_contacto").on("keypress", function(event){
-        if((event.which > 33 && event.which < 65) || (event.which > 91 && event.which < 95) || (event.which > 120 && event.which < 126) || (event.which == 168) || $(this).val().length == 80){
-            return false;
+          });
         }
+      });
+    }
+
+    // RESTRICCIÓN DE CARACTERES EN NOMBRE
+    $(".input_nombre").on("keypress", function(event) {
+      if ((event.which > 33 && event.which < 65) || (event.which > 91 && event.which < 95) || (event.which > 120 && event.which < 126) || (event.which == 168) || $(this).val().length >= 80) {
+        return false;
+      }
     });
-    
-     $(".input_nombre").on("keypress", function(event){
-        if((event.which > 33 && event.which < 65) || (event.which > 91 && event.which < 95) || (event.which > 120 && event.which < 126) || (event.which == 168) || $(this).val().length == 80){
-            return false;
+
+    // VALIDACIÓN FORMATO IPV4
+    var inputIp = document.getElementById('ip');
+    if (inputIp) {
+      inputIp.addEventListener('change', function() {
+        var ipRegex = /^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/;
+        var content = $("#ip").val();
+        var demo = $("#demo");
+
+        if (ipRegex.test(content)) {
+          demo.html('<span class="text-success"><i class="fa fa-check"></i> Dirección IP válida</span>');
+        } else {
+          demo.html('<span class="text-danger"><i class="fa fa-warning"></i> Formato de IP no válido</span>');
+          Swal.fire({
+            icon: 'warning',
+            title: 'IP Inválida',
+            text: 'Verifique la dirección IP ingresada (Ej: 192.168.1.150)',
+            confirmButtonColor: '#004182'
+          });
         }
-    });
-    
-    
-    
-  
-    
-    </script>
- <script>
-       const input = document.getElementById('ip');
-          
-         input.addEventListener('change', updateValue);
-
-        function updateValue(e) {
-            
-                 
-                  // Using Regex expression for validating IPv4
-                  var ipaddress =
-                    /^(([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])\.){3}([0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$/;
-                  var content = $("#ip").val();
-          
-                  if (ipaddress.test(content)) {
-                    $("#demo").html("Ipaddress is Valid");
-                  } else {
-                    alert('Verifique Ip, ésta no es válida!!')
-                  }
-                };
-</script>
-
-<script>
- const boton1 = document.getElementById('oculto-guardar');
-const boton2 = document.getElementById('bt_envio');
-
-// Agregar un evento de clic al primer botón
-boton1.addEventListener('click', function() {
-    // Desencadenar el evento clic en el segundo botón
-    boton2.click();
-});
-  
-</script>
-
-   </main>
-
+      });
+    }
+  </script>
 
 </body>
-
 </html>
-
-

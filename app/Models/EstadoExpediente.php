@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class EstadoExpediente extends Model
 {
@@ -34,77 +35,117 @@ class EstadoExpediente extends Model
     'unificado_por'
     ];
 
-
-    public static function  Sedes()
+    protected static function booted()
     {
-         $sede=['ARCHIVO CENTRAL'=>'ARCHIVO CENTRAL','BRITILANA'=>'BRITILANA','SOTANO TORRE B'=>'SOTANO TORRE B','PISO 3- TORRE B'=>'PISO 3- TORRE B',
-         'PISO 5- TORRE B'=>'PISO 5- TORRE B','PISO 2 - TORRE A CSJ'=>'PISO 2 - TORRE A CSJ','OTRO'=>'OTRO','ARCHIVO ESCANEADO'=>'ARCHIVO ESCANEADO'];
-         try {
-             $dbVals = self::whereNotNull('sede')->where('sede', '!=', '')->distinct()->pluck('sede', 'sede')->toArray();
-             $sede = array_merge($sede, $dbVals);
-         } catch (\Throwable $e) {}
-         ksort($sede);
-         return collect($sede);
+        static::saved(function () {
+            self::limpiarCachesListados();
+        });
+
+        static::deleted(function () {
+            self::limpiarCachesListados();
+        });
     }
 
-
-    public static function  TipoEmpaque()
+    public static function limpiarCachesListados()
     {
-         $empaque=['CAJA'=>'CAJA','CINTA'=>'CINTA','OTRO'=>'OTRO'];
-         try {
-             $dbVals = self::whereNotNull('almacenado_en')->where('almacenado_en', '!=', '')->distinct()->pluck('almacenado_en', 'almacenado_en')->toArray();
-             $empaque = array_merge($empaque, $dbVals);
-         } catch (\Throwable $e) {}
-         ksort($empaque);
-         return collect($empaque);
+        Cache::forget('estado_expedientes_sedes_list');
+        Cache::forget('estado_expedientes_empaques_list');
+        Cache::forget('estado_expedientes_tipos_list');
+        Cache::forget('estado_expedientes_asuntos_list');
+        Cache::forget('estado_expedientes_delitos_list');
+        Cache::forget('estado_expedientes_cajas_list');
     }
 
-    public static function  TipoProceso()
+    protected static function rememberListaValida(string $key, \Closure $callback)
     {
-         $empaque=['FISICO'=>'FISICO','DIGITAL'=>'DIGITAL','OTRO'=>'OTRO'];
-         try {
-             $dbVals = self::whereNotNull('tipo_expediente')->where('tipo_expediente', '!=', '')->distinct()->pluck('tipo_expediente', 'tipo_expediente')->toArray();
-             $empaque = array_merge($empaque, $dbVals);
-         } catch (\Throwable $e) {}
-         ksort($empaque);
-         return collect($empaque);
+        try {
+            $cached = Cache::get($key);
+            if ($cached instanceof \__PHP_Incomplete_Class || (!is_array($cached) && !empty($cached))) {
+                Cache::forget($key);
+            }
+        } catch (\Throwable $e) {
+            Cache::forget($key);
+        }
+        return Cache::remember($key, 3600, $callback);
     }
 
-    public static function  AsuntoArchivo()
+    public static function Sedes()
     {
-         $asunto=['PRECLUSIONES'=>'PRECLUSIONES',
-         'ABSOLUTORIO'=>'ABSOLUTORIO',
-         'ARCHIVO DEFINITIVO'=>'ARCHIVO DEFINITIVO',
-         'PAGANDO PENA'=>'PAGANDO PENA',
-         'CENTRAL ESCANEADO'=>'CENTRAL ESCANEADO',
-         'ACTIVAS'=>'ACTIVAS',
-         'EXTINCION DE LA CONDENA' =>'EXTINCION DE LA CONDENA',
-         'PENA CUMPLIDA' =>'PENA CUMPLIDA',
-         'EXTINCION PENA' =>'EXTINCION PENA',
-         'PENA CUMPILDA' =>'PENA CUMPILDA',
-         'PRESCRIPCION DE LA PENA'=>'PRESCRIPCION DE LA PENA',
-        'ACUMULACION DE PENAS'=>'ACUMULACION DE PENAS',
-        'PENDIENTE EXTINCION DE PENA'=>'PENDIENTE EXTINCION DE PENA',
-        'EXTINCION POR PRESCRIPCION'=>'EXTINCION POR PRESCRIPCION', 
-        'EXTINCION POR MUERTE'=>'EXTINCION POR MUERTE',
-        'EXTINCION DE LA PENA POR MUERTE'=>'EXTINCION DE LA PENA POR MUERTE',
-        'PRECLUSION POR MUERTE'=>'PRECLUSION POR MUERTE',
-        'SENTENCIA ABSOLUTORIA'=>'SENTENCIA ABSOLUTORIA',
-        'PRECLUSION POR PRESCRIPCION'=>'PRECLUSION POR PRESCRIPCION', 
-        'ABSOLUCION'=>'ABSOLUCION',
-        'PRECLUSION POR ATIPICIDAD'=>'PRECLUSION POR ATIPICIDAD',
-        'PRECLUSION'=>'PRECLUSION', 
-        'EXTINCION DE LA CONDENA POR MUERTE'=>'EXTINCION DE LA CONDENA POR MUERTE',
-        'TERMINADO POR ORDEN JUDICIAL'=>'TERMINADO POR ORDEN JUDICIAL',
-        'LIBERTAD INMEDIATA'=>'LIBERTAD INMEDIATA',
-        'JUZGADO PIERDE COMPETENCIA'=>'JUZGADO PIERDE COMPETENCIA',
-        'VENCIMIENTO TERMINOS'=>'VENCIMIENTO TERMINOS'];
-         try {
-             $dbVals = self::whereNotNull('asunto_archivo')->where('asunto_archivo', '!=', '')->distinct()->pluck('asunto_archivo', 'asunto_archivo')->toArray();
-             $asunto = array_merge($asunto, $dbVals);
-         } catch (\Throwable $e) {}
-         ksort($asunto);
-         return collect($asunto);
+        return self::rememberListaValida('estado_expedientes_sedes_list', function () {
+            $sede=['ARCHIVO CENTRAL'=>'ARCHIVO CENTRAL','BRITILANA'=>'BRITILANA','SOTANO TORRE B'=>'SOTANO TORRE B','PISO 3- TORRE B'=>'PISO 3- TORRE B',
+            'PISO 5- TORRE B'=>'PISO 5- TORRE B','PISO 2 - TORRE A CSJ'=>'PISO 2 - TORRE A CSJ','OTRO'=>'OTRO','ARCHIVO ESCANEADO'=>'ARCHIVO ESCANEADO'];
+            try {
+                $dbVals = self::whereNotNull('sede')->where('sede', '!=', '')->distinct()->pluck('sede', 'sede')->toArray();
+                $sede = array_merge($sede, $dbVals);
+            } catch (\Throwable $e) {}
+            ksort($sede);
+            return (array) $sede;
+        });
+    }
+
+    public static function TipoEmpaque()
+    {
+        return self::rememberListaValida('estado_expedientes_empaques_list', function () {
+            $empaque=['CAJA'=>'CAJA','CINTA'=>'CINTA','OTRO'=>'OTRO'];
+            try {
+                $dbVals = self::whereNotNull('almacenado_en')->where('almacenado_en', '!=', '')->distinct()->pluck('almacenado_en', 'almacenado_en')->toArray();
+                $empaque = array_merge($empaque, $dbVals);
+            } catch (\Throwable $e) {}
+            ksort($empaque);
+            return (array) $empaque;
+        });
+    }
+
+    public static function TipoProceso()
+    {
+        try {
+            Cache::forget('estado_expedientes_tipos_list');
+        } catch (\Throwable $e) {}
+
+        return [
+            'FÍSICO'  => 'FÍSICO',
+            'DIGITAL' => 'DIGITAL',
+            'HIBRIDO' => 'HIBRIDO',
+        ];
+    }
+
+    public static function AsuntoArchivo()
+    {
+        return self::rememberListaValida('estado_expedientes_asuntos_list', function () {
+            $asunto=['PRECLUSIONES'=>'PRECLUSIONES',
+            'ABSOLUTORIO'=>'ABSOLUTORIO',
+            'ARCHIVO DEFINITIVO'=>'ARCHIVO DEFINITIVO',
+            'PAGANDO PENA'=>'PAGANDO PENA',
+            'CENTRAL ESCANEADO'=>'CENTRAL ESCANEADO',
+            'ACTIVAS'=>'ACTIVAS',
+            'EXTINCION DE LA CONDENA' =>'EXTINCION DE LA CONDENA',
+            'PENA CUMPLIDA' =>'PENA CUMPLIDA',
+            'EXTINCION PENA' =>'EXTINCION PENA',
+            'PENA CUMPILDA' =>'PENA CUMPILDA',
+            'PRESCRIPCION DE LA PENA'=>'PRESCRIPCION DE LA PENA',
+            'ACUMULACION DE PENAS'=>'ACUMULACION DE PENAS',
+            'PENDIENTE EXTINCION DE PENA'=>'PENDIENTE EXTINCION DE PENA',
+            'EXTINCION POR PRESCRIPCION'=>'EXTINCION POR PRESCRIPCION', 
+            'EXTINCION POR MUERTE'=>'EXTINCION POR MUERTE',
+            'EXTINCION DE LA PENA POR MUERTE'=>'EXTINCION DE LA PENA POR MUERTE',
+            'PRECLUSION POR MUERTE'=>'PRECLUSION POR MUERTE',
+            'SENTENCIA ABSOLUTORIA'=>'SENTENCIA ABSOLUTORIA',
+            'PRECLUSION POR PRESCRIPCION'=>'PRECLUSION POR PRESCRIPCION', 
+            'ABSOLUCION'=>'ABSOLUCION',
+            'PRECLUSION POR ATIPICIDAD'=>'PRECLUSION POR ATIPICIDAD',
+            'PRECLUSION'=>'PRECLUSION', 
+            'EXTINCION DE LA CONDENA POR MUERTE'=>'EXTINCION DE LA CONDENA POR MUERTE',
+            'TERMINADO POR ORDEN JUDICIAL'=>'TERMINADO POR ORDEN JUDICIAL',
+            'LIBERTAD INMEDIATA'=>'LIBERTAD INMEDIATA',
+            'JUZGADO PIERDE COMPETENCIA'=>'JUZGADO PIERDE COMPETENCIA',
+            'VENCIMIENTO TERMINOS'=>'VENCIMIENTO TERMINOS'];
+            try {
+                $dbVals = self::whereNotNull('asunto_archivo')->where('asunto_archivo', '!=', '')->distinct()->pluck('asunto_archivo', 'asunto_archivo')->toArray();
+                $asunto = array_merge($asunto, $dbVals);
+            } catch (\Throwable $e) {}
+            ksort($asunto);
+            return (array) $asunto;
+        });
     }
     
     public function scopeRadicado($query, $radicado){
@@ -169,31 +210,35 @@ class EstadoExpediente extends Model
 
     public static function Delitos()
     {
-        try {
-            $fromDb = self::whereNotNull('delito')
-                ->where('delito', '!=', '')
-                ->distinct()
-                ->orderBy('delito', 'asc')
-                ->pluck('delito', 'delito')
-                ->toArray();
-            return collect($fromDb);
-        } catch (\Throwable $e) {
-            return collect([]);
-        }
+        return Cache::remember('estado_expedientes_delitos_list', 3600, function () {
+            try {
+                $fromDb = self::whereNotNull('delito')
+                    ->where('delito', '!=', '')
+                    ->distinct()
+                    ->orderBy('delito', 'asc')
+                    ->pluck('delito', 'delito')
+                    ->toArray();
+                return (array) $fromDb;
+            } catch (\Throwable $e) {
+                return [];
+            }
+        });
     }
 
     public static function Cajas()
     {
-        try {
-            $fromDb = self::whereNotNull('no_caja')
-                ->where('no_caja', '!=', '')
-                ->distinct()
-                ->orderBy('no_caja', 'asc')
-                ->pluck('no_caja', 'no_caja')
-                ->toArray();
-            return collect($fromDb);
-        } catch (\Throwable $e) {
-            return collect([]);
-        }
+        return Cache::remember('estado_expedientes_cajas_list', 3600, function () {
+            try {
+                $fromDb = self::whereNotNull('no_caja')
+                    ->where('no_caja', '!=', '')
+                    ->distinct()
+                    ->orderBy('no_caja', 'asc')
+                    ->pluck('no_caja', 'no_caja')
+                    ->toArray();
+                return (array) $fromDb;
+            } catch (\Throwable $e) {
+                return [];
+            }
+        });
     }
 }

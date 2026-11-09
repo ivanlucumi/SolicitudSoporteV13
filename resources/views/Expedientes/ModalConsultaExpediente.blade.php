@@ -3,7 +3,7 @@
         <div class="modal-content">
             <form id="form-almacenar-detenido" action="{{ route('expediente.registrar.prestamo') }}" method="POST">
                 @csrf
-                <div class="modal-header teal">
+                <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
@@ -15,14 +15,14 @@
                 <div class="modal-body">
                     <!-- INFORMACIÓN DEL EXPEDIENTE A PRESTAR -->
                     <div class="modal-section-card">
-                        <div class="modal-section-title teal">
-                            <i class="fa fa-folder-open-o"></i> Datos del Expediente a Prestar
+                        <div class="modal-section-title">
+                            <i class="fa fa-folder-open-o"></i> Datos del Expediente Físico a Prestar
                         </div>
                         <input autocomplete="off" id="id" type="hidden" name="id" value="{{ '' }}">
                         <div class="row">
                             <div class="col-xs-12 col-sm-8">
                                 <div class="form-group-modern">
-                                    <label for="radicado">Radicación</label>
+                                    <label for="radicado">Radicación (23 Dígitos)</label>
                                     <input class="form-control @error('radicado') is-invalid @enderror" 
                                            style="background-color: #f1f5f9; font-weight: 700; color: #003f75;" 
                                            autocomplete="off" 
@@ -84,11 +84,11 @@
                                     @enderror
                                 </div>
                             </div>
-                            <div class="col-xs-12">
-                                <div class="form-group-modern" style="margin-bottom: 0;">
-                                    <label for="sede">Sede Actual del Expediente</label>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="sede">Sede Actual</label>
                                     <input class="form-control @error('sede') is-invalid @enderror" 
-                                           style="background-color: #f1f5f9;" 
+                                           style="background-color: #f1f5f9; font-weight: 600;" 
                                            autocomplete="off" 
                                            id="sede" 
                                            type="text" 
@@ -100,12 +100,92 @@
                                     @enderror
                                 </div>
                             </div>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="no_caja">No. Caja</label>
+                                    <input class="form-control @error('no_caja') is-invalid @enderror" 
+                                           style="background-color: #f1f5f9; font-weight: 600; color: #003f75;" 
+                                           autocomplete="off" 
+                                           id="no_caja" 
+                                           type="text" 
+                                           name="no_caja" 
+                                           value="{{ old('no_caja') }}" 
+                                           readonly>
+                                    @error('no_caja')
+                                        <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-4">
+                                <div class="form-group-modern">
+                                    <label for="almacenado_en">Ubicación / Empaque</label>
+                                    <input class="form-control @error('almacenado_en') is-invalid @enderror" 
+                                           style="background-color: #f1f5f9;" 
+                                           autocomplete="off" 
+                                           id="almacenado_en" 
+                                           type="text" 
+                                           name="almacenado_en" 
+                                           value="{{ old('almacenado_en') }}" 
+                                           readonly>
+                                    @error('almacenado_en')
+                                        <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-3">
+                                <div class="form-group-modern" style="margin-bottom: 0;">
+                                    <label for="cuadernos">Cuadernos</label>
+                                    <input class="form-control @error('cuadernos') is-invalid @enderror" 
+                                           style="background-color: #f1f5f9;" 
+                                           autocomplete="off" 
+                                           id="cuadernos" 
+                                           type="text" 
+                                           name="cuadernos" 
+                                           value="{{ old('cuadernos') }}" 
+                                           readonly>
+                                    @error('cuadernos')
+                                        <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-3">
+                                <div class="form-group-modern" style="margin-bottom: 0;">
+                                    <label for="folios">Folios</label>
+                                    <input class="form-control @error('folios') is-invalid @enderror" 
+                                           style="background-color: #f1f5f9;" 
+                                           autocomplete="off" 
+                                           id="folios" 
+                                           type="text" 
+                                           name="folios" 
+                                           value="{{ old('folios') }}" 
+                                           readonly>
+                                    @error('folios')
+                                        <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-xs-12 col-sm-6">
+                                <div class="form-group-modern" style="margin-bottom: 0;">
+                                    <label for="delito">Delito / Asunto</label>
+                                    <input class="form-control @error('delito') is-invalid @enderror" 
+                                           style="background-color: #f1f5f9;" 
+                                           autocomplete="off" 
+                                           id="delito" 
+                                           type="text" 
+                                           name="delito" 
+                                           value="{{ old('delito') }}" 
+                                           readonly>
+                                    @error('delito')
+                                        <div class="text-danger" style="font-size: 11px;">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
                         </div>
                     </div>
 
                     <!-- DATOS DEL SOLICITANTE / FUNCIONARIO -->
                     <div class="modal-section-card">
-                        <div class="modal-section-title teal">
+                        <div class="modal-section-title">
                             <i class="fa fa-user"></i> Datos del Solicitante / Despacho
                         </div>
                         <div class="row">

@@ -34,15 +34,16 @@ class Noticias extends Model
     }
 
     public static function actualizarEstadoN(){
-
-        $fdia = Carbon::now();
-        $fdia = $fdia->format('Y-m-d');
-        $noticia = Noticias::All();
-        foreach ($noticia as $key => $vbn) {
-            if($fdia > $vbn->bTiempo){
-                $actualizar = DB::table('noticias')->where('id',$vbn->id)->update(['nEstado' => 0]);
-            }
-        }        
+        try {
+            $fdia = Carbon::now()->format('Y-m-d');
+            DB::table('noticias')
+                ->where('nEstado', 1)
+                ->whereNotNull('nTiempo')
+                ->where('nTiempo', '<', $fdia)
+                ->update(['nEstado' => 0]);
+        } catch (\Throwable $e) {
+            // Manejo seguro ante cualquier inconsistencia de base de datos
+        }
     }
 
 

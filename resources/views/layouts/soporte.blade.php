@@ -17,7 +17,72 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <title>@yield('title')</title>
 
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Material+Icons">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+  <style>
+    :root {
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      color: #1e293b;
+      --primary-blue: #004182;
+      --primary-dark: #003162;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      font-size: 14px;
+    }
+
+    /* Sidebar Institucional */
+    .main-sidebar, .sidebar-menu {
+      background-color: #004182 !important;
+    }
+    .sidebar-menu > li > a {
+      color: #e2e8f0 !important;
+      font-weight: 500;
+      padding: 12px 15px;
+      border-left: 3px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .sidebar-menu > li:hover > a,
+    .sidebar-menu > li.active > a {
+      color: #ffffff !important;
+      background: #003162 !important;
+      border-left-color: #38bdf8 !important;
+    }
+
+    /* Badges Planos (Sin degradado) */
+    .badge-pill-solid {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+      border-radius: 9999px;
+      text-transform: uppercase;
+    }
+    .badge-pill-primary { background-color: #004182; color: #ffffff; }
+    .badge-pill-success { background-color: #059669; color: #ffffff; }
+    .badge-pill-warning { background-color: #d97706; color: #ffffff; }
+    .badge-pill-danger  { background-color: #dc2626; color: #ffffff; }
+    .badge-pill-secondary { background-color: #64748b; color: #ffffff; }
+
+    .btn-solid-primary {
+      background-color: #004182;
+      border: 1px solid #004182;
+      color: #ffffff !important;
+      font-weight: 500;
+      border-radius: 6px;
+      padding: 8px 16px;
+      transition: background-color 0.2s ease;
+    }
+    .btn-solid-primary:hover {
+      background-color: #003162;
+      border-color: #003162;
+    }
+  </style>
 
 <link rel="shortcut icon" href="{{asset('img/icono.png')}}">
 
@@ -31,6 +96,12 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <link rel="stylesheet" href="/adminlte/dist/css/skins/skin-black.css">
   <link rel="stylesheet" href="/adminlte/bower_components/select2/dist/css/select2.min.css">
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/sweetalert2.all.js"></script>
+  <script>
+    if (typeof Swal === 'undefined') {
+      document.write('<script src="//cdn.jsdelivr.net/npm/sweetalert2@11"><\/script>');
+    }
+  </script>
   
 
   
@@ -73,16 +144,16 @@ desired effect
   <header class="main-header" >
 
     <!-- Logo -->
-    <a href="{{ url()->previous() }}" class="logo" style="background-color: #AFAFAF">
+    <a href="{{ url()->previous() }}" class="logo" style="background-color: #004182; color: #ffffff;">
       <!-- mini logo for sidebar mini 50x50 pixels -->
       
       <span class="logo-mini"><b><img src="{{asset('img/icono.png')}}"  width="50px" height="50px" alt=""></b></span>
       <!-- logo for regular state and mobile devices -->
-      <span class="logo-lg"><b>SIRIS CALI</b></span>
+      <span class="logo-lg" style="color: #ffffff;"><b>SIRIS CALI</b></span>
     </a>
 
     <!-- Header Navbar -->
-    <nav class="navbar navbar-static-top" role="navigation">
+    <nav class="navbar navbar-static-top" role="navigation" style="background-color: #004182;">
       <!-- Sidebar toggle button-->
       <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
         <span class="sr-only">Toggle navigation</span>
@@ -130,7 +201,7 @@ desired effect
   </header>
   <!-- Left side column. contains the logo and sidebar -->
 <!-- Left side column. contains the logo and sidebar -->
-  <aside class="main-sidebar">
+  <aside class="main-sidebar" style="background-color: #004182;">
 
      <!-- sidebar: style can be found in sidebar.less -->
     <section class="sidebar">
@@ -143,22 +214,25 @@ desired effect
       <!-- /.search form -->
 
       <!-- Sidebar Menu -->
-      <ul class="sidebar-menu" data-widget="tree" >
+      <ul class="sidebar-menu" data-widget="tree" style="background-color: #004182;">
         <!--<li class="header">HEADER</li>
          Optionally, you can add icons to the links -->
-        <li class="header" style="color: #fff;"><strong>PANEL DE OPCIONES</strong> </li>
+        <li class="header" style="color: #fff; background-color: #003162 !important;"><strong>PANEL DE OPCIONES</strong> </li>
          @if( auth()->user()->email == "evento@disajcali.gov.co")
         <!--li><a href="{!!route('corte.evento.index')!!}"><i class="fa fa-book"></i> <span>Evento Corte Constitucional</span></a></li-->
         
         <li><a href="{!!route('index.asistencia.evento')!!}"><i class="fa fa-book"></i> <span>LISTADO ASISTENCIA EVENTO</span></a></li>
         @elseif( auth()->user()->email == "coordinador_av3@cendoj.ramajudicial.gov.co")
-        <li><a href="{{route('tecnico.asistencia.listado')}}" ><i class="fa fa-users"></i> <span >Listado Asistencia</span></a></li>
+        <li><a href="{{ url('tecnico/soporte/asistencia/listado') }}" ><i class="fa fa-users"></i> <span >Listado Asistencia</span></a></li>
         @else
         <li><a href="{{route('tecnico.soporte.noticia')}}" ><i class="fa fa-newspaper-o"></i> <span >Noticias</span></a></li>
         
-        @if( auth()->user()->tipo_rol == "COORDINADOR1")
-        <li><a href="{{route('tecnico.asistencia')}}" ><i class="fa fa-low-vision"></i> <span >Asistencia</span></a></li>
-        <li><a href="{{route('tecnico.asistencia.listado')}}" ><i class="fa fa-users"></i> <span >Listado Asistencia</span></a></li>
+        <li><a href="{{ url('tecnico/soporte/asistencia') }}" ><i class="fa fa-calendar-check-o"></i> <span >Registro Asistencia</span></a></li>
+        @if( auth()->user()->tipo_rol == "COORDINADOR" || (string)auth()->user()->rol === "1")
+        <li><a href="{{ url('tecnico/soporte/asistencia/listado') }}" ><i class="fa fa-users"></i> <span >Listado Asistencia</span></a></li>
+        @endif
+        @if( auth()->user()->email == "tecnicosoporte@disajcali.gov.co" || auth()->user()->tipo_rol == "COORDINADOR" || (string)auth()->user()->rol === "1")
+        <li><a href="{{ url('tecnico/soporte/asistencia/ips') }}" ><i class="fa fa-shield"></i> <span >IPs Permitidas Asistencia</span></a></li>
         @endif
         
         <li><a href="{{route('tecnico.soporte.listado')}}" ><i class="fa fa-desktop"></i> <span >Listado IP</span></a></li>
@@ -213,19 +287,17 @@ desired effect
         <div class="col-xs-12">
          
 
-          <div class="box box-warning">
-            <div class="box-header">
-              <h3 class="box-title"></h3>
+          <div class="soporte-main-wrapper" style="background: transparent; border: none; box-shadow: none;">
+            <div class="container-fluid" style="padding: 0;">
+              @include('alerts.sweetalert')
+              @include('alerts.flash-message')
+              @include('../alerts.success')
+              @include('../alerts.request')
+              @yield('content')
+              <br>
             </div>
-              <div class="container-fluid">
-                 @include('alerts.flash-message')
-                @include('../alerts.success')
-                @include('../alerts.request')
-                 @yield('content')
-                 <br>
-              </div>
-               <br>
-           </div>
+            <br>
+          </div>
           <!-- /.box -->
         </div>
         <!-- /.col -->

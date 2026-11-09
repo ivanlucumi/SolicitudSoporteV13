@@ -1,77 +1,145 @@
 @extends('layouts.ReservaSalas')
-<!--ponerle titulo a la paginga-->
-@section('title', 'Solicitudes de Soporte')
-@section('cabecera', 'RESERVA SALAS ')
+
+@section('title', 'Reservas de Hoy - Administración')
+
+@section('cabecera')
+  <span style="font-weight: 700; color: #003162;">
+    <i class="fa fa-calendar-check-o" style="color: #004182; margin-right: 6px;"></i>
+    RESERVAS DE SALAS PROGRAMADAS PARA HOY
+  </span>
+@endsection
 
 @section('content')
 @include('../alerts.success')
 @include('../alerts.request')
 
 <link rel="stylesheet" href="/js/exportTabla/css/tableexport.css">
-	
 
-<div class="table-responsive">
-	<table id="table9" class="table  table-hover table-condensed table-bordered ">
-	    <thead style="background-color: #AFAFAF; color: #fff;">
+<style>
+    .table-reservas-modern {
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        overflow: hidden;
+        width: 100%;
+        background-color: #ffffff;
+    }
+
+    .table-reservas-modern thead th {
+        background-color: #004182 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 12px;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        padding: 12px 14px;
+        border: none !important;
+        vertical-align: middle;
+        text-align: center;
+    }
+
+    .table-reservas-modern tbody td,
+    .table-reservas-modern tbody th {
+        padding: 11px 13px;
+        font-size: 13px;
+        color: #334155;
+        border-top: 1px solid #e2e8f0 !important;
+        vertical-align: middle;
+    }
+
+    .table-reservas-modern tbody tr:hover {
+        background-color: #f1f5f9;
+    }
+
+    .badge-sala {
+        background-color: #004182;
+        color: #ffffff;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .badge-hora {
+        background-color: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        color: #003162;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-weight: 700;
+        font-size: 12px;
+        display: inline-block;
+    }
+</style>
+
+<div class="table-responsive" style="margin-top: 10px;">
+	<table id="table9" class="table table-hover table-condensed table-reservas-modern">
+	    <thead>
 		    <tr>		        
-		        <th>RADICACION</th>
+		        <th>RADICACIÓN</th>
 		        <th>DESPACHO</th>
 		        <th>SALA</th>
-		        <th>TORRE PISO</th>
-				<th>DEMANDANTE O FISCALLIA</th>
+		        <th>TORRE / PISO</th>
+				<th>DEMANDANTE O FISCALÍA</th>
 				<th>DEMANDADO O INDICIADO</th>	
-				<th>HORA DE INCIO</th>	
+				<th>HORA INICIO</th>	
 				<th>HORA FIN</th>	
 		    </tr>
 	    </thead>
-	    @if($eventos != null)
-		    @foreach($eventos as $evento)
+	    @if($eventos != null && count($eventos) > 0)
 			<tbody class="buscar">
-				<tr class="table-light">					  
-					<th scope="row">{{$evento->radicacion}}</th>
-					<th scope="row">{{$evento->despacho}}</th>
-					<th scope="row">{{strtoupper($evento->sala_nombre)}}</th>
-					<th scope="row">{{$evento->ubicacion_nombre}}</th>
-					<th scope="row">{{$evento->nombre_fiscal}}</th>
-					<th scope="row">{{strtoupper($evento->nombre_indiciado)}}</th>
-					<th scope="row">{{$evento->start}}</th>
-					<th scope="row">{{$evento->end}}</th>
+		    @foreach($eventos as $evento)
+				<tr>					  
+					<td style="font-weight: 600; color: #003162;">{{ $evento->radicacion }}</td>
+					<td>{{ $evento->despacho }}</td>
+					<td style="text-align: center;">
+						<span class="badge-sala">{{ strtoupper($evento->sala_nombre) }}</span>
+					</td>
+					<td>{{ $evento->ubicacion_nombre }}</td>
+					<td>{{ $evento->nombre_fiscal }}</td>
+					<td><strong>{{ strtoupper($evento->nombre_indiciado) }}</strong></td>
+					<td style="text-align: center;">
+						<span class="badge-hora"><i class="fa fa-clock-o"></i> {{ $evento->start }}</span>
+					</td>
+					<td style="text-align: center;">
+						<span class="badge-hora"><i class="fa fa-clock-o"></i> {{ $evento->end }}</span>
+					</td>
 				</tr>
+			@endforeach
+			</tbody>
+		@else
+			<tbody>
 				<tr>
-				 <td colspan="4"></td>
+					<td colspan="8" style="text-align: center; padding: 30px; color: #64748b;">
+						<i class="fa fa-calendar-times-o fa-2x" style="color: #94a3b8; margin-bottom: 8px; display: block;"></i>
+						No se registran audiencias programadas para el día de hoy.
+					</td>
 				</tr>
 			</tbody>
-			@endforeach
 		@endif
 	</table>
-	
 </div>
 
 <script src="/js/jquery.js"></script>
 <script src="/tablefilter/tablefilter.js"></script>
 <script src="/js/filterSesisSS.js"></script> 
-<!-- Llamar a los complementos javascript-->
 
-<!-- Llamar a los complementos javascript-->
-
-<script src="/js/exportTabla/jquery-1.12.4.min.j"></script>
 <script src="/js/exportTabla/FileSaver.min.js"></script>
 <script src="/js/exportTabla/Blob.min.js"></script>
 <script src="/js/exportTabla/xls.core.min.js"></script>
 <script src="/js/exportTabla/js/tableexport.js"></script>
 
 <script>
-$("table").tableExport({
-	formats: ["xlsx"], //Tipo de archivos a exportar ("xlsx","txt", "csv", "xls")
-	position: 'top',  // Posicion que se muestran los botones puedes ser: (top, bottom)
-	bootstrap: true,//Usar lo estilos de css de bootstrap para los botones (true, false)
-	fileName: "RESERVAS DE SALAS DEL DIA",    //Nombre del archivo 
-});
-
+if (typeof $.fn.tableExport !== 'undefined') {
+	$("table").tableExport({
+		formats: ["xlsx"],
+		position: 'top',
+		bootstrap: true,
+		fileName: "RESERVAS_DE_SALAS_DEL_DIA",
+	});
+}
 </script>
 
-
 @endsection
-
-
-

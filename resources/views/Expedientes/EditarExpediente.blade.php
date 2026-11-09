@@ -3,6 +3,101 @@
 @section('cabecera', 'Edición de Expediente')
 
 @section('content')
+@php
+    // Helper para garantizar que cualquier valor pasado al template sea un string escalar seguro para htmlspecialchars()
+    $valEscalar = function($val, $fallback = '') {
+        if (is_null($val)) return $fallback;
+        if (is_scalar($val)) return (string) $val;
+        if (is_object($val) && !($val instanceof \__PHP_Incomplete_Class) && method_exists($val, '__toString')) return (string) $val;
+        return $fallback;
+    };
+
+    // Helper robusto para normalizar colecciones, arrays o colecciones casteadas con (array) que contienen *items
+    $normalizarLista = function($raw) {
+        if (empty($raw)) {
+            return [];
+        }
+        if (is_object($raw)) {
+            if ($raw instanceof \__PHP_Incomplete_Class) {
+                $raw = (array) $raw;
+            } elseif ($raw instanceof \Illuminate\Support\Collection) {
+                $raw = $raw->all();
+            } elseif (method_exists($raw, 'toArray')) {
+                $raw = $raw->toArray();
+            } else {
+                $raw = (array) $raw;
+            }
+        }
+        if (is_array($raw)) {
+            foreach ($raw as $k => $v) {
+                if (is_string($k) && (str_contains($k, 'items') || $k === 'items') && is_array($v)) {
+                    $raw = $v;
+                    break;
+                }
+            }
+        }
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $clean = [];
+        foreach ($raw as $k => $v) {
+            if ($k === '__PHP_Incomplete_Class_Name') {
+                continue;
+            }
+            if (is_string($k) && str_contains($k, "\0")) {
+                if (is_array($v)) {
+                    foreach ($v as $subK => $subV) {
+                        if (is_scalar($subV) || (is_object($subV) && !($subV instanceof \__PHP_Incomplete_Class) && method_exists($subV, '__toString'))) {
+                            $clean[(string)$subK] = (string)$subV;
+                        }
+                    }
+                }
+                continue;
+            }
+
+            if (is_scalar($v) || (is_object($v) && !($v instanceof \__PHP_Incomplete_Class) && method_exists($v, '__toString'))) {
+                $strKey = is_scalar($k) ? (string)$k : (string)$v;
+                $clean[$strKey] = (string)$v;
+            } elseif (is_array($v)) {
+                $optVal = $v['nombre'] ?? $v['name'] ?? $v['descripcion'] ?? $v['valor'] ?? (isset($v[0]) && is_scalar($v[0]) ? $v[0] : null);
+                $optKey = $v['id'] ?? $v['codigo'] ?? $k;
+                if ($optVal !== null && is_scalar($optVal)) {
+                    $clean[(string)$optKey] = (string)$optVal;
+                }
+            }
+        }
+        return $clean;
+    };
+
+    // Listas normalizadas y blindadas contra arrays o __PHP_Incomplete_Class
+    $tprocesoArr = $normalizarLista($tproceso ?? []);
+    $sedesArr = $normalizarLista($sedes ?? []);
+    $empaqueArr = $normalizarLista($empaque ?? []);
+    $asuntarchivoArr = $normalizarLista($asuntarchivo ?? []);
+
+    // Valores escalares seguros para el formulario (evita TypeError en htmlspecialchars)
+    $expId = $valEscalar($expediente->id ?? 0);
+    $expRadicado = $valEscalar($expediente->radicado ?? '');
+    $expNi = $valEscalar($expediente->ni ?? '');
+    $expEstado = $valEscalar($expediente->estado ?? '');
+
+    $valRadicado = $valEscalar(old('radicado', $expediente->radicado ?? ''));
+    $valNi = $valEscalar(old('ni', $expediente->ni ?? ''));
+    $valCedula = $valEscalar(old('cedula_procesado', $expediente->cedula_procesado ?? ''));
+    $valNombre = $valEscalar(old('nombre_procesado', $expediente->nombre_procesado ?? ''));
+    $valDelito = $valEscalar(old('delito', $expediente->delito ?? ''));
+    $valTipo = $valEscalar(old('tipo_expediente', $expediente->tipo_expediente ?? ''));
+    $valSede = $valEscalar(old('sede', $expediente->sede ?? ''));
+    $valEmpaque = $valEscalar(old('almacenado_en', $expediente->almacenado_en ?? ''));
+    $valCaja = $valEscalar(old('no_caja', $expediente->no_caja ?? ''));
+    $valCuadernos = $valEscalar(old('cuadernos', $expediente->cuadernos ?? ''));
+    $valFolios = $valEscalar(old('folios', $expediente->folios ?? ''));
+    $valAsunto = $valEscalar(old('asunto_archivo', $expediente->asunto_archivo ?? ''));
+    $valFechaDig = $valEscalar(old('fecha_digitalizado', $expediente->fecha_digitalizado ?? ''));
+    $valFechaArch = $valEscalar(old('fecha_archivo', $expediente->fecha_archivo ?? ''));
+    $valObservaciones = $valEscalar(old('observaciones', $expediente->observaciones ?? ''));
+@endphp
 
 <div class="edit-page-container">
     <!-- HEADER BAR -->
@@ -12,12 +107,12 @@
                 <i class="fa fa-pencil-square-o"></i> Editar Expediente
             </h2>
             <div style="font-size: 13px; color: #cbd5e1; margin-top: 4px;">
-                Radicado: <strong style="color: #ffffff;">{{ $expediente->radicado }}</strong> 
-                @if($expediente->ni) | NI: <strong style="color: #ffffff;">{{ $expediente->ni }}</strong> @endif
+                Radicado: <strong style="color: #ffffff;">{{ $expRadicado }}</strong> 
+                @if($expNi !== '') | NI: <strong style="color: #ffffff;">{{ $expNi }}</strong> @endif
                 | Estado: 
-                @if($expediente->estado == 'EN PRESTAMO')
+                @if($expEstado == 'EN PRESTAMO')
                     <span class="badge-modern badge-modern-danger">En Préstamo</span>
-                @elseif($expediente->estado == 'INACTIVO')
+                @elseif($expEstado == 'INACTIVO')
                     <span class="badge-modern badge-modern-muted">Inactivo / Unificado</span>
                 @else
                     <span class="badge-modern badge-modern-success">Disponible</span>
@@ -33,7 +128,7 @@
 
     <!-- CARD FORM -->
     <div class="edit-form-card">
-        <form action="{{ route('expediente.actualizar.expediente', $expediente->id) }}" method="POST">
+        <form action="{{ route('expediente.actualizar.expediente', $expId) }}" method="POST">
             @csrf
             @method('PUT')
 
@@ -55,7 +150,7 @@
                                    id="nProceso" 
                                    type="text" 
                                    name="radicado" 
-                                   value="{{ old('radicado', $expediente->radicado ?? '') }}" 
+                                   value="{{ $valRadicado }}" 
                                    required>
                             @error('radicado')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
@@ -71,7 +166,7 @@
                                    type="number" 
                                    name="ni" 
                                    id="ni" 
-                                   value="{{ old('ni', $expediente->ni ?? '') }}" 
+                                   value="{{ $valNi }}" 
                                    required>
                             @error('ni')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
@@ -87,7 +182,7 @@
                                    type="text" 
                                    name="cedula_procesado" 
                                    id="cedula_procesado" 
-                                   value="{{ old('cedula_procesado', $expediente->cedula_procesado ?? '') }}" 
+                                   value="{{ $valCedula }}" 
                                    required>
                             @error('cedula_procesado')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
@@ -102,7 +197,7 @@
                                    type="text" 
                                    name="nombre_procesado" 
                                    id="nombre_procesado" 
-                                   value="{{ old('nombre_procesado', $expediente->nombre_procesado ?? '') }}" 
+                                   value="{{ $valNombre }}" 
                                    required>
                             @error('nombre_procesado')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
@@ -112,14 +207,12 @@
                     <div class="col-xs-12 col-sm-6">
                         <div class="form-group-modern">
                             <label for="delito">Delito Principal <span class="req">*</span></label>
-                            <select class="form-control select2-tags @error('delito') is-invalid @enderror" style="width:100%" name="delito" id="delito" required>
-                                <option value="">Seleccione o escriba Delito</option>
-                                @if(!empty($expediente->delito) && !isset($delitos[$expediente->delito]))
-                                    <option value="{{ $expediente->delito }}" selected>{{ $expediente->delito }}</option>
+                            <select class="form-control select2-ajax-delito @error('delito') is-invalid @enderror" style="width:100%" name="delito" id="delito" required>
+                                @if($valDelito !== '')
+                                    <option value="{{ $valDelito }}" selected>{{ $valDelito }}</option>
+                                @else
+                                    <option value="">Seleccione o escriba Delito</option>
                                 @endif
-                                @foreach($delitos as $key => $value)
-                                    <option value="{{ $key }}" @selected(old('delito', $expediente->delito) == $key)>{{ $value }}</option>
-                                @endforeach
                             </select>
                             @error('delito')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
@@ -129,15 +222,34 @@
                     <div class="col-xs-12 col-sm-6">
                         <div class="form-group-modern">
                             <label for="tipo_expediente">Tipo de Proceso <span class="req">*</span></label>
-                            <select class="form-control select2-tags @error('tipo_expediente') is-invalid @enderror" style="width:100%" name="tipo_expediente" id="tipo_expediente" required>
-                                <option value="">Seleccione o escriba Tipo Proceso</option>
-                                @if(!empty($expediente->tipo_expediente) && !isset($tproceso[$expediente->tipo_expediente]))
-                                    <option value="{{ $expediente->tipo_expediente }}" selected>{{ $expediente->tipo_expediente }}</option>
-                                @endif
-                                @foreach($tproceso as $key => $value)
-                                    <option value="{{ $key }}" @selected(old('tipo_expediente', $expediente->tipo_expediente) == $key)>{{ $value }}</option>
+                            @php
+                                $normStr = function($str) {
+                                    $str = mb_strtoupper(trim((string)$str), 'UTF-8');
+                                    return strtr($str, [
+                                        'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U',
+                                        'À' => 'A', 'È' => 'E', 'Ì' => 'I', 'Ò' => 'O', 'Ù' => 'U'
+                                    ]);
+                                };
+                                $normValTipo = $normStr($valTipo);
+                                $listaTipoProceso = !empty($tprocesoArr) ? $tprocesoArr : [
+                                    'FÍSICO'  => 'FÍSICO',
+                                    'DIGITAL' => 'DIGITAL',
+                                    'HIBRIDO' => 'HIBRIDO',
+                                ];
+                            @endphp
+                            <select class="form-control select2 @error('tipo_expediente') is-invalid @enderror" style="width:100%" name="tipo_expediente" id="tipo_expediente" required>
+                                <option value="">Seleccione Tipo de Proceso</option>
+                                @foreach($listaTipoProceso as $key => $value)
+                                    @if(is_scalar($value) && is_scalar($key))
+                                        <option value="{{ (string)$key }}" @selected($normValTipo !== '' && ($valTipo === (string)$key || $normValTipo === $normStr($key)))>{{ (string)$value }}</option>
+                                    @endif
                                 @endforeach
                             </select>
+                            @if($valTipo !== '' && !in_array($normValTipo, ['FISICO', 'DIGITAL', 'HIBRIDO']))
+                                <div class="text-warning" style="font-size: 11px; margin-top: 4px;">
+                                    <i class="fa fa-info-circle"></i> Valor anterior no estándar: <strong>{{ $valTipo }}</strong>. Seleccione FÍSICO, DIGITAL o HIBRIDO para actualizar.
+                                </div>
+                            @endif
                             @error('tipo_expediente')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
                             @enderror
@@ -157,11 +269,13 @@
                             <label for="sede">Sede <span class="req">*</span></label>
                             <select class="form-control select2-tags @error('sede') is-invalid @enderror" style="width:100%" name="sede" id="sede" required>
                                 <option value="">Seleccione o escriba Sede</option>
-                                @if(!empty($expediente->sede) && !isset($sedes[$expediente->sede]))
-                                    <option value="{{ $expediente->sede }}" selected>{{ $expediente->sede }}</option>
+                                @if($valSede !== '' && !isset($sedesArr[$valSede]))
+                                    <option value="{{ $valSede }}" selected>{{ $valSede }}</option>
                                 @endif
-                                @foreach($sedes as $key => $value)
-                                    <option value="{{ $key }}" @selected(old('sede', $expediente->sede) == $key)>{{ $value }}</option>
+                                @foreach($sedesArr as $key => $value)
+                                    @if(is_scalar($value) && is_scalar($key))
+                                        <option value="{{ (string)$key }}" @selected($valSede === (string)$key)>{{ (string)$value }}</option>
+                                    @endif
                                 @endforeach
                             </select>
                             @error('sede')
@@ -174,11 +288,13 @@
                             <label for="almacenado_en">Tipo de Empaque <span class="req">*</span></label>
                             <select class="form-control select2-tags @error('almacenado_en') is-invalid @enderror" style="width:100%" name="almacenado_en" id="almacenado_en" required>
                                 <option value="">Seleccione o escriba Tipo Empaque</option>
-                                @if(!empty($expediente->almacenado_en) && !isset($empaque[$expediente->almacenado_en]))
-                                    <option value="{{ $expediente->almacenado_en }}" selected>{{ $expediente->almacenado_en }}</option>
+                                @if($valEmpaque !== '' && !isset($empaqueArr[$valEmpaque]))
+                                    <option value="{{ $valEmpaque }}" selected>{{ $valEmpaque }}</option>
                                 @endif
-                                @foreach($empaque as $key => $value)
-                                    <option value="{{ $key }}" @selected(old('almacenado_en', $expediente->almacenado_en) == $key)>{{ $value }}</option>
+                                @foreach($empaqueArr as $key => $value)
+                                    @if(is_scalar($value) && is_scalar($key))
+                                        <option value="{{ (string)$key }}" @selected($valEmpaque === (string)$key)>{{ (string)$value }}</option>
+                                    @endif
                                 @endforeach
                             </select>
                             @error('almacenado_en')
@@ -189,14 +305,12 @@
                     <div class="col-xs-12 col-sm-4">
                         <div class="form-group-modern">
                             <label for="no_caja">No. de Caja <span class="req">*</span></label>
-                            <select class="form-control select2-tags @error('no_caja') is-invalid @enderror" style="width:100%" name="no_caja" id="no_caja" required>
-                                <option value="">Seleccione o escriba No. Caja</option>
-                                @if(!empty($expediente->no_caja) && !isset($cajas[$expediente->no_caja]))
-                                    <option value="{{ $expediente->no_caja }}" selected>{{ $expediente->no_caja }}</option>
+                            <select class="form-control select2-ajax-caja @error('no_caja') is-invalid @enderror" style="width:100%" name="no_caja" id="no_caja" required>
+                                @if($valCaja !== '')
+                                    <option value="{{ $valCaja }}" selected>{{ $valCaja }}</option>
+                                @else
+                                    <option value="">Seleccione o escriba No. Caja</option>
                                 @endif
-                                @foreach($cajas as $key => $value)
-                                    <option value="{{ $key }}" @selected(old('no_caja', $expediente->no_caja) == $key)>{{ $value }}</option>
-                                @endforeach
                             </select>
                             @error('no_caja')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
@@ -212,7 +326,7 @@
                                    type="text" 
                                    name="cuadernos" 
                                    id="cuadernos" 
-                                   value="{{ old('cuadernos', $expediente->cuadernos ?? '') }}">
+                                   value="{{ $valCuadernos }}">
                             @error('cuadernos')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
                             @enderror
@@ -227,7 +341,7 @@
                                    type="text" 
                                    name="folios" 
                                    id="folios" 
-                                   value="{{ old('folios', $expediente->folios ?? '') }}" 
+                                   value="{{ $valFolios }}" 
                                    required>
                             @error('folios')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
@@ -248,11 +362,13 @@
                             <label for="asunto_archivo">Asunto Archivo</label>
                             <select class="form-control select2-tags @error('asunto_archivo') is-invalid @enderror" style="width:100%" name="asunto_archivo" id="asunto_archivo">
                                 <option value="">Seleccione o escriba Asunto</option>
-                                @if(!empty($expediente->asunto_archivo) && !isset($asuntarchivo[$expediente->asunto_archivo]))
-                                    <option value="{{ $expediente->asunto_archivo }}" selected>{{ $expediente->asunto_archivo }}</option>
+                                @if($valAsunto !== '' && !isset($asuntarchivoArr[$valAsunto]))
+                                    <option value="{{ $valAsunto }}" selected>{{ $valAsunto }}</option>
                                 @endif
-                                @foreach($asuntarchivo as $key => $value)
-                                    <option value="{{ $key }}" @selected(old('asunto_archivo', $expediente->asunto_archivo) == $key)>{{ $value }}</option>
+                                @foreach($asuntarchivoArr as $key => $value)
+                                    @if(is_scalar($value) && is_scalar($key))
+                                        <option value="{{ (string)$key }}" @selected($valAsunto === (string)$key)>{{ (string)$value }}</option>
+                                    @endif
                                 @endforeach
                             </select>
                             @error('asunto_archivo')
@@ -268,7 +384,7 @@
                                    type="date" 
                                    name="fecha_digitalizado" 
                                    id="fecha_digitalizado" 
-                                   value="{{ old('fecha_digitalizado', $expediente->fecha_digitalizado ?? '') }}">
+                                   value="{{ $valFechaDig }}">
                             @error('fecha_digitalizado')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
                             @enderror
@@ -282,7 +398,7 @@
                                    type="date" 
                                    name="fecha_archivo" 
                                    id="fecha_archivo" 
-                                   value="{{ old('fecha_archivo', $expediente->fecha_archivo ?? '') }}">
+                                   value="{{ $valFechaArch }}">
                             @error('fecha_archivo')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
                             @enderror
@@ -296,7 +412,7 @@
                                       placeholder="Observaciones o notas del expediente..." 
                                       autocomplete="off" 
                                       name="observaciones" 
-                                      id="observaciones">{{ old('observaciones', $expediente->observaciones ?? '') }}</textarea>
+                                      id="observaciones">{{ $valObservaciones }}</textarea>
                             @error('observaciones')
                                 <div class="text-danger" style="font-size: 11px; margin-top: 4px;">{{ $message }}</div>
                             @enderror
@@ -320,19 +436,104 @@
 
 <script>
     $(document).ready(function() {
-        if (typeof initSelect2Safely === 'function') {
-            initSelect2Safely($('.select2-tags'), {
+        if ($.fn.select2) {
+            // 1. Inicialización ultrarrápida de No. de Caja mediante AJAX y paginación (evita congelar el navegador)
+            $('#no_caja').select2({
                 tags: true,
                 width: '100%',
-                placeholder: 'Seleccione o escriba una opción'
+                placeholder: 'Seleccione o escriba No. Caja',
+                allowClear: false,
+                delay: 200,
+                ajax: {
+                    url: "{{ route('expediente.ajax.cajas') }}",
+                    dataType: 'json',
+                    delay: 200,
+                    data: function (params) {
+                        return {
+                            q: params.term || '',
+                            page: params.page || 1
+                        };
+                    },
+                    processResults: function (data, params) {
+                        params.page = params.page || 1;
+                        return {
+                            results: data.results,
+                            pagination: {
+                                more: data.pagination.more
+                            }
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 0,
+                language: {
+                    noResults: function () {
+                        return "No se encontraron cajas. Escriba el número para usarlo como nuevo valor.";
+                    },
+                    searching: function () {
+                        return "Buscando cajas...";
+                    }
+                }
             });
 
-            // Capturar texto escrito al cerrar o perder foco sin requerir presionar Enter
-            $(document).on('select2:close', '.select2-tags', function() {
+            // 2. Inicialización ultrarrápida de Delito Principal mediante AJAX y paginación
+            $('#delito').select2({
+                tags: true,
+                width: '100%',
+                placeholder: 'Seleccione o escriba Delito',
+                allowClear: false,
+                delay: 200,
+                ajax: {
+                    url: "{{ route('expediente.ajax.delitos') }}",
+                    dataType: 'json',
+                    delay: 200,
+                    data: function (params) {
+                        return {
+                            q: params.term || '',
+                            page: params.page || 1
+                        };
+                    },
+                    processResults: function (data, params) {
+                        params.page = params.page || 1;
+                        return {
+                            results: data.results,
+                            pagination: {
+                                more: data.pagination.more
+                            }
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 0,
+                language: {
+                    noResults: function () {
+                        return "No se encontraron delitos. Escriba el nombre para usarlo como nuevo valor.";
+                    },
+                    searching: function () {
+                        return "Buscando delitos...";
+                    }
+                }
+            });
+
+            // 3. Inicializar selects livianos (sede, empaque, tipo, asunto)
+            if (typeof initSelect2Safely === 'function') {
+                initSelect2Safely($('.select2-tags'), {
+                    tags: true,
+                    width: '100%',
+                    placeholder: 'Seleccione o escriba una opción'
+                });
+                initSelect2Safely($('#tipo_expediente'), {
+                    width: '100%',
+                    placeholder: 'Seleccione Tipo de Proceso'
+                });
+            }
+
+            // 4. Capturar texto escrito al cerrar o perder foco sin requerir presionar Enter
+            $(document).on('select2:close', '.select2-tags, .select2-ajax-caja, .select2-ajax-delito', function() {
                 var $select = $(this);
                 var select2Data = $select.data('select2');
                 if (select2Data && select2Data.dropdown) {
-                    var $search = select2Data.dropdown.$search || select2Data.$dropdown.find('.select2-search__field');
+                    var $search = select2Data.dropdown.$search || (select2Data.$dropdown && select2Data.$dropdown.find('.select2-search__field'));
                     if ($search && $search.val()) {
                         var val = $search.val().trim();
                         if (val) {
@@ -347,13 +548,13 @@
             });
         }
 
-        // Antes de enviar el formulario, asegurar que cualquier texto escrito en un select2-tags sea seleccionado
+        // 5. Antes de enviar el formulario, asegurar que cualquier texto escrito sea seleccionado
         $('form').on('submit', function() {
-            $(this).find('.select2-tags').each(function() {
+            $(this).find('.select2-tags, .select2-ajax-caja, .select2-ajax-delito').each(function() {
                 var $select = $(this);
                 var select2Data = $select.data('select2');
                 if (select2Data && select2Data.dropdown) {
-                    var $search = select2Data.dropdown.$search || select2Data.$dropdown.find('.select2-search__field');
+                    var $search = select2Data.dropdown.$search || (select2Data.$dropdown && select2Data.$dropdown.find('.select2-search__field'));
                     if ($search && $search.val()) {
                         var val = $search.val().trim();
                         if (val) {
@@ -368,7 +569,7 @@
             });
         });
 
-        // Contador informativo para radicado (sin restricción forzada de 23 dígitos al editar)
+        // 6. Contador informativo para radicado (sin restricción forzada de 23 dígitos al editar)
         var numProceso = document.querySelector('#nProceso');
         if (numProceso) {
             numProceso.addEventListener('input', function() {

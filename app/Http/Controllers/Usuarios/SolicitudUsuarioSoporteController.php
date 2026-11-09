@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use DateTime;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\File;
 
 use App\Models\SolicitudUsuarioSoporte;
 use App\Models\SolicitudTrabajoRemoto;
@@ -52,25 +54,34 @@ class SolicitudUsuarioSoporteController extends Controller
    
     public function store(Request $request)
     {
-        //dd($request->file('anexos'));
-        if(!empty($request->file('anexos'))){
-        $file = $request->file('anexos');
-        $documento = $_FILES["anexos"]["name"];
-        $extension= pathinfo($_FILES["anexos"]['name'], PATHINFO_EXTENSION);
-        $nombre = $request['id_funcionario']." ".$request['tipo_solicitud']." ".Carbon::now()->toTimeString().".".$extension;
-        \Storage::disk('soportes')->put($nombre, \File::get($file));
-        }else{
-            $nombre=null;
+        // 1. Manejo seguro de archivo anexo de formato
+        if ($request->hasFile('anexos')) {
+            $file = $request->file('anexos');
+            $extension = $file->getClientOriginalExtension() ?: pathinfo($_FILES["anexos"]['name'] ?? '', PATHINFO_EXTENSION);
+            $nombre = $request['id_funcionario'] . " " . $request['tipo_solicitud'] . " " . Carbon::now()->format('Ymd_His') . "." . $extension;
+            try {
+                $contenido = file_get_contents($file->getRealPath());
+                Storage::disk('soportes')->put($nombre, $contenido);
+            } catch (\Throwable $e) {
+                Log::warning('Aviso al guardar anexo en soportes: ' . $e->getMessage());
+            }
+        } else {
+            $nombre = null;
         }
         
-        if(!empty($request->file('acta_nombramiento'))){
-        $file = $request->file('acta_nombramiento');
-        $documento = $_FILES["acta_nombramiento"]["name"];
-        $extension= pathinfo($_FILES["acta_nombramiento"]['name'], PATHINFO_EXTENSION);
-        $nombreActa = $request['id_funcionario']." Acta -  ".$request['tipo_solicitud']." ".Carbon::now()->toTimeString().".".$extension;
-        \Storage::disk('soportes')->put($nombreActa, \File::get($file));
-        }else{
-            $nombreActa=null;
+        // 2. Manejo seguro de acta de posesión o nombramiento
+        if ($request->hasFile('acta_nombramiento')) {
+            $file = $request->file('acta_nombramiento');
+            $extension = $file->getClientOriginalExtension() ?: pathinfo($_FILES["acta_nombramiento"]['name'] ?? '', PATHINFO_EXTENSION);
+            $nombreActa = $request['id_funcionario'] . " Acta - " . $request['tipo_solicitud'] . " " . Carbon::now()->format('Ymd_His') . "." . $extension;
+            try {
+                $contenidoActa = file_get_contents($file->getRealPath());
+                Storage::disk('soportes')->put($nombreActa, $contenidoActa);
+            } catch (\Throwable $e) {
+                Log::warning('Aviso al guardar acta en soportes: ' . $e->getMessage());
+            }
+        } else {
+            $nombreActa = null;
         }
         
        
@@ -83,8 +94,8 @@ class SolicitudUsuarioSoporteController extends Controller
         'funcionario' => $request['funcionario'],
         'tipo_solicitud' => $request['tipo_solicitud'],
         'solicitud' => $request['solicitud'],
-        'anexo' =>$nombre,
-        'acta' => $nombreActa,
+        'anexo' => $nombre ?: $nombreActa,
+        'acta' => $nombreActa ?: $nombre,
         'fecha_solicitud' => Carbon::now(),
         'estado' => "ABIERTO",
          /*'respuesta' => $request['respuesta'],        
@@ -564,19 +575,13 @@ class SolicitudUsuarioSoporteController extends Controller
         
     }
     
-      public function consultaCedulaE(Request $request,$id){
-         
-         //dd($request->all(),$id);
-        
-        $empleado = Empleado::where('cedulaE',$id)->first();
-        
-        if($request->ajax())
-        {
-         
-          return response()->json($empleado);
-        }
-        
-        
+    public function consultaCedulaE(Request $request, $id)
+    {
+        $id = trim($id);
+        $empleado = Empleado::where('cedulaE', $id)->first();
+
+        // Retornar modelo del empleado si existe, o un objeto vacío para mantener compatibilidad
+        return response()->json($empleado ?: new \stdClass());
     }
     
      public function consultaCedulaAnuencia(Request $request,$id){

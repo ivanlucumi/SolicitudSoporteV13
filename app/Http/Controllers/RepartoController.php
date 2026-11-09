@@ -43,12 +43,19 @@ class RepartoController extends Controller
     }
     
     public function robot(Request $request){
-       $this->validate($request, [
-                'g-recaptcha-response' => 'required|captcha',
-                'email'=>'required|email',
-                'oficinaReparto'=>'required',
-                'tratamientoDeDatos'=>'required'
-                ]);
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
+        $this->validate($request, [
+            'captcha' => 'required|captcha',
+            'email'=>'required|email',
+            'oficinaReparto'=>'required',
+            'tratamientoDeDatos'=>'required'
+        ], [
+            'captcha.required' => 'El código de seguridad (Captcha) es obligatorio.',
+            'captcha.captcha' => 'El código de seguridad ingresado es incorrecto.'
+        ]);
         
        /* return URL::temporarySignedRoute(
             'externo.informacion.reparto', 

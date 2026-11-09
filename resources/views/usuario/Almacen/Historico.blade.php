@@ -1,88 +1,77 @@
 @extends('layouts.usuarios')
-<!--ponerle titulo a la paginga-->
-@section('title', 'Historico Solicitudes')
-@section('cabecera', 'HISTORICO SOLICITUD ALMACEN')
+
+@section('title', 'Histórico Solicitudes - Almacén')
+@section('cabecera', 'HISTÓRICO DE SOLICITUDES A ALMACÉN')
 
 @section('content') 
 
-<style>
-    .sombra {
-  /* Add a relief effect */
-  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.2);
-  /* Add a shadow effect */
-  filter: drop-shadow(0px 0px 10px rgba(0, 0, 0, 0.5));
-  /* Add some depth with a pseudo-element */
-  position: relative;
-}
+<div class="card-almacen-solid" style="background: #ffffff; border: 1px solid #cbd5e1; border-top: 4px solid #004182; border-radius: 8px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 25px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+        <h4 style="margin: 0; font-weight: 700; color: #004182;">
+            <i class="fa fa-history"></i> Historial de Insumos Tramitados para su Despacho
+        </h4>
+        <a href="{{ route('usuario.elementos.almacen') }}" class="btn btn-primary btn-sm" style="background-color: #004182; border-color: #004182; font-weight: 600; border-radius: 6px;">
+            <i class="fa fa-arrow-left"></i> Volver a Pedir Elementos
+        </a>
+    </div>
 
-.sombra::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: #fff;
-  box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.2);
-  transform: translateY(-5px);
-  z-index: -1;
-}
-
-table {
-  /* Add a border to the table */
-  border-collapse: collapse;
-  border: 1px solid #ccc;
-}
-
-th, td {
-  /* Add a border to each cell */
-  border: 1px solid #ccc;
-  padding: 10px;
-  text-align: left;
-  /* Add rounded borders to each cell */
-  border-radius: 10px;
-}
-
-/* Add stripes to the table */
-tbody tr:nth-child(even) {
-  background-color: #D5F5E3;
-}
-
-tbody tr:nth-child(odd) {
-  background-color: #fff;
-}
-</style>
-
-<hr>
-<div class="table-responsive sombra">
-    <table id="table9" class="table  table-hover table-condensed table-bordered">
-        <thead style="background-color: #AFAFAF; color: #fff;">
-            <tr>
-                <th>ELEMENTO</th>
-                <th>CANTIDAD SOLICITADA</th>
-                <th>FECHA SOLICITUD</th>
-                <th>OBSERVACIONES</th>
-                <th>CANTIDAD ENTREGADA</th> <!-- Nueva columna -->
-                <th>FECHA RESPUESTA</th> <!-- Nueva columna -->
-            </tr>
-        </thead>
-        @if($Solicitudes != null)
-            @foreach($Solicitudes as $solicitud)
-            <tbody class="buscar">
-                <tr class="table-light">
-                    <th scope="row">{{$solicitud->elemento}}</th>
-                    <th scope="row">{{$solicitud->cantidad}}</th>
-                    <th scope="row">{{$solicitud->fecha_solicitud}}</th>
-                    <th scope="row">{{$solicitud->observaciones}}</th>
-                    <th scope="row">{{$solicitud->cantidad_entregada}}</th>
-                    <th scope="row">{{$solicitud->fecha_respuesta}}</th>
-                    
+    <div class="table-responsive">
+        <table id="table9" class="table table-hover table-striped table-bordered" style="vertical-align: middle; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden;">
+            <thead style="background-color: #004182; color: #ffffff;">
+                <tr>
+                    <th style="padding: 12px; border: none;">ELEMENTO / INSUMO</th>
+                    <th style="width: 140px; text-align: center; padding: 12px; border: none;">SOLICITADO</th>
+                    <th style="width: 130px; padding: 12px; border: none;">FECHA SOLICITUD</th>
+                    <th style="padding: 12px; border: none;">OBSERVACIONES</th>
+                    <th style="width: 140px; text-align: center; padding: 12px; border: none;">ENTREGADO</th>
+                    <th style="width: 130px; padding: 12px; border: none;">FECHA RESPUESTA</th>
                 </tr>
-            </tbody>
-            @endforeach
-        @endif
-    </table>
+            </thead>
+            @if(!empty($Solicitudes) && count($Solicitudes) > 0)
+                <tbody class="buscar">
+                    @foreach($Solicitudes as $solicitud)
+                        <tr>
+                            <td style="vertical-align: middle; font-weight: 600; color: #1e293b;">
+                                {{ $solicitud->elemento }}
+                            </td>
+                            <td style="text-align: center; vertical-align: middle;">
+                                <span class="badge" style="background-color: #004182; padding: 5px 10px; font-size: 12.5px;">{{ $solicitud->cantidad }}</span>
+                            </td>
+                            <td style="vertical-align: middle; font-size: 13px; color: #64748b;">
+                                <i class="fa fa-calendar"></i> {{ $solicitud->fecha_solicitud }}
+                            </td>
+                            <td style="vertical-align: middle; font-size: 13px; color: #475569;">
+                                {{ $solicitud->observaciones ?: 'Sin observaciones' }}
+                            </td>
+                            <td style="text-align: center; vertical-align: middle;">
+                                @if(!is_null($solicitud->cantidad_entregada))
+                                    <span class="badge" style="background-color: #059669; padding: 5px 10px; font-size: 12.5px;">{{ $solicitud->cantidad_entregada }}</span>
+                                @else
+                                    <span class="text-muted">Pendiente</span>
+                                @endif
+                            </td>
+                            <td style="vertical-align: middle; font-size: 13px; color: #059669; font-weight: 600;">
+                                @if($solicitud->fecha_respuesta)
+                                    <i class="fa fa-check-circle"></i> {{ $solicitud->fecha_respuesta }}
+                                @else
+                                    <span class="text-muted">En trámite</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            @else
+                <tbody>
+                    <tr>
+                        <td colspan="6" class="text-center" style="padding: 30px; color: #64748b;">
+                            <i class="fa fa-inbox fa-2x" style="display: block; margin-bottom: 8px; color: #94a3b8;"></i>
+                            No registra solicitudes históricas formalizadas en el sistema.
+                        </td>
+                    </tr>
+                </tbody>
+            @endif
+        </table>
+    </div>
 </div>
-
 
 @endsection

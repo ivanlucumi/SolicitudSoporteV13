@@ -17,6 +17,8 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 
 class IngresoOficinaJudicialController extends Controller
 {
@@ -181,14 +183,16 @@ class IngresoOficinaJudicialController extends Controller
 
     /**
      * Guarda la solicitud de ingreso con sus múltiples expedientes.
+     * MEJORA: El usuario de juzgado no ingresa la fecha de asistencia; esta es asignada
+     * posteriormente por el personal de la Oficina Judicial / Archivo.
      */
     public function store(Request $request)
     {
         $user = Auth::user();
+        $esOficina = $this->esOficinaJudicialOAdmin();
 
-        $request->validate([
+        $rules = [
             'sede' => 'required|in:PALACIO DE JUSTICIA,BRITILANA BODEGA,BRITILANA EDIFICIO',
-            'fecha_ingreso' => 'required|date',
             'cedula_empleado' => 'required|string|max:40',
             'nombre_empleado' => 'required|string|max:255',
             'expedientes' => 'required|array|min:1',
@@ -201,17 +205,25 @@ class IngresoOficinaJudicialController extends Controller
             'expedientes.*.bodega' => 'nullable|string|max:100',
             'expedientes.*.caja_numero' => 'nullable|string|max:100',
             'expedientes.*.fecha_archivo' => 'nullable|date',
-        ], [
+        ];
+
+        // La fecha de ingreso es opcional o solo requerida si es personal de oficina judicial quien la especifica
+        if ($esOficina && $request->filled('fecha_ingreso')) {
+            $rules['fecha_ingreso'] = 'nullable|date';
+        }
+
+        $messages = [
             'sede.required' => 'Debe seleccionar la sede a la que ingresará.',
             'sede.in' => 'La sede seleccionada no es válida.',
-            'fecha_ingreso.required' => 'La fecha de ingreso es obligatoria.',
             'cedula_empleado.required' => 'La cédula del empleado es obligatoria.',
             'nombre_empleado.required' => 'El nombre del empleado es obligatorio.',
             'expedientes.required' => 'Debe ingresar al menos un expediente.',
             'expedientes.min' => 'Debe ingresar al menos un expediente.',
             'expedientes.*.radicacion.required' => 'El número de radicación es obligatorio en todos los expedientes.',
             'expedientes.*.radicacion.regex' => 'El número de radicación debe contener exactamente 23 dígitos numéricos.',
-        ]);
+        ];
+
+        $request->validate($rules, $messages);
 
         $juzgado = trim(($user->name ?? '') . ' ' . ($user->lastname ?? ''));
         $cedulaUsuario = $request->input('cedula_usuario', $user->cedula ?? '');
@@ -228,7 +240,18 @@ class IngresoOficinaJudicialController extends Controller
             $solicitud->juzgado = mb_strtoupper($juzgado);
             $solicitud->email_usuario = $emailUsuario;
             $solicitud->sede = $request->sede;
-            $solicitud->fecha_ingreso = $request->fecha_ingreso;
+
+            // Si es personal de oficina quien registra y proporciona fecha directamente
+            if ($esOficina && $request->filled('fecha_ingreso')) {
+                $solicitud->fecha_ingreso = $request->fecha_ingreso;
+                $solicitud->fecha_asignada_at = Carbon::now();
+                $solicitud->fecha_asignada_por = trim(($user->name ?? '') . ' ' . ($user->lastname ?? '')) ?: 'OFICINA JUDICIAL';
+            } else {
+                $solicitud->fecha_ingreso = null;
+                $solicitud->fecha_asignada_at = null;
+                $solicitud->fecha_asignada_por = null;
+            }
+
             $solicitud->cedula_empleado = mb_strtoupper(trim($request->cedula_empleado));
             $solicitud->nombre_empleado = mb_strtoupper(trim($request->nombre_empleado));
             $solicitud->personal_requerido = $request->filled('personal_requerido') ? mb_strtoupper(trim($request->personal_requerido)) : null;
@@ -255,17 +278,131 @@ class IngresoOficinaJudicialController extends Controller
 
             DB::commit();
 
-            if ($this->esOficinaJudicialOAdmin()) {
+            if ($esOficina) {
                 return redirect()->route('oficinajudicial.solicitudexpedientes.oficina.control')
                     ->with('success', "¡Solicitud de ingreso registrada exitosamente con código {$solicitud->codigo_solicitud}!");
             }
 
             return redirect()->route('usuario.solicitudexpedientes.usuario.index')
-                ->with('success', "¡Solicitud de ingreso registrada exitosamente con código {$solicitud->codigo_solicitud}!");
+                ->with('success', "¡Solicitud de ingreso registrada exitosamente con código {$solicitud->codigo_solicitud}! La Oficina Judicial asignará la fecha de asistencia y recibirá la confirmación oficial en el correo de su despacho.");
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->withInput()->withErrors(['error' => 'Error al guardar la solicitud: ' . $e->getMessage()]);
         }
+    }
+
+    /**
+     * Muestra el listado de todas las solicitudes pendientes por asignar fecha.
+     * Enlazado desde el menú del layout: route('oficinajudicial.solicitudexpedientes.asignarFecha').
+     */
+    public function pendientesFecha(Request $request)
+    {
+        $request->merge(['sin_fecha' => 1]);
+        return $this->indexOficina($request);
+    }
+
+    /**
+     * Asigna o reprograma la fecha de ingreso/asistencia a una solicitud y envía
+     * automáticamente la confirmación al correo electrónico del despacho.
+     * Exclusivo para el rol Oficina Judicial (Rol 29) / Archivo.
+     */
+    public function asignarFecha(Request $request, $id)
+    {
+        if (!$this->esOficinaJudicialOAdmin()) {
+            abort(403, 'Acceso no autorizado. Solo el personal de Oficina Judicial / Archivo puede asignar fechas de ingreso.');
+        }
+
+        $solicitud = IngresoOficinaJudicialSolicitud::with(['expedientes', 'user'])->findOrFail($id);
+
+        if ($solicitud->firmasCompletadas() || $solicitud->estado === 'FINALIZADO') {
+            $msg = 'La solicitud ya fue finalizada y cuenta con firmas registradas. No es posible reprogramar su fecha.';
+            if ($request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return back()->with('error', $msg);
+        }
+
+        $request->validate([
+            'fecha_ingreso' => 'required|date',
+            'observacion_fecha' => 'nullable|string|max:1000',
+        ], [
+            'fecha_ingreso.required' => 'Debe seleccionar la fecha de ingreso.',
+            'fecha_ingreso.date' => 'La fecha de ingreso no tiene un formato válido.',
+        ]);
+
+        $user = Auth::user();
+        $responsable = trim(($user->name ?? '') . ' ' . ($user->lastname ?? '')) ?: 'OFICINA JUDICIAL';
+        $nuevaFechaFmt = Carbon::parse($request->fecha_ingreso)->format('d/m/Y');
+
+        $solicitud->fecha_ingreso = $request->fecha_ingreso;
+        $solicitud->fecha_asignada_at = Carbon::now();
+        $solicitud->fecha_asignada_por = $responsable;
+
+        // Si estaba en estado NO_ASISTIO y se le asigna nueva fecha, reactivar a SOLICITADO
+        if ($solicitud->estado === 'NO_ASISTIO') {
+            $solicitud->estado = 'SOLICITADO';
+        }
+
+        $obsAdicional = trim((string) $request->input('observacion_fecha', ''));
+        $notaRegistro = "[FECHA ASIGNADA {$nuevaFechaFmt} por {$responsable} el " . Carbon::now()->format('d/m/Y H:i') . "]";
+        if (!empty($obsAdicional)) {
+            $notaRegistro .= ": " . $obsAdicional;
+        }
+
+        $solicitud->observaciones = !empty($solicitud->observaciones)
+            ? ($solicitud->observaciones . "\n" . $notaRegistro)
+            : $notaRegistro;
+
+        $solicitud->save();
+
+        // Enviar correo de confirmación al despacho
+        $correoDespacho = trim($solicitud->email_usuario ?: ($solicitud->user->email ?? ''));
+        $envioCorreoExitoso = false;
+        $mensajeCorreo = '';
+
+        if (!empty($correoDespacho) && filter_var($correoDespacho, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $datos = [
+                    'solicitud' => $solicitud,
+                    'expedientes' => $solicitud->expedientes,
+                    'observacion_fecha' => $obsAdicional,
+                    'responsable' => $responsable,
+                ];
+
+                $asunto = "Confirmación de Fecha de Ingreso - Solicitud {$solicitud->codigo_solicitud} - Archivo Central";
+
+                Mail::send('emails.oficinajudicial.confirmacion_fecha', $datos, function ($mail) use ($correoDespacho, $asunto) {
+                    $mail->from('informacion@disajcali.gov.co', 'OFICINA JUDICIAL / ARCHIVO - SIRISCALI');
+                    $mail->to($correoDespacho);
+                    $mail->subject($asunto);
+                    $mail->priority(1);
+                });
+
+                $envioCorreoExitoso = true;
+                $mensajeCorreo = " y se envió la confirmación oficial al correo del despacho ({$correoDespacho})";
+                Log::info("Confirmación de fecha de ingreso enviada a {$correoDespacho} para la solicitud {$solicitud->codigo_solicitud}");
+            } catch (\Throwable $e) {
+                Log::error("Fallo al enviar correo de confirmación de fecha a {$correoDespacho}: " . $e->getMessage());
+                $mensajeCorreo = ", pero ocurrió una novedad al enviar el correo automático ({$e->getMessage()})";
+            }
+        } else {
+            $mensajeCorreo = " (el despacho no tiene un correo electrónico válido registrado)";
+        }
+
+        $mensajeFinal = "¡Fecha de ingreso asignada correctamente para el {$nuevaFechaFmt}{$mensajeCorreo}!";
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $mensajeFinal,
+                'fecha_ingreso' => $nuevaFechaFmt,
+                'fecha_raw' => $solicitud->fecha_ingreso ? $solicitud->fecha_ingreso->toDateString() : '',
+                'responsable' => $responsable,
+                'correo_enviado' => $envioCorreoExitoso,
+            ]);
+        }
+
+        return back()->with('success', $mensajeFinal);
     }
 
     /**
@@ -404,7 +541,10 @@ class IngresoOficinaJudicialController extends Controller
         $query = IngresoOficinaJudicialSolicitud::with('expedientes');
 
         $fechaFiltro = $request->input('fecha', Carbon::today()->toDateString());
-        if ($request->filled('ver_todos') && $request->ver_todos == '1') {
+        if ($request->filled('sin_fecha') && $request->sin_fecha == '1') {
+            $fechaFiltro = null;
+            $query->whereNull('fecha_ingreso')->where('estado', 'SOLICITADO');
+        } elseif ($request->filled('ver_todos') && $request->ver_todos == '1') {
             $fechaFiltro = null;
         } elseif ($fechaFiltro) {
             $query->whereDate('fecha_ingreso', $fechaFiltro);
@@ -434,6 +574,7 @@ class IngresoOficinaJudicialController extends Controller
         }
 
         $solicitudes = $query->orderByRaw("FIELD(estado, 'EN_SALA', 'SOLICITADO', 'FINALIZADO', 'NO_ASISTIO')")
+                             ->orderByRaw("CASE WHEN fecha_ingreso IS NULL THEN 0 ELSE 1 END")
                              ->orderBy('fecha_ingreso', 'asc')
                              ->orderBy('created_at', 'asc')
                              ->paginate(40);
@@ -445,6 +586,7 @@ class IngresoOficinaJudicialController extends Controller
             'en_sala' => IngresoOficinaJudicialSolicitud::whereDate('fecha_ingreso', $hoy)->where('estado', 'EN_SALA')->count(),
             'finalizados' => IngresoOficinaJudicialSolicitud::whereDate('fecha_ingreso', $hoy)->where('estado', 'FINALIZADO')->count(),
             'no_asistio' => IngresoOficinaJudicialSolicitud::whereDate('fecha_ingreso', $hoy)->where('estado', 'NO_ASISTIO')->count(),
+            'sin_fecha' => IngresoOficinaJudicialSolicitud::whereNull('fecha_ingreso')->where('estado', 'SOLICITADO')->count(),
         ];
 
         $sedes = [
@@ -1044,3 +1186,8 @@ class IngresoOficinaJudicialController extends Controller
         ]);
     }
 }
+
+if (!class_exists('SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController', false)) {
+    class_alias(\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController');
+}
+

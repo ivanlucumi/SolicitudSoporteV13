@@ -57,15 +57,16 @@ class Banner extends Model
     }
 
     public static function actualizarEstadoB(){
-
-        $fdia = Carbon::now();
-        $fdia = $fdia->format('Y-m-d');
-        $banner = Banner::All();
-        foreach ($banner as $key => $vbn) {
-            if($fdia > $vbn->bTiempo){
-                $actualizar = DB::table('banners')->where('id',$vbn->id)->update(['bEstado' => 0]);
-            }
-        }        
+        try {
+            $fdia = Carbon::now()->format('Y-m-d');
+            DB::table('banners')
+                ->where('bEstado', 1)
+                ->whereNotNull('bTiempo')
+                ->where('bTiempo', '<', $fdia)
+                ->update(['bEstado' => 0]);
+        } catch (\Throwable $e) {
+            // Manejo seguro ante cualquier inconsistencia de base de datos
+        }
     }
     
 }

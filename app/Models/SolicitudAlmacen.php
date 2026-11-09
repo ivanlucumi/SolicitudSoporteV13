@@ -28,11 +28,10 @@ class SolicitudAlmacen extends Model
         'cedula','nombre',
         'apellido',
         'cantidad_entregada',
-        'fecha_entrega',
+        'fecha_respuesta',
         'num_seguimiento',
         'quien_atendio',
         'id_quien_atendio',
-        'id_almacen',
         'observacion_cierre'];
     
     

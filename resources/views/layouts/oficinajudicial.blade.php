@@ -186,9 +186,24 @@
           </a>
         </li>
 
-        <li class="{{ request()->routeIs('oficinajudicial.solicitudexpedientes.oficina.control') || request()->routeIs('oficinajudicial.solicitudexpedientes.oficina.*') ? 'active' : '' }}">
-          <a href="{{ route('oficinajudicial.solicitudexpedientes.oficina.control') }}">
+        <li class="{{ request()->routeIs('oficinajudicial.solicitudexpedientes.asignarFecha') || (request()->routeIs('oficinajudicial.solicitudexpedientes.oficina.control') && request('sin_fecha') == '1') ? 'active' : '' }}">
+          <a href="{{ route('oficinajudicial.solicitudexpedientes.asignarFecha') }}">
             <i class="fa fa-shield text-green"></i>
+            <span>Pendientes Por Fecha</span>
+            @php
+              $pendientesFechaCount = \App\Models\IngresoOficinaJudicialSolicitud::whereNull('fecha_ingreso')->where('estado', 'SOLICITADO')->count();
+            @endphp
+            @if($pendientesFechaCount > 0)
+              <span class="pull-right-container">
+                <small class="label pull-right" style="background-color: #003f75; color: #ffffff; font-weight: 700; border-radius: 10px; padding: 2px 7px;">{{ $pendientesFechaCount }}</small>
+              </span>
+            @endif
+          </a>
+        </li>
+
+        <li class="{{ (request()->routeIs('oficinajudicial.solicitudexpedientes.oficina.control') && request('sin_fecha') != '1') || (request()->routeIs('oficinajudicial.solicitudexpedientes.oficina.*') && !request()->routeIs('oficinajudicial.solicitudexpedientes.asignarFecha') && request('sin_fecha') != '1') ? 'active' : '' }}">
+          <a href="{{ route('oficinajudicial.solicitudexpedientes.oficina.control') }}">
+            <i class="fa fa-calendar-check-o text-aqua"></i>
             <span>Control Entrada y Sala</span>
           </a>
         </li>

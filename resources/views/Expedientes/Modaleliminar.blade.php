@@ -3,11 +3,11 @@
         <div class="modal-content">
             <form id="form-eliminar-radicado" action="{{ route('delete.registro.expediente') }}" method="POST">
                 @csrf
-                <div class="modal-header danger" style="background-color: #dc2626;">
+                <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
-                    <h4 class="modal-title" style="color: #ffffff;">
+                    <h4 class="modal-title">
                         <i class="fa fa-exclamation-triangle"></i> Confirmar Eliminación
                     </h4>
                 </div>

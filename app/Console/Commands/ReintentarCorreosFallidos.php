@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Models\RegistroCorreo;
 use App\Services\CorreoService;
 
 class ReintentarCorreosFallidos extends Command
@@ -13,14 +12,14 @@ class ReintentarCorreosFallidos extends Command
      *
      * @var string
      */
-    protected $signature = 'correos:reintentar';
+    protected $signature = 'correos:reintentar {--limit=30 : Cantidad máxima de correos a procesar}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Reintenta el envio de correos fallidos de la tabla registro_correos';
+    protected $description = 'Procesa correos pendientes y reintenta fallidos en registro_correos';
 
     /**
      * Execute the console command.
@@ -29,30 +28,13 @@ class ReintentarCorreosFallidos extends Command
      */
     public function handle()
     {
-        $this->info('Iniciando reintento de correos fallidos...');
+        $limite = (int)$this->option('limit') ?: 30;
+        $this->info('[' . now()->toDateTimeString() . '] Iniciando procesamiento de correos pendientes y reintentos (Límite: ' . $limite . ')...');
 
-        // Buscar correos fallidos con menos de 3 intentos
-        $correosFallidos = RegistroCorreo::where('estado', 'FALLIDO')
-            ->where('intentos', '<', 3)
-            ->get();
+        $resultado = CorreoService::procesarCola($limite);
 
-        if ($correosFallidos->isEmpty()) {
-            $this->info('No hay correos fallidos para reintentar.');
-            return 0;
-        }
+        $this->info('[' . now()->toDateTimeString() . '] Proceso finalizado. Total procesados: ' . $resultado['procesados'] . ' (Enviados: ' . $resultado['enviados'] . ', Fallidos: ' . $resultado['fallidos'] . ').');
 
-        foreach ($correosFallidos as $registro) {
-            $this->info("Reintentando correo ID {$registro->id} a {$registro->destinatario}...");
-            $exito = CorreoService::enviarDesdeRegistro($registro);
-            
-            if ($exito) {
-                $this->info("Correo ID {$registro->id} reenviado con EXITO.");
-            } else {
-                $this->error("Correo ID {$registro->id} VOLVIO A FALLAR.");
-            }
-        }
-
-        $this->info('Proceso finalizado.');
         return 0;
     }
 }

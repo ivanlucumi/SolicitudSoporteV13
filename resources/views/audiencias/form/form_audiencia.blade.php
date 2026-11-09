@@ -1,5 +1,5 @@
 @if(Carbon\Carbon::now()->toDateString() <= "2022-11-30")
-<form action="{{ route('$url') }}" method="POST">
+<form action="{{ isset($url) ? route($url) : '' }}" method="POST">
     @csrf   
 
 @include('audiencias.form.form')

@@ -4,6 +4,7 @@
 
 @section('content') 
 <link rel="stylesheet" href="/adminlte/bower_components/select2/dist/css/select2.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <style>
     .center-logo {
@@ -58,7 +59,7 @@
     }
 
     .table > thead {
-        background: linear-gradient(to right, #274a8a, #1a2e5b);
+        background-color: #004182 !important;
         color: white;
     }
 
@@ -375,7 +376,7 @@
     <div class="row">
         <center><h4><strong>TITULAR DEL DESPACHO</strong></h4></center>
         <hr>
-        <form action="{{ route('usuario.elementos.almacen.cerrar') }}" method="POST">
+        <form action="{{ route('usuario.elementos.almacen.cerrar') }}" method="POST" id="formReportarAlmacen">
     @csrf
         <div class="col-xs-12 col-sm-3">
             <label for="cedula">Cedula:</label>
@@ -400,7 +401,7 @@
         </div>
         <div class="col-xs-12 col-sm-3">
             <br>
-        <button class="btn btn-reportar-almacen btn-block mt-3 mb-3" type="submit">REPORTAR A ALMACÉN</button>
+        <button class="btn btn-reportar-almacen btn-block mt-3 mb-3" type="submit" id="btnReportarAlmacen">REPORTAR A ALMACÉN</button>
         </form>
         </div>
     </div>
@@ -455,6 +456,20 @@ $(document).ready(function () {
     });
 
     function showMessage(type, message) {
+        if (typeof Swal !== 'undefined') {
+            const toast = Swal.mixin({
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true
+            });
+            const iconType = (type === 'error' || type === 'danger') ? 'error' : 'success';
+            toast.fire({
+                icon: iconType,
+                title: message
+            });
+        }
         const alertBox = `<div class="alert alert-${type}">${message}</div>`;
         $('#message-elemento').html(alertBox);
         setTimeout(function () {
@@ -469,14 +484,34 @@ $(document).ready(function () {
         const itemQuantity = $('#item-cantidad').val();
         const itemObservaciones = $('#item-observaciones').val();
 
-        if (!itemQuantity) {
-            showMessage('error', 'Debe registrar la cantidad de elementos.');
+        if (!itemQuantity || parseInt(itemQuantity) <= 0) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Cantidad Inválida',
+                    text: 'Debe registrar una cantidad válida mayor a cero.',
+                    confirmButtonColor: '#004182'
+                });
+            } else {
+                showMessage('error', 'Debe registrar la cantidad de elementos.');
+            }
+            $('#item-cantidad').focus();
             return;
         }
         
-         // Validar observaciones si el elemento contiene "toga"
+        // Validar observaciones si el elemento contiene "toga"
         if (itemName.toLowerCase().includes('toga') && !itemObservaciones.trim()) {
-            showMessage('error', 'REGISTRAR TALLA PARA LA TOGA.');
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Talla Requerida',
+                    text: 'Para la solicitud de TOGA es obligatorio especificar la talla en el campo Observaciones.',
+                    confirmButtonColor: '#004182'
+                });
+            } else {
+                showMessage('error', 'REGISTRAR TALLA PARA LA TOGA.');
+            }
+            $('#item-observaciones').focus();
             return;
         }
 
@@ -521,30 +556,116 @@ $(document).ready(function () {
 
     $(document).on('click', '.delete-item', function() {
         const itemId = $(this).data('id');
-        $.ajax({
-            url: `/usuarios/solicitud/elementos/almacen/delete/${itemId}`,
-            method: 'DELETE',
-            data: {
-                _token: $('meta[name="csrf-token"]').attr('content')
-            },
-            success: function(response) {
-                $(`#item-${itemId}`).remove();
+        const fila = $(`#item-${itemId}`);
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '¿Eliminar elemento?',
+                text: '¿Está seguro de remover este elemento de su solicitud?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: '<i class="fa fa-trash"></i> Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: `/usuarios/solicitud/elementos/almacen/delete/${itemId}`,
+                        method: 'DELETE',
+                        data: {
+                            _token: $('meta[name="csrf-token"]').attr('content')
+                        },
+                        success: function(response) {
+                            fila.fadeOut(300, function() { $(this).remove(); });
+                            showMessage('success', 'Elemento eliminado de la lista');
+                        }
+                    });
+                }
+            });
+        } else {
+            if (confirm('¿Está seguro de eliminar este elemento?')) {
+                $.ajax({
+                    url: `/usuarios/solicitud/elementos/almacen/delete/${itemId}`,
+                    method: 'DELETE',
+                    data: {
+                        _token: $('meta[name="csrf-token"]').attr('content')
+                    },
+                    success: function(response) {
+                        fila.remove();
+                    }
+                });
+            }
+        }
+    });
+
+    // Validación y confirmación con SweetAlert2 para reportar al almacén
+    $('#formReportarAlmacen').on('submit', function(e) {
+        e.preventDefault();
+        var form = this;
+        var cedula = $('#cedula').val().trim();
+        var nombre = $('#nombre').val().trim();
+        var apellido = $('#apellido').val().trim();
+        var cantItems = $('#items-table tr').length;
+
+        if (cantItems === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Lista Vacía',
+                text: 'Debe agregar al menos un elemento a la lista antes de reportar al Almacén.',
+                confirmButtonColor: '#004182'
+            });
+            return false;
+        }
+
+        if (!cedula || !nombre || !apellido) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Datos del Titular Requeridos',
+                text: 'Por favor complete la cédula, nombre y apellido del titular del despacho.',
+                confirmButtonColor: '#004182'
+            });
+            return false;
+        }
+
+        Swal.fire({
+            title: '¿Confirmar envío a Almacén?',
+            text: 'Se enviará la solicitud de insumos a nombre del titular ' + nombre + ' ' + apellido + '.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#ff6b00',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: '<i class="fa fa-paper-plane"></i> Sí, enviar solicitud',
+            cancelButtonText: 'Revisar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                Swal.fire({
+                    title: 'Enviando solicitud...',
+                    text: 'Procesando el reporte para el Almacén...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+                form.submit();
             }
         });
     });
 
     var verifCedula = document.getElementById('cedula');
-    verifCedula.addEventListener('input', function() {
-        $.get("/usuarios/consulta/cedula/" + this.value, function(response) {
-            if (Object.keys(response).length > 0) {
-                document.getElementById('nombre').value = response.nombre;
-                document.getElementById('apellido').value = response.apellidos;
-            } else {
-                document.getElementById('nombre').value = "";
-                document.getElementById('apellido').value = "";
-            }
+    if (verifCedula) {
+        verifCedula.addEventListener('input', function() {
+            $.get("/usuarios/consulta/cedula/" + this.value, function(response) {
+                if (Object.keys(response).length > 0) {
+                    document.getElementById('nombre').value = response.nombre;
+                    document.getElementById('apellido').value = response.apellidos;
+                } else {
+                    document.getElementById('nombre').value = "";
+                    document.getElementById('apellido').value = "";
+                }
+            });
         });
-    });
+    }
 });
 </script>
 

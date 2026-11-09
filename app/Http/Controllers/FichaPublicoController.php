@@ -35,7 +35,7 @@ class FichaPublicoController extends Controller
          //dd($request->all());
         
          /*$this->validate($request, [
-                'g-recaptcha-response' => 'required|captcha',
+                'captcha' => 'required|captcha',
                 'procesado'=>'required|max:200',
                 'tipo_solicitud'=>'required|max:50',
                 'telefono'=>'required|max:13',

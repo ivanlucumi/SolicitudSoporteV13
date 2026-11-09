@@ -58,7 +58,7 @@
     }
 
     .table > thead {
-        background: linear-gradient(to right, #274a8a, #1a2e5b);
+        background-color: #004182 !important;
         color: white;
     }
 
@@ -101,7 +101,7 @@
     }
 
     tbody tr:nth-child(even) {
-        background-color: #D5F5E3;
+        background-color: #f8fafc;
     }
 
     tbody tr:nth-child(odd) {

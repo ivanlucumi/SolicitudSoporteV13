@@ -17,29 +17,194 @@ scratch. This page gets rid of all links and provides the needed markup only.
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       line-height: 1.5;
       font-weight: 400;
-      font-size: 16px;
-      color: #333333; /* Color estándar para legibilidad */
+      font-size: 14px;
+      color: #1e293b;
+      --primary-blue: #004182;
+      --primary-dark: #003162;
+      --bg-light: #f8fafc;
+      --card-border: #e2e8f0;
     }
 
-    h1 { font-size: 2rem; font-weight: 500; }
-    h2 { font-size: 1.75rem; font-weight: 500; }
-    h3 { font-size: 1.5rem; font-weight: 500; }
-    body { margin: 0; padding: 0; }
-    
-    /* Contraste adecuado para accesibilidad */
-    .form-label {
-      font-size: 0.975rem;
-      font-weight: 500;
-      color: #424242;
+    body {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      font-size: 14px;
+      margin: 0;
+      padding: 0;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Roboto', sans-serif;
+      font-weight: 600;
+      color: #004182;
+    }
+
+    /* Formulario normalizado y accesible */
+    .form-label, label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
     
-    /* Texto en campos de formulario */
     input, textarea, select {
       font-family: inherit;
-      font-size: 2rem;
+      font-size: 14px !important;
+    }
+
+    .form-control {
+      font-size: 14px !important;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      height: auto;
+      box-shadow: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-control:focus {
+      border-color: #004182;
+      box-shadow: 0 0 0 3px rgba(0, 65, 130, 0.15);
+      outline: none;
+    }
+
+    /* Componentes Institucionales Planos (Sin Degradados) */
+    .usuario-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+
+    .usuario-card-header {
+      background-color: #004182 !important;
+      color: #ffffff !important;
+      padding: 14px 20px;
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      letter-spacing: 0.3px;
+    }
+
+    .usuario-card-header h3,
+    .usuario-card-header h4 {
+      color: #ffffff !important;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .usuario-card-body {
+      padding: 20px;
+      background: #ffffff;
+    }
+
+    /* Tablas Modernas Institucionales */
+    .table-modern {
+      width: 100% !important;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    .table-modern thead th {
+      background-color: #004182 !important;
+      color: #ffffff !important;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      padding: 12px 14px;
+      border: none !important;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .table-modern tbody td {
+      padding: 12px 14px;
+      border-top: 1px solid #f1f5f9;
+      color: #334155;
+      vertical-align: middle;
+    }
+
+    .table-modern tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    /* Badges Planos (Sin degradado) */
+    .badge-pill-solid {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+      vertical-align: baseline;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .badge-pill-primary { background-color: #004182; color: #ffffff; }
+    .badge-pill-success { background-color: #059669; color: #ffffff; }
+    .badge-pill-warning { background-color: #d97706; color: #ffffff; }
+    .badge-pill-danger  { background-color: #dc2626; color: #ffffff; }
+    .badge-pill-secondary { background-color: #64748b; color: #ffffff; }
+
+    /* Botones Institucionales */
+    .btn-solid-primary {
+      background-color: #004182;
+      border: 1px solid #004182;
+      color: #ffffff !important;
+      font-weight: 500;
+      border-radius: 6px;
+      padding: 8px 16px;
+      transition: background-color 0.2s ease;
+    }
+    .btn-solid-primary:hover {
+      background-color: #003162;
+      border-color: #003162;
+    }
+
+    /* Sidebar Institucional */
+    .main-sidebar, .sidebar-menu {
+      background-color: #004182 !important;
+    }
+    .sidebar-menu > li > a {
+      color: #e2e8f0 !important;
+      font-weight: 500;
+      padding: 12px 15px;
+      border-left: 3px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .sidebar-menu > li:hover > a,
+    .sidebar-menu > li.active > a {
+      color: #ffffff !important;
+      background: #003162 !important;
+      border-left-color: #38bdf8 !important;
+    }
+    .sidebar-menu .treeview-menu {
+      background: #002d59 !important;
+    }
+    .sidebar-menu .treeview-menu > li > a {
+      color: #cbd5e1 !important;
+    }
+    .sidebar-menu .treeview-menu > li > a:hover,
+    .sidebar-menu .treeview-menu > li.active > a {
+      color: #ffffff !important;
+      background: #002244 !important;
     }
   </style>
 
@@ -51,6 +216,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <link rel="stylesheet" href="/adminlte/bower_components/font-awesome/css/font-awesome.min.css">
   <link rel="stylesheet" href="/adminlte/bower_components/Ionicons/css/ionicons.min.css">
   <link rel="stylesheet" href="/adminlte/bower_components/datatables.net-bs/css/dataTables.bootstrap.min.css">
+  <link rel="stylesheet" href="/adminlte/bower_components/select2/dist/css/select2.min.css">
   <link rel="stylesheet" href="/adminlte/dist/css/AdminLTE.css">
   <link rel="stylesheet" href="/adminlte/dist/css/skins/skin-black.css">
   <link rel="stylesheet" href="/css/style.css">
@@ -122,7 +288,7 @@ desired effect
   <header class="main-header">
 
     <!-- Logo -->
-    <a href="{{ url()->previous() }}" class="logo" style="background-color: #274a8a">
+    <a href="{{ url()->previous() }}" class="logo" style="background-color: #004182;">
       <!-- mini logo for sidebar mini 50x50 pixels -->
       
       <span class="logo-mini"><b><img src="{{asset('img/icono.png')}}"  width="50px" height="50px" alt=""></b></span>
@@ -131,7 +297,7 @@ desired effect
     </a>
 
     <!-- Header Navbar -->
-    <nav class="navbar navbar-static-top" role="navigation" style="background-color: #274a8a">
+    <nav class="navbar navbar-static-top" role="navigation" style="background-color: #004182;">
       <!-- Sidebar toggle button-->
       <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
         <span class="sr-only">Toggle navigation</span>
@@ -178,7 +344,7 @@ desired effect
     </nav>
   </header>
   <!-- Left side column. contains the logo and sidebar -->
-  <aside class="main-sidebar" style="background-color: #274a8a">
+  <aside class="main-sidebar" style="background-color: #004182;">
 
     <!-- sidebar: style can be found in sidebar.less -->
     <section class="sidebar">
@@ -190,9 +356,9 @@ desired effect
       <!-- /.search form -->
 
       <!-- Sidebar Menu -->
-      <ul class="sidebar-menu" data-widget="tree" style="background-color: #274a8a">
+      <ul class="sidebar-menu" data-widget="tree" style="background-color: #004182;">
           
-        <li class="header" style="color: #fff;background-color: #274a8a !important"><strong>PANEL DE OPCIONES</strong> </li>
+        <li class="header" style="color: #fff;background-color: #003162 !important;"><strong>PANEL DE OPCIONES</strong> </li>
         
         <!-- Optionally, you can add icons to the links -->
         <li><a href="{!! url('/usuarios')!!}"><i class="fa fa-address-book"></i> <span>Index</span></a></li>
@@ -469,20 +635,17 @@ desired effect
         <div class="col-xs-12">
          
 
-          <div class="box box-danger">
-            <div class="box-header">
-              <h3 class="box-title"></h3>
+          <div class="usuario-main-wrapper" style="background: transparent; border: none; box-shadow: none;">
+            <div class="container-fluid" style="padding: 0;">
+              @include('alerts.flash-message')
+              @include('../alerts.success')
+              @include('../alerts.request')
+              @yield('content')
+              <br>
             </div>
-              <div class="container-fluid">
-                @include('alerts.flash-message')
-                @include('../alerts.success')
-                @include('../alerts.request')
-                 @yield('content')
-                 <br>
-              </div>
-               <br>
-           </div>
-          <!-- /.box -->
+            <br>
+          </div>
+          <!-- /.usuario-main-wrapper -->
         </div>
         <!-- /.col -->
       </div>

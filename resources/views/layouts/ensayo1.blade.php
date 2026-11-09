@@ -443,10 +443,163 @@
         padding: 12px 14px; /* Reduce padding slightly for icons only */
     }
 }
+
+    /* =============================================
+       BOTÓN INICIAR SESIÓN (Misma altura que los demás)
+    ============================================= */
+    .btn-login-siris {
+      height: 46px !important;
+      min-height: 46px !important;
+      padding: 12px 20px !important;
+      border-radius: 14px !important;
+      background: #002147 !important;
+      color: #ffffff !important;
+      font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      letter-spacing: -0.01em !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      box-shadow: 0 4px 14px rgba(0, 33, 71, 0.25) !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      text-decoration: none !important;
+      transition: all .25s ease !important;
+    }
+    .btn-login-siris:hover {
+      background: #003f75 !important;
+      transform: translateY(-2px) !important;
+      box-shadow: 0 8px 20px rgba(0, 33, 71, 0.35) !important;
+    }
+    .btn-login-siris i {
+      font-size: 18px !important;
+      line-height: 1 !important;
+    }
+    .btn-login-text {
+      display: inline-block !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      color: #ffffff !important;
+      line-height: 1 !important;
+    }
+    @media (max-width: 640px) {
+      .btn-login-siris {
+        height: 42px !important;
+        min-height: 42px !important;
+        padding: 10px 14px !important;
+      }
+      .btn-login-text {
+        font-size: 13px !important;
+      }
+    }
+
+    /* =============================================
+       PRELOADER / MENSAJE DE CARGA
+    ============================================= */
+    .page-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .page-preloader.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .preloader-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+    }
+    .preloader-spinner-wrapper {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      margin-bottom: 18px;
+    }
+    .preloader-spinner {
+      width: 100%;
+      height: 100%;
+      border: 4px solid #e2e8f0;
+      border-top-color: #003f75;
+      border-radius: 50%;
+      animation: preloaderSpin 0.75s linear infinite;
+    }
+    .preloader-logo {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+    }
+    .preloader-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: #002147;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+    .preloader-sub {
+      font-size: 13px;
+      font-weight: 500;
+      color: #64748b;
+      margin-bottom: 16px;
+    }
+    .preloader-bar {
+      width: 160px;
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+    .preloader-bar-progress {
+      position: absolute;
+      height: 100%;
+      width: 40%;
+      background: #003f75;
+      border-radius: 4px;
+      animation: preloaderBar 1.2s ease-in-out infinite;
+    }
+    @keyframes preloaderSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes preloaderBar {
+      0% { left: -40%; }
+      50% { left: 100%; }
+      100% { left: 100%; }
+    }
   </style>
 </head>
 
 <body class="antialiased selection:bg-primary selection:text-white flex flex-col min-h-screen">
+
+  <!-- ===== MENSAJE DE CARGA (PRELOADER) ===== -->
+  <div id="page-preloader" class="page-preloader">
+    <div class="preloader-content">
+      <div class="preloader-spinner-wrapper">
+        <div class="preloader-spinner"></div>
+        <img src="{{ asset('img/icono.png') }}" alt="Logo CSJ" class="preloader-logo">
+      </div>
+      <div class="preloader-title">Cargando SIRIS Cali...</div>
+      <div class="preloader-sub">Dirección Seccional de Administración Judicial</div>
+      <div class="preloader-bar">
+        <div class="preloader-bar-progress"></div>
+      </div>
+    </div>
+  </div>
 
   @unless(request()->routeIs('indexBienestar'))
   <!-- ===== NAVBAR FLOTANTE ===== -->
@@ -530,16 +683,11 @@
 
       <!-- Acciones globales -->
       <div class="flex items-center gap-2 shrink-0">
-        <div class="hidden lg:flex flex-col text-right">
-          <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Hoy</span>
-          <span class="text-xs text-primary font-semibold" id="currentDate"></span>
-        </div>
         <a href="{!! url('/login') !!}"
-           class="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-full text-sm font-semibold
-                  shadow-lg shadow-primary/30 transition-all transform hover:-translate-y-0.5
-                  flex items-center gap-2 whitespace-nowrap wave-btn">
+           class="brand-link wave-btn btn-login-siris"
+           title="Iniciar Sesión">
           <i class="bi bi-person-circle"></i>
-          <span class="hidden sm:inline">SIRIS</span>
+          <span class="btn-login-text"></span>
         </a>
 
         <!-- Botón hamburguesa — solo en móvil/tablet -->
@@ -604,8 +752,26 @@
     </div>
   </footer>
 
+  <!-- ===== PRELOADER DISMISSAL ===== -->
+  <script>
+    function hidePreloader() {
+      var p = document.getElementById('page-preloader');
+      if (p && !p.classList.contains('fade-out')) {
+        p.classList.add('fade-out');
+        setTimeout(function() {
+          if (p && p.parentNode) p.parentNode.removeChild(p);
+        }, 400);
+      }
+    }
+    if (document.readyState === 'complete') {
+      hidePreloader();
+    } else {
+      window.addEventListener('load', hidePreloader);
+      setTimeout(hidePreloader, 2000);
+    }
+  </script>
+
   <!-- ===== JS ===== -->
-  <script src="{{ asset('js/jquery-3.2.1.min.js') }}"></script>
   <script src="{{ asset('adminlte/bower_components/jquery/dist/jquery.min.js') }}"></script>
   <script src="{{ asset('adminlte/bower_components/bootstrap/dist/js/bootstrap.min.js') }}"></script>
   <script src="{{ asset('adminlte/dist/js/adminlte.min.js') }}"></script>

@@ -34,33 +34,36 @@
     @csrf
 <div class="modal fade" id="modal">
           <div class="modal-dialog">
-            <div class="modal-content">
-              <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <div class="modal-content" style="border-radius: 8px; overflow: hidden; border: 1px solid #cbd5e1; box-shadow: 0 10px 30px rgba(0,65,130,0.15);">
+              <div class="modal-header" style="background-color: #004182; color: #ffffff; padding: 16px 20px;">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: #ffffff; opacity: 0.9;">
                   <span aria-hidden="true">&times;</span></button>
-                <h4 class="modal-title"><strong>RESERVE SU ESPACIO1</strong> <br> Tenga en cuenta de no sobreponer en otro horario</h4>
+                <h4 class="modal-title" style="color: #ffffff; font-weight: 700; text-align: center; margin: 0;">
+                  <i class="fa fa-calendar-plus-o"></i> RESERVE SU ESPACIO
+                </h4>
+                <p style="text-align: center; color: #d0e1f3; font-size: 13px; margin: 4px 0 0 0;">Tenga en cuenta no sobreponer en otro horario</p>
               </div>
-              <div class="modal-body">
+              <div class="modal-body" style="padding: 20px;">
 
                 <div class="container-fluid">
                   <div class="row">
-                   <h3> <p style="text-align: center"> Reserva del Sal&oacute;n <strong></strong> </p></h3>
-                      
-                    </div>
+                   <h3 style="text-align: center; color: #003162; font-weight: 700; margin-top: 5px; margin-bottom: 15px;">
+                     Reserva de Salón
+                   </h3>
+                  </div>
                     
-                  
-                      <div class="row">
+                  <div class="row">
                                <div class="col-xs-12 form-group ">            
                                     <label for="Asignatura">Asignatura:</label><br>
-                                    <input [ 'id'="'asignatura', 'class' => 'form-control select2','style'=>'width: 100%;','placeholder'=>'Seleccione asignatura','required'=>'required']" type="text" name="asignatura" id="asignatura" value="{{ old('asignatura') }}" class="@error('asignatura') is-invalid @enderror">
+                                    <input type="text" name="asignatura" id="asignatura" value="{{ old('asignatura') }}" class="form-control select2 @error('asignatura') is-invalid @enderror" placeholder="Seleccione asignatura" required>
 @error('asignatura')
     <div class="invalid-feedback">{{ $message }}</div>
 @enderror
                                      <strong id="valAsignatura" style="display: none; color: red">Campo requerido</strong>
                               </div> 
                               <div class=" form-group" style="display: none;">
-                               <label for="tema">Nombre sal&oacute;n:</label><br>
-                                <input [ 'id'="'salon', 'class' => 'form-control','style'=>'width: 100%;','readonly','required']" type="text" name="salon" id="salon" value="{{ old('salon') }}" class="@error('salon') is-invalid @enderror">
+                                <label for="tema">Nombre sal&oacute;n:</label><br>
+                                <input type="text" name="salon" id="salon" value="{{ old('salon') }}" class="form-control @error('salon') is-invalid @enderror" readonly required>
 @error('salon')
     <div class="invalid-feedback">{{ $message }}</div>
 @enderror
@@ -77,7 +80,7 @@
                                 </div>
                           <div class="col-xs-5  form-group ">
                                <label for="programa">Programa:</label><br>
-                               <input [ 'id'="'programa','class' => 'form-control select2','style'=>'width: 100%;','placeholder'=>'Seleccione programa','required']" type="text" name="programa" id="programa" value="{{ old('programa') }}" class="@error('programa') is-invalid @enderror">
+                               <input type="text" name="programa" id="programa" value="{{ old('programa') }}" class="form-control select2 @error('programa') is-invalid @enderror" placeholder="Seleccione programa" required>
 @error('programa')
     <div class="invalid-feedback">{{ $message }}</div>
 @enderror
@@ -132,16 +135,19 @@
         
 
               </div>
-              <div class="modal-footer">
+              <div class="modal-footer" style="background-color: #f8fafc; border-top: 1px solid #e2e8f0;">
                 <div class="row">
                   <div class="col-xs-6 ">
-                    <a href="#!" class="btn bg-red btn-block" type="button">Cancelar</a>
+                    <button type="button" class="btn btn-default btn-block" data-dismiss="modal" style="padding: 10px; font-weight: 500;">
+                      <i class="fa fa-times"></i> Cancelar
+                    </button>
                   </div>
                   <div class="col-xs-6 ">
-                    <a href="#" id="reservar" class="btn bg-black btn-block">Reservar</a>
+                    <a href="#" id="reservar" class="btn btn-primary btn-block" style="background-color: #004182; border-color: #003162; font-weight: 600; padding: 10px;">
+                      <i class="fa fa-calendar-check-o"></i> Reservar
+                    </a>
                   </div>
                 </div>                
-                
               </div>
             </div>
             <!-- /.modal-content -->

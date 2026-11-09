@@ -29,14 +29,14 @@ class SiniestroController extends Controller
          
          
          
-         if( auth()->user()->rol == 17 &&  auth()->user()->tipo_rol !="COORDINADOR"){
+         if( in_array((string) auth()->user()->rol, ['2', '17']) &&  auth()->user()->tipo_rol !="COORDINADOR"){
              $siniestros= Siniestro::where('informe_onsite',null)
              ->where('reporte_tecnico',null)
              ->where('tecnico_id', auth()->user()->id)
              ->get();
             return view('soporte.siniestros.Index',compact('siniestros')); 
          }
-         if( auth()->user()->rol == 17 &&  auth()->user()->tipo_rol=="COORDINADOR"){
+         if( in_array((string) auth()->user()->rol, ['2', '17']) &&  auth()->user()->tipo_rol=="COORDINADOR"){
              //dd('entro');
              $siniestros= Siniestro::all();
             return view('soporte.siniestros.Index',compact('siniestros')); 
@@ -60,7 +60,7 @@ class SiniestroController extends Controller
          $siniestro= Siniestro::findOrFail($id);
          //dd($siniestro);
          
-         if( auth()->user()->rol == 17){
+         if( in_array((string) auth()->user()->rol, ['2', '17'])){
             return view('soporte.siniestros.edit',compact('siniestro')); 
          }
          
@@ -126,10 +126,10 @@ class SiniestroController extends Controller
        // dd($siniestro->save(),$siniestro);
         
         Session::flash('message', 'DOCUMENTOS SUBIDOS CON EXITO!');
-        if( auth()->user()->rol == 17){
+        if( in_array((string) auth()->user()->rol, ['2', '17'])){
             return redirect()->route("tecnico.siniestro");
         }else{
-            
+            return redirect()->route("administrador.siniestro");
         }
     }
     
@@ -179,7 +179,7 @@ class SiniestroController extends Controller
                           Session::flash('success', 'Error al enviar correo Electrónico !');
                           return Redirect::back();
                         }
-        if( auth()->user()->rol == 17){
+        if( in_array((string) auth()->user()->rol, ['2', '17'])){
             return redirect()->route("tecnico.siniestro");
         }else{
            return redirect()->route("administrador.siniestro"); 
@@ -195,7 +195,7 @@ class SiniestroController extends Controller
         
         
         
-        if( auth()->user()->rol == 17){
+        if( in_array((string) auth()->user()->rol, ['2', '17'])){
             return redirect()->route("tecnico.siniestro");
         }else{
            return redirect()->route("administrador.siniestro"); 

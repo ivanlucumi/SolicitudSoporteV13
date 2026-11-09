@@ -38,8 +38,17 @@ class ExpedienteImport implements ToCollection, WithHeadingRow, WithChunkReading
         }
 
         $firstRow = $rows->first();
-        if (!isset($firstRow['radicado'])) {
-            throw new \Exception("El archivo Excel no tiene el formato correcto. Falta la columna 'radicado' en la cabecera, o el archivo no tiene cabeceras. Por favor, use la plantilla descargable.");
+        $hasRadicado = false;
+        if ($firstRow) {
+            foreach ($firstRow->keys() as $key) {
+                if (trim(strtolower($key)) === 'radicado') {
+                    $hasRadicado = true;
+                    break;
+                }
+            }
+        }
+        if (!$hasRadicado) {
+            throw new \Exception("El archivo Excel no tiene el formato correcto. Falta la columna 'radicado' en la cabecera. Por favor descargue y utilice la plantilla oficial de expedientes.");
         }
 
         if ($this->historial) {
@@ -59,8 +68,6 @@ class ExpedienteImport implements ToCollection, WithHeadingRow, WithChunkReading
             $radicado = trim((string)$row['radicado']);
 
             // Se remueve la validación ctype_digit para permitir texto y caracteres especiales en el radicado
-
-            // Se eliminó la validación de duplicados para permitir radicaciones duplicadas a petición del usuario.
             $sede = $row['sede'] ?? '';
 
             $creado_por = null;
@@ -68,31 +75,40 @@ class ExpedienteImport implements ToCollection, WithHeadingRow, WithChunkReading
                $creado_por = substr($row['creado_por'], 0, 50);
             }
 
-            // Crear el expediente truncando las cadenas para evitar overflow en la BD
-            EstadoExpediente::create([
-                'radicado'           => substr($radicado, 0, 100),
-                'ni'                 => substr($row['ni'] ?? '', 0, 30),
-                'cedula_procesado'   => substr($row['cedula_procesado'] ?? '', 0, 20),
-                'nombre_procesado'   => substr($row['nombre_procesado'] ?? '', 0, 255),
-                'delito'             => substr($row['delito'] ?? '', 0, 200),
-                'sede'               => substr($sede, 0, 50),
-                'no_caja'            => substr($row['no_caja'] ?? '', 0, 50),
-                'almacenado_en'      => substr($row['almacenado_en'] ?? '', 0, 50),
-                'cuadernos'          => is_numeric($row['cuadernos'] ?? 0) ? (int)$row['cuadernos'] : 0,
-                'folios'             => substr($row['folios'] ?? '', 0, 50),
-                'tipo_expediente'    => substr($row['tipo_expediente'] ?? '', 0, 100),
-                'fecha_digitalizado' => isset($row['fecha_digitalizado']) ? $this->transformDate($row['fecha_digitalizado']) : null,
-                'asunto_archivo'     => substr($row['asunto_archivo'] ?? '', 0, 100),
-                'fecha_archivo'      => isset($row['fecha_archivo']) ? $this->transformDate($row['fecha_archivo']) : null,
-                'observaciones'      => $row['observaciones'] ?? '',
-                'creado_por'         => $creado_por,
-                'estado'             => !empty($row['estado']) ? substr($row['estado'], 0, 50) : 'DISPONIBLE'
-            ]);
+            try {
+                // Crear el expediente truncando las cadenas para evitar overflow en la BD
+                EstadoExpediente::create([
+                    'radicado'           => substr($radicado, 0, 100),
+                    'ni'                 => substr($row['ni'] ?? '', 0, 30),
+                    'cedula_procesado'   => substr($row['cedula_procesado'] ?? '', 0, 20),
+                    'nombre_procesado'   => substr($row['nombre_procesado'] ?? '', 0, 255),
+                    'delito'             => substr($row['delito'] ?? '', 0, 200),
+                    'sede'               => substr($sede, 0, 50),
+                    'no_caja'            => substr($row['no_caja'] ?? '', 0, 50),
+                    'almacenado_en'      => substr($row['almacenado_en'] ?? '', 0, 50),
+                    'cuadernos'          => is_numeric($row['cuadernos'] ?? 0) ? (int)$row['cuadernos'] : 0,
+                    'folios'             => substr($row['folios'] ?? '', 0, 50),
+                    'tipo_expediente'    => substr($row['tipo_expediente'] ?? '', 0, 100),
+                    'fecha_digitalizado' => isset($row['fecha_digitalizado']) ? $this->transformDate($row['fecha_digitalizado']) : null,
+                    'asunto_archivo'     => substr($row['asunto_archivo'] ?? '', 0, 100),
+                    'fecha_archivo'      => isset($row['fecha_archivo']) ? $this->transformDate($row['fecha_archivo']) : null,
+                    'observaciones'      => $row['observaciones'] ?? '',
+                    'creado_por'         => $creado_por,
+                    'estado'             => 'DISPONIBLE'
+                ]);
 
-            $this->insertados++;
-            $this->detalles_exito[] = "Fila {$fila}: Radicado '{$radicado}' insertado correctamente.";
+                $this->insertados++;
+                $this->detalles_exito[] = "Fila {$fila}: Radicado '{$radicado}' insertado correctamente.";
+            } catch (\Throwable $eRow) {
+                $this->fallas++;
+                $errClean = $eRow->getMessage();
+                if (str_contains($errClean, 'SQLSTATE')) {
+                    $errClean = preg_replace('/\(Connection:.*?\)/s', '', $errClean);
+                }
+                $this->detalles_errores[] = "Fila {$fila} (Radicado '{$radicado}'): " . trim($errClean);
+            }
 
-            // Opcional: Actualizar el progreso cada 100 filas
+            // Actualizar el progreso cada 100 filas
             if ($this->historial && $fila % 100 == 0) {
                 $this->historial->insertados = $this->insertados;
                 $this->historial->omitidos = $this->omitidos;

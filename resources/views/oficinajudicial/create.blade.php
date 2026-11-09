@@ -62,16 +62,16 @@
                         </div>
                         <div class="col-md-5">
                             <label style="font-weight: 700; color: #334155; font-size: 14px;">
-                                Fecha Programada de Ingreso <span class="text-danger">*</span>:
+                                Fecha Programada de Ingreso <small class="text-muted" style="font-weight: 500;">(Opcional al crear)</small>:
                             </label>
                             <div class="input-group" style="margin-top: 8px;">
                                 <span class="input-group-addon" style="background-color: #f8fafc;"><i class="fa fa-calendar"></i></span>
                                 <input type="date" name="fecha_ingreso" id="fecha_ingreso" class="form-control input-lg" 
-                                       value="{{ old('fecha_ingreso', \Carbon\Carbon::today()->toDateString()) }}" 
-                                       min="{{ \Carbon\Carbon::today()->toDateString() }}" required style="font-size: 15px;">
+                                       value="{{ old('fecha_ingreso') }}" 
+                                       min="{{ \Carbon\Carbon::today()->toDateString() }}" style="font-size: 15px;">
                             </div>
                             <small class="text-muted" style="margin-top: 4px; display: block;">
-                                <i class="fa fa-info-circle text-info"></i> Si no asiste en la fecha indicada, la solicitud se marcará automáticamente como <strong>NO ASISTIÓ</strong> al finalizar el día.
+                                <i class="fa fa-info-circle text-info"></i> Puede asignarla de inmediato o programarla posteriormente desde el panel de control.
                             </small>
                         </div>
                     </div>

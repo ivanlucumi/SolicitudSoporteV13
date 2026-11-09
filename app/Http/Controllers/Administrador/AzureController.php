@@ -56,6 +56,7 @@ class AzureController extends Controller
             $localFilePath = $this->backupPath . '/' . $filename;
             
             $this->validateBackupFile($localFilePath);
+            $fileSize = file_exists($localFilePath) ? filesize($localFilePath) : 0;
             
             // Generar nombre único para el blob
             $blobPath = $this->generateUniqueBlobPath($filename);
@@ -69,7 +70,7 @@ class AzureController extends Controller
                 'data' => [
                     'path' => $blobPath,
                     'filename' => basename($blobPath),
-                    'size' => filesize($localFilePath),
+                    'size' => $fileSize,
                     'deleted_local' => !file_exists($localFilePath)
                 ]
             ], 200);
@@ -91,188 +92,333 @@ class AzureController extends Controller
     }
 
     /**
-     * Genera un backup completo de la base de datos usando mysqldump y lo sube a Azure.
+     * Genera un backup completo de la base de datos sin bloquear la aplicación y lo sube a Azure.
      * 
+     * @param Request|null $request
      * @return JsonResponse
      */
     public function generarYSubirBackup(): JsonResponse
     {
-        // Evitar que el servidor corte el proceso por timeout o falta de memoria
-        set_time_limit(0);
-        ini_set('memory_limit', '1024M');
+        // 1. Liberar inmediatamente el bloqueo de sesión de PHP para que otras pestañas
+        // y peticiones de los usuarios no se queden colgadas durante el backup.
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+
+        // 2. Extender tiempos de ejecución y memoria de forma segura
+        @set_time_limit(0);
+        @ini_set('max_execution_time', '0');
+        @ini_set('memory_limit', '1024M');
+
+        $tInicio = microtime(true);
+        $localFilePathCompleto = null;
 
         try {
             // Asegurar que el directorio de backups existe
             if (!file_exists($this->backupPath)) {
-                mkdir($this->backupPath, 0755, true);
+                @mkdir($this->backupPath, 0755, true);
             }
 
-            $dbName = env('DB_DATABASE', 'siris');
+            // Datos de conexión de base de datos
+            $connection = config('database.default', 'mysql');
+            $dbConfig   = config("database.connections.{$connection}", []);
+            $dbHost     = $dbConfig['host'] ?? env('DB_HOST', '127.0.0.1');
+            $dbPort     = $dbConfig['port'] ?? env('DB_PORT', '3306');
+            $dbUser     = $dbConfig['username'] ?? env('DB_USERNAME', 'root');
+            $dbPass     = $dbConfig['password'] ?? env('DB_PASSWORD', '');
+            $dbName     = $dbConfig['database'] ?? env('DB_DATABASE', 'disajcal_solicitud_soporte');
 
-            // Nombres estáticos para evitar acumulación
+            // Nombre estático de archivo completo
             $filenameCompleto = "backup_completo_{$dbName}.sql";
-            $filenameParcial  = "backup_parcial_{$dbName}.sql";
-
             $localFilePathCompleto = $this->backupPath . '/' . $filenameCompleto;
-            $localFilePathParcial  = $this->backupPath . '/' . $filenameParcial;
 
-            // ── LIMPIEZA PREVIA ────────────────────────────────────────────────
-            // Eliminar archivos de procesos anteriores antes de iniciar el nuevo,
-            // para evitar que queden residuos si el proceso anterior fue interrumpido.
-            foreach ([$localFilePathCompleto, $localFilePathParcial] as $archivoViejo) {
-                if (file_exists($archivoViejo)) {
-                    @unlink($archivoViejo);
-                    Log::info("Archivo previo eliminado antes del nuevo backup: {$archivoViejo}");
+            // Limpieza de cualquier archivo previo interrumpido
+            if (file_exists($localFilePathCompleto)) {
+                @unlink($localFilePathCompleto);
+            }
+
+            // ── GENERACIÓN DEL DUMP COMPLETO ────────────────────────────────
+            // Intentar primero con mysqldump nativo (streaming C++, --single-transaction,
+            // no bloquea lecturas/escrituras en InnoDB, no tumba la aplicación y toma ~5s).
+            $mysqldumpBin = $this->findMysqldumpBinary();
+            $dumpExitoso = false;
+            $metodoUsado = 'PHP Dumper';
+
+            if ($mysqldumpBin) {
+                Log::info("Iniciando volcado completo con mysqldump: {$mysqldumpBin}");
+                $dumpExitoso = $this->ejecutarMysqldump($mysqldumpBin, $dbHost, $dbPort, $dbUser, $dbPass, $dbName, $localFilePathCompleto);
+                if ($dumpExitoso) {
+                    $metodoUsado = 'mysqldump nativo (--single-transaction)';
                 }
             }
 
-            // ── 1. BACKUP PARCIAL (Tablas frecuentes) ─────────────────────────
-            $tablasFrecuentes = ['ficha_preliminar', 'biometria_ingresos', 'estado_expediente_prestamos', 'estado_expedientes'];
-            $this->dumpDatabasePhp($localFilePathParcial, $tablasFrecuentes);
-
-            if (!file_exists($localFilePathParcial) || filesize($localFilePathParcial) === 0) {
-                @unlink($localFilePathParcial);
-                throw new \Exception("El archivo de backup parcial generado está vacío o falló la creación.");
+            // Si mysqldump no estaba disponible o falló, usar dumper optimizado en PHP
+            if (!$dumpExitoso) {
+                Log::info("Ejecutando volcado completo optimizado con PHP Dumper (sin bloqueo global)");
+                $this->dumpDatabasePhp($localFilePathCompleto);
+                $metodoUsado = 'PHP Dumper optimizado';
             }
 
-            // ── 2. BACKUP COMPLETO ────────────────────────────────────────────
-            $this->dumpDatabasePhp($localFilePathCompleto);
-
+            // Validar que el archivo se haya generado y no esté vacío
             if (!file_exists($localFilePathCompleto) || filesize($localFilePathCompleto) === 0) {
-                @unlink($localFilePathCompleto);
-                @unlink($localFilePathParcial);
-                throw new \Exception("El archivo de backup completo generado está vacío o falló la creación.");
+                if (file_exists($localFilePathCompleto)) @unlink($localFilePathCompleto);
+                throw new \Exception("El archivo de backup completo generado está vacío o falló la creación en el servidor.");
             }
 
-            // Forzar contenedor
-            $this->containerName = 'siriscali';
+            $sizeBytes = filesize($localFilePathCompleto);
+            $sizeMb = round($sizeBytes / 1024 / 1024, 2);
 
-            // Subir ambos
-            $responseParcial = $this->subirBackup($filenameParcial);
-            $responseCompleto = $this->subirBackup($filenameCompleto);
+            // ── SUBIDA A AZURE BLOB STORAGE ─────────────────────────────────
+            // Contenedor preferido: siriscali (o env AZURE_STORAGE_CONTAINER)
+            $this->containerName = env('AZURE_STORAGE_CONTAINER', 'siriscali');
 
-            if ($responseCompleto->getStatusCode() === 200 && $responseParcial->getStatusCode() === 200) {
+            // Generar la ruta en Azure
+            $blobPath = $this->generateUniqueBlobPath($filenameCompleto);
+
+            // Subir usando streaming de archivo para no cargar 280MB a la memoria RAM
+            $this->uploadToAzure($localFilePathCompleto, $blobPath);
+
+            // Eliminar copia local temporal para no consumir disco del servidor
+            @unlink($localFilePathCompleto);
+
+            $tFin = microtime(true);
+            $tiempoTotal = round($tFin - $tInicio, 2);
+
+            // ── REGISTRO EN LA BITÁCORA (CopiaSeguridad) ────────────────────
+            try {
+                $user = auth()->user();
+                $nombreUsuario = $user ? trim(($user->name ?? '') . ' ' . ($user->lastname ?? '')) : 'ADMINISTRADOR';
+
+                $registroData = [
+                    'fecha_copia'          => \Carbon\Carbon::today()->toDateString(),
+                    'nombre_servidor'      => $dbHost . ($dbPort != '3306' ? ":{$dbPort}" : ''),
+                    'base_datos'           => $dbName,
+                    'carpeta'              => $blobPath,
+                    'estado'               => 'OK',
+                    'observaciones'        => "Backup completo generado mediante {$metodoUsado} y subido a Azure Storage. Tamaño: {$sizeMb} MB. Duración: {$tiempoTotal}s.",
+                    'copia_azure'          => 'SI',
+                    'firma_quien_verifica' => $user ? $user->id : null,
+                ];
+
                 try {
-                    \Illuminate\Support\Facades\Mail::raw(
-                        "El backup automático de la base de datos SIRIS se ha generado y subido a Azure correctamente.\n\n" .
-                        "Archivos: {$filenameCompleto} y {$filenameParcial}\n" .
-                        "Fecha de generación: " . \Carbon\Carbon::now()->format('d/m/Y H:i:s') . "\n\n" .
-                        "Este es un mensaje automático, por favor no responda.",
-                        function ($message) {
-                            $message->to('gmstdesajvalle3@cendoj.ramajudicial.gov.co')
-                                    ->subject('Notificación de Backup Exitoso - SIRIS');
-                        }
-                    );
-                } catch (\Exception $mailEx) {
-                    \Illuminate\Support\Facades\Log::error("Backup subido pero falló el envío de correo: " . $mailEx->getMessage());
+                    \App\Models\CopiaSeguridad::create($registroData);
+                } catch (\Throwable $thConn) {
+                    // Si falla mysql_copias por credenciales locales, intentar en la conexión principal si existe la tabla
+                    if (\Illuminate\Support\Facades\Schema::connection('mysql')->hasTable('copia_servidores_db')) {
+                        \Illuminate\Support\Facades\DB::connection('mysql')->table('copia_servidores_db')->insert(array_merge($registroData, [
+                            'created_at' => now(),
+                            'updated_at' => now()
+                        ]));
+                    } else {
+                        Log::warning("No se pudo registrar en mysql_copias ni en mysql: " . $thConn->getMessage());
+                    }
                 }
+            } catch (\Throwable $thReg) {
+                Log::warning("No se pudo registrar en tabla CopiaSeguridad: " . $thReg->getMessage());
             }
 
-            return $responseCompleto;
-
-        } catch (\Exception $e) {
-            Log::error("Error generando backup de BD: " . $e->getMessage());
-            
-            // Garantizar eliminación de los archivos generados si fallan
-            if (isset($localFilePathCompleto) && file_exists($localFilePathCompleto)) {
-                @unlink($localFilePathCompleto);
+            // Notificación opcional por correo (en try/catch para que jamás cause error 500)
+            try {
+                \Illuminate\Support\Facades\Mail::raw(
+                    "El backup manual de la base de datos SIRIS se ha generado y subido a Azure correctamente.\n\n" .
+                    "Archivo: {$filenameCompleto}\n" .
+                    "Tamaño: {$sizeMb} MB\n" .
+                    "Ubicación en Azure: {$blobPath} (Contenedor: {$this->containerName})\n" .
+                    "Método: {$metodoUsado}\n" .
+                    "Tiempo de ejecución: {$tiempoTotal} segundos\n" .
+                    "Fecha: " . \Carbon\Carbon::now()->format('d/m/Y H:i:s') . "\n\n" .
+                    "Este es un mensaje institucional automático.",
+                    function ($message) {
+                        $message->to('gmstdesajvalle3@cendoj.ramajudicial.gov.co')
+                                ->subject('Notificación de Backup Completo Exitoso - SIRIS');
+                    }
+                );
+            } catch (\Throwable $mailEx) {
+                Log::warning("Backup subido pero falló el envío de correo de aviso: " . $mailEx->getMessage());
             }
-            if (isset($localFilePathParcial) && file_exists($localFilePathParcial)) {
-                @unlink($localFilePathParcial);
-            }
-            Log::info("Archivos locales eliminados tras error de generación/subida.");
 
             return response()->json([
+                'ok' => true,
+                'mensaje' => '¡Backup completo generado y almacenado en Azure exitosamente!',
+                'data' => [
+                    'filename'        => $filenameCompleto,
+                    'size_mb'         => $sizeMb,
+                    'blob_path'       => $blobPath,
+                    'container'       => $this->containerName,
+                    'tiempo_segundos' => $tiempoTotal,
+                    'metodo'          => $metodoUsado,
+                    'fecha'           => \Carbon\Carbon::now()->format('d/m/Y H:i:s'),
+                ]
+            ], 200);
+
+        } catch (\Throwable $e) {
+            Log::error("Error generando/subiendo backup de BD: " . $e->getMessage() . " en " . $e->getFile() . ":" . $e->getLine());
+
+            if ($localFilePathCompleto && file_exists($localFilePathCompleto)) {
+                @unlink($localFilePathCompleto);
+            }
+
+            // Retornar JSON claro y controlado para evitar el pantallazo blanco de Error 500
+            return response()->json([
                 'ok' => false,
-                'mensaje' => "Error al generar el backup: " . $e->getMessage()
-            ], 500);
+                'mensaje' => "Ocurrió una novedad al generar o subir el backup: " . $e->getMessage()
+            ], 200);
         }
     }
 
     /**
-     * Genera un archivo SQL de respaldo puro en PHP usando DB::cursor para evitar 
-     * consumo excesivo de memoria, útil en servidores donde exec() está deshabilitado.
+     * Localiza el binario de mysqldump en Windows o Linux.
+     */
+    protected function findMysqldumpBinary(): ?string
+    {
+        $customBin = env('MYSQLDUMP_PATH');
+        if (!empty($customBin) && file_exists($customBin)) {
+            return $customBin;
+        }
+
+        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+            $laragonMysqlDirs = glob('C:\\laragon\\bin\\mysql\\*\\bin\\mysqldump.exe');
+            if (!empty($laragonMysqlDirs)) {
+                foreach ($laragonMysqlDirs as $p) {
+                    if (file_exists($p)) return $p;
+                }
+            }
+
+            $commonWinPaths = [
+                'C:\\laragon\\bin\\mysql\\mysql-8.4.3-winx64\\bin\\mysqldump.exe',
+                'C:\\laragon\\bin\\mysql\\mysql-8.0.30-winx64\\bin\\mysqldump.exe',
+                'C:\\xampp\\mysql\\bin\\mysqldump.exe',
+                'C:\\Program Files\\MySQL\\MySQL Server 8.4\\bin\\mysqldump.exe',
+                'C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin\\mysqldump.exe',
+            ];
+            foreach ($commonWinPaths as $p) {
+                if (file_exists($p)) return $p;
+            }
+
+            $check = @shell_exec('where mysqldump 2>nul');
+            if (!empty($check)) {
+                $lines = explode("\n", trim($check));
+                if (!empty($lines[0]) && file_exists(trim($lines[0]))) {
+                    return trim($lines[0]);
+                }
+            }
+        } else {
+            $check = @shell_exec('which mysqldump 2>/dev/null');
+            if (!empty($check) && file_exists(trim($check))) {
+                return trim($check);
+            }
+
+            $commonLinuxPaths = [
+                '/usr/bin/mysqldump',
+                '/usr/local/bin/mysqldump',
+                '/usr/local/mysql/bin/mysqldump',
+                '/opt/lampp/bin/mysqldump',
+            ];
+            foreach ($commonLinuxPaths as $p) {
+                if (file_exists($p)) return $p;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Ejecuta mysqldump con parámetros optimizados (--single-transaction, --quick, etc.)
+     */
+    protected function ejecutarMysqldump(string $bin, string $host, string $port, string $user, string $pass, string $db, string $outputPath): bool
+    {
+        $cmd = sprintf(
+            '"%s" --host=%s --port=%s --user=%s %s --single-transaction --quick --skip-lock-tables --routines --triggers --default-character-set=utf8mb4 %s > "%s"',
+            $bin,
+            escapeshellarg($host),
+            escapeshellarg($port),
+            escapeshellarg($user),
+            !empty($pass) ? '--password=' . escapeshellarg($pass) : '',
+            escapeshellarg($db),
+            $outputPath
+        );
+
+        @exec($cmd, $output, $returnCode);
+
+        return ($returnCode === 0 && file_exists($outputPath) && filesize($outputPath) > 0);
+    }
+
+    /**
+     * Respaldo puro en PHP optimizado con buffers de 64KB e inserciones en lote (multi-row)
+     * para no consumir memoria y evitar bloqueos en servidores donde exec() esté deshabilitado.
      */
     protected function dumpDatabasePhp(string $filePath, array $specificTables = [])
     {
-        // Eliminar archivo previo si existe antes de crear el nuevo
         if (file_exists($filePath)) {
             @unlink($filePath);
         }
 
-        if (empty($specificTables)) {
-            $tables = \Illuminate\Support\Facades\DB::select('SHOW TABLES');
-        } else {
-            $tables = [];
-            $dbName  = env('DB_DATABASE', 'siris');
-            $keyName = "Tables_in_{$dbName}";
-            foreach ($specificTables as $t) {
-                $tables[] = (object) [$keyName => $t];
-            }
-        }
-
+        $tables = \Illuminate\Support\Facades\DB::select('SHOW TABLES');
         $handle = fopen($filePath, 'w+');
         if (!$handle) {
             throw new \Exception("No se pudo crear el archivo de backup en $filePath");
         }
 
-        try {
-            fwrite($handle, "-- Backup generado por SIRIS PHP Dumper\n");
-            fwrite($handle, "-- Tablas: " . (empty($specificTables) ? 'COMPLETO' : implode(', ', $specificTables)) . "\n");
-            fwrite($handle, "-- Fecha: " . \Carbon\Carbon::now()->format('Y-m-d H:i:s') . "\n\n");
-            fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n");
-            fwrite($handle, "SET SQL_MODE=\"NO_AUTO_VALUE_ON_ZERO\";\n");
-            fwrite($handle, "SET AUTOCOMMIT=0;\n");
-            fwrite($handle, "START TRANSACTION;\n\n");
+        // Configurar buffer de 64KB en PHP para escritura rápida a disco
+        stream_set_write_buffer($handle, 65536);
 
-            $pdo = \Illuminate\Support\Facades\DB::connection()->getPdo();
+        fwrite($handle, "-- Backup completo generado por SIRIS PHP Dumper Optimizado\n");
+        fwrite($handle, "-- Fecha: " . \Carbon\Carbon::now()->format('Y-m-d H:i:s') . "\n\n");
+        fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n");
+        fwrite($handle, "SET SQL_MODE=\"NO_AUTO_VALUE_ON_ZERO\";\n");
+        fwrite($handle, "SET NAMES utf8mb4;\n\n");
 
-            foreach ($tables as $tableRow) {
-                $tableArray = (array)$tableRow;
-                $table = array_values($tableArray)[0];
+        $pdo = \Illuminate\Support\Facades\DB::connection()->getPdo();
 
-                try {
-                    $createTable = \Illuminate\Support\Facades\DB::select("SHOW CREATE TABLE `{$table}`");
-                } catch (\Exception $te) {
-                    Log::warning("Tabla '{$table}' no encontrada, se omite del backup: " . $te->getMessage());
-                    continue;
-                }
+        foreach ($tables as $tableRow) {
+            $tableArray = (array)$tableRow;
+            $table = array_values($tableArray)[0];
 
-                if (isset($createTable[0]->{'Create Table'})) {
-                    $createSql = $createTable[0]->{'Create Table'};
-                    $isView = false;
-                } elseif (isset($createTable[0]->{'Create View'})) {
-                    $createSql = $createTable[0]->{'Create View'};
-                    $isView = true;
-                } else {
-                    continue;
-                }
-
-                fwrite($handle, "\n\nDROP " . ($isView ? "VIEW" : "TABLE") . " IF EXISTS `{$table}`;\n");
-                fwrite($handle, $createSql . ";\n\n");
-
-                if (!$isView) {
-                    foreach (\Illuminate\Support\Facades\DB::table($table)->cursor() as $row) {
-                        $rowArray = (array)$row;
-                        $values   = [];
-                        foreach ($rowArray as $value) {
-                            $values[] = ($value === null) ? 'NULL' : $pdo->quote($value);
-                        }
-                        fwrite($handle, "INSERT INTO `{$table}` VALUES(" . implode(', ', $values) . ");\n");
-                    }
-                }
+            try {
+                $createTable = \Illuminate\Support\Facades\DB::select("SHOW CREATE TABLE `{$table}`");
+            } catch (\Throwable $te) {
+                continue;
             }
 
-            fwrite($handle, "\nCOMMIT;\n");
-            fwrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n");
+            if (isset($createTable[0]->{'Create Table'})) {
+                $createSql = $createTable[0]->{'Create Table'};
+                $isView = false;
+            } elseif (isset($createTable[0]->{'Create View'})) {
+                $createSql = $createTable[0]->{'Create View'};
+                $isView = true;
+            } else {
+                continue;
+            }
 
-        } catch (\Exception $e) {
-            // Si el volcado falla a mitad, cerrar y eliminar el archivo parcial
-            fclose($handle);
-            @unlink($filePath);
-            throw $e; // Re-lanzar para que generarYSubirBackup lo capture
+            fwrite($handle, "\n\nDROP " . ($isView ? "VIEW" : "TABLE") . " IF EXISTS `{$table}`;\n");
+            fwrite($handle, $createSql . ";\n\n");
+
+            if (!$isView) {
+                $chunkSize = 300;
+                $batchRows = [];
+
+                foreach (\Illuminate\Support\Facades\DB::table($table)->cursor() as $row) {
+                    $rowArray = (array)$row;
+                    $values = [];
+                    foreach ($rowArray as $value) {
+                        $values[] = ($value === null) ? 'NULL' : $pdo->quote($value);
+                    }
+                    $batchRows[] = "(" . implode(', ', $values) . ")";
+
+                    if (count($batchRows) >= $chunkSize) {
+                        fwrite($handle, "INSERT INTO `{$table}` VALUES \n" . implode(",\n", $batchRows) . ";\n");
+                        $batchRows = [];
+                    }
+                }
+
+                if (!empty($batchRows)) {
+                    fwrite($handle, "INSERT INTO `{$table}` VALUES \n" . implode(",\n", $batchRows) . ";\n");
+                    $batchRows = [];
+                }
+            }
         }
 
+        fwrite($handle, "\nSET FOREIGN_KEY_CHECKS=1;\n");
         fclose($handle);
     }
     

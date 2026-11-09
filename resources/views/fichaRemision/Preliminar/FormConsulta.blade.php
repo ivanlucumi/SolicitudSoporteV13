@@ -1,409 +1,876 @@
 <!DOCTYPE html>
-<!--
-This is a starter template page. Use this page to start your new project from
-scratch. This page gets rid of all links and provides the needed markup only.
--->
-<html>
+<html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-  <meta name="keywords" content="Smartphone Compatible web template, free webdesigns for Nokia, Samsung, LG, SonyErricsson, Motorola web design, SIRIS CALI, DISAJCALI, siriscali, disajcali, mision, vision, consejo superior de la judicatura, directorio teléfonico disajcali"/>
-  <meta name="author" content="">
-  <!-- CSRF Token -->
-  <meta name="csrf-token" content="{{ csrf_token() }}">
-  <script type="application/x-javascript"> addEventListener("load", function() { setTimeout(hideURLbar, 0); }, false); function hideURLbar(){ window.scrollTo(0,1); } </script>
-    <!-- librerías opcionales que activan el soporte de HTML5 para IE8 -->
-      <!--[if lt IE 9]>
-        <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
-        <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
-      <![endif]-->
-  <script src="https://cdn.jsdelivr.net/npm/vue"></script>
-  <title>Consulta Solicitud de Audiencias Preliminares</title>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Consulta de Estado | Solicitud de Audiencias Preliminares</title>
+    <link rel="shortcut icon" href="{{ asset('img/icono.png') }}">
 
-  <!-- sweetalert -->
-  <script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src='https://www.google.com/recaptcha/api.js'></script>
-<script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&render=explicit"async defer></script>
+    <!-- Google Fonts & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
 
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Material+Icons">
+    <style>
+        :root {
+            --primary-blue: #003f75;
+            --primary-blue-hover: #002d54;
+            --primary-blue-active: #002240;
+            --primary-blue-subtle: #f0f6fc;
+            --primary-blue-border: #bfdbfe;
+            --secondary-blue: #0284c7;
+            --body-bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --text-label: #334155;
+            --border-normal: #cbd5e1;
+            --border-focus: #003f75;
+            --color-danger: #dc2626;
+            --color-danger-subtle: #fef2f2;
+            --color-success: #16a34a;
+            --color-success-subtle: #f0fdf4;
+            --color-warning: #d97706;
+            --color-warning-subtle: #fffbeb;
+            --shadow-card: 0 10px 30px -5px rgba(0, 63, 117, 0.10), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-header: 0 4px 14px rgba(0, 63, 117, 0.20);
+            --shadow-input: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-input-focus: 0 0 0 4px rgba(0, 63, 117, 0.15);
+            --shadow-btn: 0 4px 14px rgba(0, 63, 117, 0.35);
+            --shadow-btn-hover: 0 6px 20px rgba(0, 63, 117, 0.45);
+        }
 
-<link rel="shortcut icon" href="{{asset('img/icono.png')}}">
+        * {
+            box-sizing: border-box;
+        }
 
-<link rel="stylesheet" href="path/to/font-awesome/css/font-awesome.min.css">
-  	<style type="text/css">
-		/* Sticky footer styles
--------------------------------------------------- */
-html {
-  position: relative;
-  min-height: 100%;
-}
-body {
-  margin-bottom: 60px; /* Margin bottom by footer height */
-}
-.footer {
-  position: absolute;
-  bottom: -60px;
-  width: 100%;
-  height: 60px; /* Set the fixed height of the footer here */
-  line-height: 30px; /* Vertically center the text there */
-  background-color: #004182;
-  color: #ffffff;
-}
+        body {
+            background-color: var(--body-bg);
+            color: var(--text-dark);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
 
-ul li:hover {background: #ffffff52;}
+        /* Top Institutional Header */
+        .institutional-header {
+            background-color: #ffffff;
+            border-bottom: 2px solid var(--border-normal);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            padding: 16px 0;
+            margin-bottom: 24px;
+        }
 
-.cBlanco{
-	color: #ffffff;
-}
+        .header-logo {
+            max-height: 75px;
+            width: auto;
+            object-fit: contain;
+            transition: transform 0.25s ease;
+        }
 
-.navbar-default .navbar-nav>.open>a, .navbar-default .navbar-nav>.open>a:focus, .navbar-default .navbar-nav>.open>a:hover{
-  background-color: #a2a2a2b3;
-}
+        .header-logo:hover {
+            transform: scale(1.02);
+        }
 
-.dropdown-menu > li > a:hover{
-  background-color: #a2a2a2b3;
-}
-/* Custom page CSS
--------------------------------------------------- */
-/* Not required for template or sticky footer method. */
+        .header-titles h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
 
-<style>
-    /* Estilos para el botón */
-    button {
-        padding: 10px 20px;
-        font-size: 16px;
-        cursor: pointer;
-    }
+        .header-titles h2 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-label);
+            margin: 4px 0 0 0;
+        }
 
-    /* Estilo para el botón cuando está inhabilitado */
-    button[disabled] {
-        background-color: gray;
-        color: white;
-        cursor: not-allowed;
-    }
-</style>
+        .header-titles p {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 2px 0 0 0;
+            font-weight: 500;
+        }
 
-	</style>
+        /* Main Form Card */
+        .main-container {
+            flex: 1 0 auto;
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 0 16px 36px 16px;
+        }
 
-<link rel="stylesheet" href="/toastr/toastr.min.css">
-<script src="/toastr/toastr.min.js"></script>
+        .form-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-normal);
+            box-shadow: var(--shadow-card);
+            overflow: hidden;
+            animation: cardEntrance 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            transition: box-shadow 0.3s ease;
+        }
 
-<!-- JavaScript -->
+        @keyframes cardEntrance {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
 
-<!-- JavaScript -->
+        .card-banner {
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            padding: 24px 28px;
+            text-align: center;
+            box-shadow: var(--shadow-header);
+        }
 
+        .card-banner h2 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin: 0 0 6px 0;
+            line-height: 1.3;
+            text-transform: uppercase;
+        }
 
-<script src="//cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
-<script src="//cdn.jsdelivr.net/npm/alertifyjs@1.13.1/build/alertify.min.js"></script>
- <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
- <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" integrity="sha384-IQsoLXl5PILFhosVNubq5LC7Qb9DXgDA9i+tQ8Zj3iwWAwPtgFTxbJ8NT4GN1R8p" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.min.js" integrity="sha384-cVKIPhGWiC2Al4u+LWgxfKTRIcfu0JTxR+EQDz/bgldoEyl4H0zUF0QKbrJ0EcQF" crossorigin="anonymous"></script>
-    @stack('style')
+        .card-banner h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin: 0;
+            color: #e2e8f0;
+            letter-spacing: 0.3px;
+        }
 
+        /* Top Action / Alerts Bar */
+        .top-action-bar {
+            background-color: var(--primary-blue-subtle);
+            border-bottom: 1px solid var(--primary-blue-border);
+            padding: 16px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
 
-  <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
-  <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
-  <!--[if lt IE 9]>
-  <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
-  <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-  <![endif]-->
+        .notice-badge-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 520px;
+        }
 
-  <!-- Google Font -->
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
+        .badge-info-clean {
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 5px 10px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .notice-text {
+            font-size: 13px;
+            color: var(--text-dark);
+            margin: 0;
+            line-height: 1.45;
+        }
+
+        .btn-radicar-solicitud {
+            background-color: #ffffff;
+            color: var(--primary-blue);
+            border: 2px solid var(--primary-blue);
+            padding: 9px 18px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(0, 63, 117, 0.12);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            white-space: nowrap;
+        }
+
+        .btn-radicar-solicitud:hover {
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 63, 117, 0.25);
+        }
+
+        /* Form Body */
+        .form-body {
+            padding: 32px 36px;
+        }
+
+        @media (max-width: 768px) {
+            .form-body {
+                padding: 20px 16px;
+            }
+            .top-action-bar {
+                padding: 16px;
+            }
+            .card-banner {
+                padding: 18px 16px;
+            }
+            .card-banner h2 {
+                font-size: 16px;
+            }
+            .card-banner h3 {
+                font-size: 13px;
+            }
+        }
+
+        .section-divider {
+            display: flex;
+            align-items: center;
+            margin: 20px 0 24px 0;
+            gap: 12px;
+        }
+
+        .section-divider-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin: 0;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-divider-line {
+            flex: 1;
+            height: 1.5px;
+            background-color: #e2e8f0;
+        }
+
+        /* Form Group & Controls */
+        .field-group {
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .field-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-label);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            letter-spacing: 0.2px;
+        }
+
+        .req-star {
+            color: var(--color-danger);
+            font-size: 15px;
+            font-weight: 900;
+            margin-left: 3px;
+        }
+
+        .custom-input {
+            width: 100%;
+            padding: 13px 16px;
+            font-size: 15px;
+            font-family: inherit;
+            color: var(--text-dark);
+            background-color: #ffffff;
+            border: 1.5px solid var(--border-normal);
+            border-radius: 10px;
+            box-shadow: var(--shadow-input);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            outline: none;
+        }
+
+        .custom-input::placeholder {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .custom-input:hover {
+            border-color: #94a3b8;
+            transform: translateY(-1px);
+        }
+
+        .custom-input:focus {
+            border-color: var(--primary-blue);
+            background-color: #ffffff;
+            box-shadow: var(--shadow-input-focus);
+            transform: translateY(-1px);
+        }
+
+        /* Validation Feedback States */
+        .custom-input.is-valid {
+            border-color: var(--color-success) !important;
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15) !important;
+        }
+
+        .custom-input.is-invalid {
+            border-color: var(--color-danger) !important;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+            animation: shakeError 0.35s ease;
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-4px); }
+            40%, 80% { transform: translateX(4px); }
+        }
+
+        .input-feedback-msg {
+            font-size: 12px;
+            margin-top: 6px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .input-feedback-msg.error {
+            color: var(--color-danger);
+        }
+
+        /* Radicado Counter Badge */
+        .radicado-badge {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .radicado-badge.pending {
+            background-color: var(--color-danger-subtle);
+            color: var(--color-danger);
+            border: 1px solid #fecaca;
+        }
+
+        .radicado-badge.complete {
+            background-color: var(--color-success-subtle);
+            color: var(--color-success);
+            border: 1px solid #bbf7d0;
+        }
+
+        /* Captcha Security Container */
+        .captcha-security-box {
+            background-color: #f8fafc;
+            border: 1.5px solid var(--border-normal);
+            border-radius: 12px;
+            padding: 22px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            margin: 24px 0;
+        }
+
+        .captcha-flex-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .captcha-img-container {
+            border: 2px solid var(--border-normal);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            display: inline-flex;
+        }
+
+        .btn-reload-captcha {
+            background-color: #ffffff;
+            border: 2px solid var(--primary-blue);
+            color: var(--primary-blue);
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 63, 117, 0.15);
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-reload-captcha:hover {
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            transform: rotate(180deg) scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 63, 117, 0.3);
+        }
+
+        .captcha-input {
+            max-width: 300px;
+            margin: 0 auto;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        /* Support Help Note */
+        .support-info-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+            margin: 16px 0 24px 0;
+            line-height: 1.5;
+        }
+
+        /* Submit Button */
+        .btn-submit-form {
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 16px 36px;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            box-shadow: var(--shadow-btn);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 360px;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .btn-submit-form:hover:not(:disabled) {
+            background-color: var(--primary-blue-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-btn-hover);
+            color: #ffffff;
+        }
+
+        .btn-submit-form:active:not(:disabled) {
+            transform: translateY(0);
+            background-color: var(--primary-blue-active);
+            box-shadow: 0 2px 8px rgba(0, 63, 117, 0.3);
+        }
+
+        .btn-submit-form:disabled {
+            background-color: #94a3b8;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+            opacity: 0.85;
+        }
+
+        /* Footer */
+        .page-footer {
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            padding: 22px 0;
+            text-align: center;
+            margin-top: auto;
+            box-shadow: 0 -4px 14px rgba(0, 63, 117, 0.15);
+        }
+
+        .page-footer p {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 500;
+            color: #f1f5f9;
+            letter-spacing: 0.3px;
+        }
+
+        /* Modal de Espera */
+        .modal-processing-content {
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
+            padding: 28px;
+            text-align: center;
+        }
+
+        .processing-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid var(--primary-blue);
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+            margin: 0 auto 16px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
 </head>
-<!-- NAVIDAD
-<marquee style="position: absolute; z-index: 100"><img src="img/Navidad.gif"></marquee>
--->
-   
+<body>
 
-<body style="background: #fff;"onLoad="redireccionar()" >
-  <main role="main" class="container">
-    <div class="row">
-      <!--Logo principal index -->
-      <div class="col-xs-12  col-md-5">
-        <img src="/img/logoLargo.png" class="img-responsive">
-      </div>
-      <!-- Texto descriptivo del index y juzgadi-->
-      <div class="col-xs-12  col-md-7">
-        <p style="text-align: center; font-size: 17px; font-weight: bold;">
-          <br>Consejo Superior de la Judicatura<br>
-          Direcci&oacute;n Ejecutiva Seccional de Administraci&oacute;n Judicial<br>
-          Cali - Valle del Cauca
-        </p>
-      </div>
-      
+    <!-- Cabecera Institucional Superior -->
+    <header class="institutional-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-12 col-md-4 text-center text-md-start mb-3 mb-md-0">
+                    <img src="/img/logoLargo.png" alt="Rama Judicial de Colombia" class="header-logo img-fluid">
+                </div>
+                <div class="col-12 col-md-8 text-center text-md-end header-titles">
+                    <h1>Rama Judicial del Poder Público</h1>
+                    <h2>Consejo Superior de la Judicatura • Dirección Ejecutiva Seccional</h2>
+                    <p><i class="fa-solid fa-location-dot me-1 text-primary"></i> Cali - Valle del Cauca • Centro de Servicios Judiciales SPOA</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal de Consulta -->
+    <main class="main-container">
+        <div class="form-card">
+            
+            <!-- Banner Azul Sólido -->
+            <div class="card-banner">
+                <h2>Centro de Servicios Judiciales para los Juzgados Penales Municipales y del Circuito de Cali</h2>
+                <h3>Consulta de Estado de Solicitudes de Audiencias Preliminares</h3>
+            </div>
+
+            <!-- Barra Superior de Avisos y Enlace al Formulario de Radicación -->
+            <div class="top-action-bar">
+                <div class="notice-badge-box">
+                    <span class="badge-info-clean"><i class="fa-solid fa-circle-info me-1"></i> Consulta en Línea</span>
+                    <p class="notice-text">
+                        Ingrese el <strong>número de radicado SPOA (23 dígitos)</strong> y el <strong>código de seguimiento</strong> asignado a su solicitud.
+                    </p>
+                </div>
+                <div>
+                    <a href="https://www.disajcali.gov.co/solicitud/ficha/preliminar" class="btn-radicar-solicitud">
+                        <i class="fa-solid fa-file-circle-plus"></i> Radicar Nueva Solicitud
+                    </a>
+                </div>
+            </div>
+
+            <!-- Mensajes de Sesión (Alertas Laravel) -->
+            <div class="px-4 pt-3">
+                @include('alerts.flash-message')
+                @include('../alerts.success')
+                @include('../alerts.request')
+            </div>
+
+            <!-- Cuerpo del Formulario -->
+            <div class="form-body">
+                <form id="MiFormulario" action="{{ route('publico.ficha.preliminar.consulta.resultado') }}" method="POST" novalidate>
+                    @csrf
+
+                    <div class="section-divider">
+                        <h4 class="section-divider-title"><i class="fa-solid fa-magnifying-glass"></i> Criterios de Búsqueda</h4>
+                        <div class="section-divider-line"></div>
+                    </div>
+
+                    <!-- Campo Radicado (23 Dígitos) -->
+                    <div class="field-group">
+                        <label class="field-label" for="nProceso">
+                            <span><i class="fa-solid fa-barcode text-primary me-1"></i> Número de Radicado SPOA (23 Dígitos) <span class="req-star">*</span></span>
+                            <span id="cantidad" class="radicado-badge pending"><i class="fa-solid fa-circle-exclamation"></i> 0 de 23 dígitos</span>
+                        </label>
+                        <input 
+                            class="custom-input @error('numero_radicado_proceso') is-invalid @enderror" 
+                            id="nProceso" 
+                            placeholder="Ej: 76001600012320260012300" 
+                            autocomplete="off" 
+                            type="text" 
+                            inputmode="numeric" 
+                            pattern="[0-9]*"
+                            maxlength="23"
+                            name="numero_radicado_proceso" 
+                            value="{{ old('numero_radicado_proceso') }}" 
+                            required>
+                        @error('numero_radicado_proceso')
+                            <div class="input-feedback-msg error"><i class="fa-solid fa-circle-xmark"></i> {{ $message }}</div>
+                        @enderror
+                        <div id="errorRadicado" class="input-feedback-msg error" style="display:none;"></div>
+                    </div>
+
+                    <!-- Campo Número de Seguimiento -->
+                    <div class="field-group">
+                        <label class="field-label" for="num_seguimiento">
+                            <span><i class="fa-solid fa-key text-primary me-1"></i> Código Único de Seguimiento <span class="req-star">*</span></span>
+                        </label>
+                        <input 
+                            class="custom-input @error('num_seguimiento') is-invalid @enderror" 
+                            placeholder="Ingrese el código suministrado al radicar (Ej: 9X3B7K2P4Q)" 
+                            autocomplete="off" 
+                            type="text" 
+                            name="num_seguimiento" 
+                            id="num_seguimiento" 
+                            value="{{ old('num_seguimiento') }}" 
+                            required>
+                        @error('num_seguimiento')
+                            <div class="input-feedback-msg error"><i class="fa-solid fa-circle-xmark"></i> {{ $message }}</div>
+                        @enderror
+                        <div id="errorSeguimiento" class="input-feedback-msg error" style="display:none;"></div>
+                    </div>
+
+                    <!-- Control de Seguridad Captcha (Mews) -->
+                    <div class="captcha-security-box">
+                        <label class="field-label justify-content-center mb-2" for="captcha">
+                            <span><i class="fa-solid fa-shield-halved text-primary me-1"></i> Ingrese los caracteres de la imagen de seguridad <span class="req-star">*</span></span>
+                        </label>
+                        
+                        <div class="captcha-flex-wrapper">
+                            <div class="captcha-img-container">
+                                <span class="captcha-img-span">{!! captcha_img() !!}</span>
+                            </div>
+                            <button type="button" class="btn-reload-captcha" id="reloadCaptcha" title="Cambiar código Captcha">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                            </button>
+                        </div>
+
+                        <input 
+                            id="captcha" 
+                            type="text" 
+                            class="custom-input captcha-input @error('captcha') is-invalid @enderror" 
+                            placeholder="CÓDIGO DE SEGURIDAD" 
+                            name="captcha" 
+                            maxlength="10" 
+                            required 
+                            autocomplete="off">
+
+                        @error('captcha')
+                            <div class="input-feedback-msg error justify-content-center mt-2"><i class="fa-solid fa-circle-xmark"></i> {{ $message }}</div>
+                        @enderror
+                        <div id="errorCaptcha" class="input-feedback-msg error justify-content-center mt-2" style="display:none;"></div>
+                    </div>
+
+                    <!-- Nota de Asistencia -->
+                    <p class="support-info-text">
+                        <i class="fa-solid fa-headset text-primary me-1"></i>
+                        Si su solicitud fue radicada hace más de 36 horas hábiles y no registra asignación de Juzgado, comuníquese a la línea <strong>(602) 898 6868 Ext. 2602</strong>.
+                    </p>
+
+                    <!-- Botón de Envío -->
+                    <div class="text-center mt-4 mb-2">
+                        <button id="btsubmit" class="btn-submit-form" type="submit">
+                            <i class="fa-solid fa-magnifying-glass" id="btnIcon"></i>
+                            <span id="btnText">Consultar Estado</span>
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal de Espera -->
+    <div class="modal fade" id="modalEspera" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-processing-content">
+                <div class="processing-spinner"></div>
+                <h4 style="font-weight: 800; color: #003f75; font-size: 18px; margin-bottom: 8px;">Consultando Estado...</h4>
+                <p style="color: #64748b; font-size: 14px; margin: 0;">Buscando la información de su solicitud en la base de datos oficial.</p>
+            </div>
+        </div>
     </div>
 
-        <div class="container-fluid">
-            
-            <div class="card">
-              <div class="card-body">
-                <div class="row justify-content-center">
-                <div class="col-md-12">
-                     
-                        <div class="card-header" style="background-color: #004182;color:white"><h4><center>CENTRO DE SERVICIOS JUDICIALES PARA LOS JUZGADOS PENALES MUNICIPALES Y DEL CIRCUITO DE CALI<br> VALLE DEL CAUCA</center></h4></div>
-                    
-                            <div class="row">
-                                <p><center><h4>CONSULTAR ESTADO DE LAS SOLICITUDES </h4></center> <br>
-                                 <p>
-                                    @include('alerts.flash-message')
-                                    @include('../alerts.success')
-                                    @include('../alerts.request')
-                                </p>
-                            </div>
-                            
-                           <hr>
-                            <form id="MiFormulario" class="was-validated" action="{{ route('publico.ficha.preliminar.consulta.resultado') }}" method="POST">
-    @csrf 
-                <div class="row">
-                    
-                    <div class="col-xs-12 col-sm-1"></div>
-                    <div class="col-xs-12 col-sm-10">
-                         <div class="row">
-                           <div class="col-xs-12 col-sm-6">
-                               <h5><strong> RADICACI&Oacute;N (23 D&iacute;gitos):</strong></h5>
-                           </div> 
-                           <div class="col-xs-12 col-sm-6">
-                               <input class="form-control  @error('numero_radicado_proceso') is-invalid @enderror" id="nProceso" min="1" placeholder="Ingrese número de radicado" autocomplete="off" type="number" name="numero_radicado_proceso" value="{{ old('numero_radicado_proceso') }}">
-@error('numero_radicado_proceso')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror
-                            <span id="cantidad">. </span>
-                           </div> 
-                        </div>
-                        <div class="row">
-                           <div class="col-xs-12 col-sm-6">
-                               <h5><strong>N&Uacute;MERO SEGUIMIENTO:</strong></h5>
-                           </div> 
-                           <div class="col-xs-12 col-sm-6">
-                              	<input class="form-control @error('num_seguimiento') is-invalid @enderror" placeholder="N&uacute;mero de Seguimiento" autocomplete="off" type="text" name="num_seguimiento" id="num_seguimiento" value="{{ old('num_seguimiento') }}">
-@error('num_seguimiento')
-    <div class="invalid-feedback">{{ $message }}</div>
-@enderror<br>
-                           </div> 
-                        </div>
-                        
-                         <hr>
-                         <div class="row">
-                              <div class="form-group">
-                                <div align="center" class="col-xs-12">
-                                    <div  class="g-recaptcha" data-sitekey="6LcOzHoeAAAAAJIayuDbVH0y1w_-qGb_OiR1om1U"></div>
-                                    <br>
-                                </div>
-                                <div align="center" class="col-xs-12">
-                                    @if ($errors->has('g-recaptcha-response'))
-                                    <span class="help-block text-danger" role="alert">
-                                        <strong style="color:red">El campo NO SOY UN ROBOT, es obligatorio <!--{{ $errors->first('g-recaptcha-response') }}--></strong>
-                                    </span>
-                                   @endif
-                                    
-                                </div>
-                                <br>
-                                <div>
-                                    <p>
-                                        <center>
-                                            Señor usuario, si pasadas 36 horas no le ha llegado correo electr&oacute;nico inform&aacute;ndole el número de Juzgado a quien le correspondio su solicitud, por favor comuníquese al siguiente número 6028986868 ext.2602.
-                                        </center>
-                                    </p>
-                                </div>
-                                <div id="mensaje-container">
-                                    <p id="mensaje"></p>
-                                </div>
-                                <div align="center" class="col-xs-12">
-                                    <button id="btsubmit" class="btn btn-success btn-block" style="text-align: center; background-color: #004182; color: #fff;" onclick="enviarFormulario()" type="submit">CONSULTAR ESTADO</button>
-                                    </form>
-                                    <div id="console" style="display:none">
-                                        <div class="alert alert-danger alert-dismissible" role="alert">
-                                            <i class="fa fa-cog fa-spin fa-3x fa-fw"></i>
-                                          <span class="sr-only">ESPERANDO RESPUESTA......</span>
-                                          
-                                        </div>
-                                    </div>
-                                    
-                                    <br>
-                                </div>
-                                
-                            </div>
-                           
-                 </div>     
-            
-          
-                
-            </div>
-            <div class="col-xs-12 col-sm-1"></div>
-            
+    <!-- Pie de Página Institucional -->
+    <footer class="page-footer">
+        <div class="container">
+            <p>
+                Consejo Superior de la Judicatura • Dirección Ejecutiva Seccional de Administración Judicial de Cali<br>
+                Centro de Servicios Judiciales del Sistema Penal Acusatorio • Todos los derechos reservados.
+            </p>
         </div>
-        
-         <!-- Modal de espera -->
-        <div class="modal" id="modalEspera" tabindex="-1" role="dialog">
-            <div class="modal-dialog" role="document">
-                <div class="modal-content">
-                    <div class="modal-body">
-                        <p><center> Enviando formulario.....</center></p>
-                    </div>
-                </div>
-            </div>
-        </div>                   
-                        
-                </div>
-            </div>
-              </div>
-            </div>
-            
-        </div>
+    </footer>
 
+    <!-- Scripts de Interacción y Validaciones -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
 
-<script>
-// Obtenemos todos los campos de entrada
-const inputs = document.querySelectorAll('input');
+            const form = document.getElementById('MiFormulario');
+            const btnSubmit = document.getElementById('btsubmit');
+            const btnText = document.getElementById('btnText');
+            const btnIcon = document.getElementById('btnIcon');
+            const modalEspera = new bootstrap.Modal(document.getElementById('modalEspera'));
 
-// Iteramos sobre cada campo y agregamos un evento 'input' para convertir el texto a mayúsculas
-inputs.forEach(input => {
-    input.addEventListener('input', function() {
-        this.value = this.value.toUpperCase();
-    });
-});
-</script>
+            // 1. Mayúsculas automáticas en inputs de texto (excepto el captcha)
+            const textInputs = document.querySelectorAll('input[type="text"]');
+            textInputs.forEach(input => {
+                if (input.id === 'captcha' || input.name === 'captcha') return;
+                input.addEventListener('input', function () {
+                    this.value = this.value.toUpperCase();
+                });
+            });
 
+            // 2. Validación y contador del Radicado (23 dígitos numéricos)
+            const nProceso = document.getElementById('nProceso');
+            const badgeCantidad = document.getElementById('cantidad');
+            const errorRadicado = document.getElementById('errorRadicado');
 
-<script>
-     /*LIMITAR A SOLO 23 DIGITOS EL NUMERO DEL RADICADO DEL PROCESO*/
-    var input = document.getElementById('nProceso');
-    input.addEventListener('input', function() {
-        if (this.value.length > 23)
-            this.value = this.value.slice(0, 23);
-    })
+            nProceso.addEventListener('input', function () {
+                this.value = this.value.replace(/[^0-9]/g, '');
+                if (this.value.length > 23) {
+                    this.value = this.value.slice(0, 23);
+                }
 
+                const length = this.value.length;
+                if (length === 23) {
+                    badgeCantidad.className = 'radicado-badge complete';
+                    badgeCantidad.innerHTML = '<i class="fa-solid fa-circle-check"></i> 23 de 23 dígitos (Completo)';
+                    this.classList.remove('is-invalid');
+                    this.classList.add('is-valid');
+                    errorRadicado.style.display = 'none';
+                } else {
+                    badgeCantidad.className = 'radicado-badge pending';
+                    badgeCantidad.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${length} de 23 dígitos`;
+                    this.classList.remove('is-valid');
+                    if (length > 0) {
+                        this.classList.add('is-invalid');
+                        errorRadicado.style.display = 'flex';
+                        errorRadicado.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> El radicado debe tener exactamente 23 dígitos numéricos.';
+                    } else {
+                        this.classList.remove('is-invalid');
+                        errorRadicado.style.display = 'none';
+                    }
+                }
+            });
 
-    //verificar los 23 digitos
-    var input = document.getElementById('nProceso');
-    input.addEventListener('input', function() {
-        var maxLength = 23;
-        if (this.value.length > 23) {
-            document.getElementById("cantidad").innerHTML = '<strong> <span style="color: red;">' + this.value.length + ' de ' + maxLength + ' d&iacute;gitos</span></strong>';
-        }
-        if (this.value.length === 23) {
-            document.getElementById("cantidad").innerHTML = '<strong> <span style="color: green;">' + ' Ya esta completo los ' + maxLength + ' d&iacute;gitos</span></strong>';
-        } else {
-            document.getElementById("cantidad").innerHTML = '<strong> <span style="color: red;">' + this.value.length + ' de ' + maxLength + ' d&iacute;gitos</span></strong>';
-        }
-    })
-    
+            // 3. Recarga de Captcha con Animación
+            const reloadBtn = document.getElementById('reloadCaptcha');
+            if (reloadBtn) {
+                reloadBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const icon = this.querySelector('i');
+                    if (icon) icon.classList.add('fa-spin');
 
-</script>
+                    const img = document.querySelector('.captcha-img-span img');
+                    if (img) {
+                        const baseUrl = img.src.split('?')[0];
+                        img.src = baseUrl + '?' + Math.random();
+                    }
 
-
- <!--script type="text/javascript">
-    // usando javascript
-    window.addEventListener("load", function() {
-    input = document.getElementById("btsubmit");
-    input.addEventListener("click", clicked, false);
-    
-});
-function clicked() {
-    
-document.getElementById("btsubmit").disabled = true;
-setTimeout(function() {
-    $('#btsubmit').prop('disabled', false);
-  }, 12000);
-  document.getElementById("console").style.display = "block";
- setTimeout(function() {
-    document.getElementById("console").style.display = "none";
-  }, 12000); 
-  
-  
-}
-
-</script-->
-
- </main>
-
-
-  
-
-  
-<!-- REQUIRED JS SCRIPTS   onClick="this.disabled=true"-->
-
-<!-- jQuery 3 -->
-<script src="js/jquery-3.2.1.min.js"></script> 
-<script src="adminlte/bower_components/jquery/dist/jquery.min.js"></script> 
-<script src="adminlte/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
-<script src="adminlte/bower_components/datatables.net/js/jquery.dataTables.min.js"></script> 
-<script src="adminlte/bower_components/datatables.net-bs/js/dataTables.bootstrap.min.js"></script> 
-<script src="adminlte/dist/js/adminlte.min.js"></script>
-<script src="/gallery/galeria/light-gallery/js/lightgallery-all.js"></script>
-<!-- Custom Js -->
-<script src="/gallery/galeria/image-gallery.js"></script>
-<!--<script src="/js/ingreso/contadorVisitas.js"></script>-->
-<script src="https://cdn.rawgit.com/alertifyjs/alertify.js/v1.0.10/dist/js/alertify.js"></script>
-<script language="JavaScript">
-  function redireccionar() {
-    setTimeout("location.href='https://www.disajcali.gov.co/solicitud/ficha/preliminar", 900000000);
-  }
-</script>
-
-<script>
-document.getElementById('file_anexo').onchange = function() {
-    var archivo = this.files[0];
-    var maxSize = 20 * 1024 * 1024;
-
-    if (archivo.size > maxSize) {
-        alert('El tamaño del archivo es demasiado grande. Por favor, seleccione un archivo más pequeño.');
-        this.value = ''; // Limpiar el campo de archivo
-    }
-};
-</script>
-
-<script>
-
-
-    function enviarFormulario() {
-        // Mostrar el modal de espera
-        $('#modalEspera').modal('show');
-        
-        setTimeout(function() {
-                $('#modalEspera').modal('hide');
-            }, 5000);
-
-        // Obtener los datos del formulario
-        var formData = new FormData(document.getElementById('MiFormulario'));
-        
-        var url = formData.attr('action');
-        var data = formData.serialize();
-        
-        
-        // Enviar la solicitud al controlador
-        $.ajax({
-            url: url,
-            type: 'POST',
-            data: data,
-            contentType: false,
-            processData: false,
-            success: function(response) {
-                // Manejar la respuesta del controlador
-
-                // Cerrar el modal de espera
-                $('#modalEspera').modal('hide');
-            },
-            error: function(error) {
-                // Manejar errores
-
-                // Cerrar el modal de espera
-                $('#modalEspera').modal('hide');
+                    setTimeout(() => {
+                        if (icon) icon.classList.remove('fa-spin');
+                    }, 400);
+                });
             }
+
+            // 4. Helper de validación de campos
+            function validateField(element, errorId, errorMsg) {
+                const errorContainer = document.getElementById(errorId);
+                if (!element.value || element.value.trim() === '') {
+                    element.classList.remove('is-valid');
+                    element.classList.add('is-invalid');
+                    if (errorContainer) {
+                        errorContainer.style.display = 'flex';
+                        errorContainer.innerHTML = `<i class="fa-solid fa-circle-xmark"></i> ${errorMsg}`;
+                    }
+                    return false;
+                } else {
+                    element.classList.remove('is-invalid');
+                    element.classList.add('is-valid');
+                    if (errorContainer) {
+                        errorContainer.style.display = 'none';
+                    }
+                    return true;
+                }
+            }
+
+            document.getElementById('num_seguimiento').addEventListener('blur', function() {
+                validateField(this, 'errorSeguimiento', 'El código de seguimiento es obligatorio.');
+            });
+
+            document.getElementById('captcha').addEventListener('blur', function() {
+                validateField(this, 'errorCaptcha', 'Ingrese el código de seguridad de la imagen.');
+            });
+
+            // 5. Validación General antes del Envío
+            form.addEventListener('submit', function (e) {
+                let isValid = true;
+                let firstInvalidElement = null;
+
+                // Validar Radicado (23 dígitos)
+                if (nProceso.value.trim().length !== 23) {
+                    nProceso.classList.add('is-invalid');
+                    errorRadicado.style.display = 'flex';
+                    errorRadicado.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> El radicado debe tener exactamente 23 dígitos numéricos.';
+                    if (!firstInvalidElement) firstInvalidElement = nProceso;
+                    isValid = false;
+                }
+
+                // Validar Seguimiento
+                const segInput = document.getElementById('num_seguimiento');
+                if (!validateField(segInput, 'errorSeguimiento', 'El código de seguimiento es obligatorio.')) {
+                    if (!firstInvalidElement) firstInvalidElement = segInput;
+                    isValid = false;
+                }
+
+                // Validar Captcha
+                const captchaInput = document.getElementById('captcha');
+                if (!validateField(captchaInput, 'errorCaptcha', 'Ingrese el código de seguridad de la imagen.')) {
+                    if (!firstInvalidElement) firstInvalidElement = captchaInput;
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                    if (firstInvalidElement) {
+                        firstInvalidElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        if (typeof firstInvalidElement.focus === 'function') {
+                            firstInvalidElement.focus();
+                        }
+                    }
+                    Swal.fire({
+                        title: 'Campos incompletos',
+                        text: 'Por favor complete correctamente los campos señalados en rojo.',
+                        icon: 'error',
+                        confirmButtonText: 'Entendido',
+                        confirmButtonColor: '#003f75',
+                        background: '#ffffff'
+                    });
+                    return false;
+                }
+
+                // Deshabilitar botón y mostrar modal de espera
+                btnSubmit.disabled = true;
+                btnText.textContent = 'Consultando estado...';
+                btnIcon.className = 'fa-solid fa-spinner fa-spin';
+                modalEspera.show();
+            });
+
         });
-    }
-</script>
+    </script>
 
-@stack('scripts')
 </body>
-
 </html>
-
-

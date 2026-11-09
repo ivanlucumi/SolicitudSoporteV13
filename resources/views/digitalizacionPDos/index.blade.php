@@ -116,7 +116,7 @@
 			</tbody>
 			@endforeach
 	</table>
-	{!! $digitalizado->appends(Request::all())->links() !!}
+	{!! $digitalizado->appends(request()->all())->links() !!}
 </div>
 
 <script src="/js/jquery.js"></script>

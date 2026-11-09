@@ -88,7 +88,9 @@
                                     <select class="form-control select2-tags @error('delito') is-invalid @enderror" style="width:100%" name="delito" id="delito">
                                         <option value="">Seleccione o escriba Delito</option>
                                         @foreach($delitos as $key => $value)
-                                            <option value="{{ $key }}" @selected(old('delito') == $key)>{{ $value }}</option>
+                                            @if(is_scalar($value) && is_scalar($key))
+                                                <option value="{{ (string)$key }}" @selected(old('delito') == $key)>{{ (string)$value }}</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     @error('delito')
@@ -98,11 +100,29 @@
                             </div>
                             <div class="col-xs-12 col-sm-6">
                                 <div class="form-group-modern">
-                                    <label for="tipo_expediente">Tipo de Proceso</label>
-                                    <select class="form-control select2-tags @error('tipo_expediente') is-invalid @enderror" style="width:100%" name="tipo_expediente" id="tipo_expediente">
-                                        <option value="">Seleccione o escriba Tipo Proceso</option>
-                                        @foreach($tproceso as $key => $value)
-                                            <option value="{{ $key }}" @selected(old('tipo_expediente') == $key)>{{ $value }}</option>
+                                    <label for="tipo_expediente">Tipo de Proceso <span class="req">*</span></label>
+                                    @php
+                                        $normStr = function($str) {
+                                            $str = mb_strtoupper(trim((string)$str), 'UTF-8');
+                                            return strtr($str, [
+                                                'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U',
+                                                'À' => 'A', 'È' => 'E', 'Ì' => 'I', 'Ò' => 'O', 'Ù' => 'U'
+                                            ]);
+                                        };
+                                        $valTipoOld = old('tipo_expediente', '');
+                                        $normValTipoOld = $normStr($valTipoOld);
+                                        $listaTipoProceso = !empty($tproceso) ? $tproceso : [
+                                            'FÍSICO'  => 'FÍSICO',
+                                            'DIGITAL' => 'DIGITAL',
+                                            'HIBRIDO' => 'HIBRIDO',
+                                        ];
+                                    @endphp
+                                    <select class="form-control select2 @error('tipo_expediente') is-invalid @enderror" style="width:100%" name="tipo_expediente" id="tipo_expediente" required>
+                                        <option value="">Seleccione Tipo de Proceso</option>
+                                        @foreach($listaTipoProceso as $key => $value)
+                                            @if(is_scalar($value) && is_scalar($key))
+                                                <option value="{{ (string)$key }}" @selected($normValTipoOld !== '' && ($valTipoOld == $key || $normValTipoOld === $normStr($key)))>{{ (string)$value }}</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     @error('tipo_expediente')
@@ -125,7 +145,9 @@
                                     <select class="form-control select2-tags @error('sede') is-invalid @enderror" style="width:100%" name="sede" id="sede" required>
                                         <option value="">Seleccione o escriba Sede</option>
                                         @foreach($sedes as $key => $value)
-                                            <option value="{{ $key }}" @selected(old('sede') == $key)>{{ $value }}</option>
+                                            @if(is_scalar($value) && is_scalar($key))
+                                                <option value="{{ (string)$key }}" @selected(old('sede') == $key)>{{ (string)$value }}</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     @error('sede')
@@ -139,7 +161,9 @@
                                     <select class="form-control select2-tags @error('almacenado_en') is-invalid @enderror" style="width:100%" name="almacenado_en" id="almacenado_en">
                                         <option value="">Seleccione o escriba Tipo Empaque</option>
                                         @foreach($empaque as $key => $value)
-                                            <option value="{{ $key }}" @selected(old('almacenado_en') == $key)>{{ $value }}</option>
+                                            @if(is_scalar($value) && is_scalar($key))
+                                                <option value="{{ (string)$key }}" @selected(old('almacenado_en') == $key)>{{ (string)$value }}</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     @error('almacenado_en')
@@ -153,7 +177,9 @@
                                     <select class="form-control select2-tags @error('no_caja') is-invalid @enderror" style="width:100%" name="no_caja" id="no_caja">
                                         <option value="">Seleccione o escriba No. Caja</option>
                                         @foreach($cajas as $key => $value)
-                                            <option value="{{ $key }}" @selected(old('no_caja') == $key)>{{ $value }}</option>
+                                            @if(is_scalar($value) && is_scalar($key))
+                                                <option value="{{ (string)$key }}" @selected(old('no_caja') == $key)>{{ (string)$value }}</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     @error('no_caja')
@@ -206,7 +232,9 @@
                                     <select class="form-control select2-tags @error('asunto_archivo') is-invalid @enderror" style="width:100%" name="asunto_archivo" id="asunto_archivo">
                                         <option value="">Seleccione o escriba Asunto</option>
                                         @foreach($asuntarchivo as $key => $value)
-                                            <option value="{{ $key }}" @selected(old('asunto_archivo') == $key)>{{ $value }}</option>
+                                            @if(is_scalar($value) && is_scalar($key))
+                                                <option value="{{ (string)$key }}" @selected(old('asunto_archivo') == $key)>{{ (string)$value }}</option>
+                                            @endif
                                         @endforeach
                                     </select>
                                     @error('asunto_archivo')

@@ -21,9 +21,7 @@ scratch. This page gets rid of all links and provides the needed markup only.
       <![endif]-->
   <script src="https://cdn.jsdelivr.net/npm/vue"></script>
   <title>Mesa de Trabajo</title>
-  
-  <script src='https://www.google.com/recaptcha/api.js'></script>
-   <script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&render=explicit"async defer></script>
+
 
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Material+Icons">

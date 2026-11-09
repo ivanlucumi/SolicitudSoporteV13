@@ -26,13 +26,20 @@ class CertificacionController extends Controller
 
     public function enviar(Request $request)
     {
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
         // VALIDACIÓN
         $request->validate([
-            'g-recaptcha-response' => 'required|captcha',
+            'captcha'        => 'required|captcha',
             'identificacion' => 'required|numeric',
             'eps'            => 'required|string',
             'pension'        => 'required|string',
             'correo'         => 'required|email'
+        ], [
+            'captcha.required' => 'El código de seguridad (Captcha) es obligatorio.',
+            'captcha.captcha'  => 'El código de seguridad ingresado es incorrecto.'
         ]);
         
         DB::beginTransaction();

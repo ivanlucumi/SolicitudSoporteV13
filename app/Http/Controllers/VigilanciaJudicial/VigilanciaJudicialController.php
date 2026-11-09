@@ -41,24 +41,31 @@ class VigilanciaJudicialController extends Controller
        // dd($request->all());
         
     
-            // ✅ VALIDACIÓN
-            $request->validate([
-                'g-recaptcha-response' => 'required|captcha',
-                'tipo_solicitante'=>'required|max:30',
-                'nombre_apellido'=>'required|max:150',
-                'cedula'=>'required|max:15',
-                'direccion'=>'required|max:100',
-                'correo'=>'required|max:150',
-                'telefono'=>'required|max:30',
-                'barrio'=>'required|max:100',
-                'municipio'=>'required|max:100',
-                'codigo_despacho'=>'required|max:15',
-                'tipo_proceso'=>'required|max:200',
-                'num_radicado'=>'required|numeric|digits:23',
-                'demandante'=>'required|max:200',
-                'demandado'=>'required|max:200',
-                'tratamientoDeDatos'=>'required',
-            ]);
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
+        // ✅ VALIDACIÓN
+        $request->validate([
+            'captcha' => 'required|captcha',
+            'tipo_solicitante'=>'required|max:30',
+            'nombre_apellido'=>'required|max:150',
+            'cedula'=>'required|max:15',
+            'direccion'=>'required|max:100',
+            'correo'=>'required|max:150',
+            'telefono'=>'required|max:30',
+            'barrio'=>'required|max:100',
+            'municipio'=>'required|max:100',
+            'codigo_despacho'=>'required|max:15',
+            'tipo_proceso'=>'required|max:200',
+            'num_radicado'=>'required|numeric|digits:23',
+            'demandante'=>'required|max:200',
+            'demandado'=>'required|max:200',
+            'tratamientoDeDatos'=>'required',
+        ], [
+            'captcha.required' => 'El código de seguridad (Captcha) es obligatorio.',
+            'captcha.captcha'  => 'El código de seguridad ingresado es incorrecto.'
+        ]);
             
             DB::beginTransaction();
     

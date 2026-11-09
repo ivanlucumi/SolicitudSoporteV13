@@ -44,6 +44,10 @@ use App\Models\ControlIngreso;
 use App\Models\Contador;
 use Carbon\Carbon;
 
+use SolicitudSoporte\Models\Inspeccion;
+use SolicitudSoporte\Models\Parqueadero;
+
+use Barryvdh\DomPDF\Facade as PDF;
 
 use Illuminate\Support\Facades\Http;
 use GuzzleHttp\Cookie\CookieJar;
@@ -174,10 +178,16 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
         //$banner       =  Banner::bannerIndex();
         $noticia      =  Noticias::noticiasIndex();
         $especial     =  Especial::especilIndex();
-        $actualizarN  =  Noticias::actualizarEstadoN();
-        $actualizarB  =  Banner::actualizarEstadoB();
-        $actualizarE  =  Especial::actualizarEstadoE();
-        //dd($banner);
+        app()->terminating(function () {
+            try {
+                Noticias::actualizarEstadoN();
+                Banner::actualizarEstadoB();
+                Especial::actualizarEstadoE();
+            } catch (\Throwable $e) {
+                // Ignore background errors
+            }
+        });
+
         return view('principal', compact('banner','noticia','especial','global','diaria','ip'));
     }
     
@@ -259,10 +269,15 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
        // $banner       =  Banner::bannerIndexBienestar();
         $noticia      =  Noticias::noticiasIndex();
         $especial     =  Especial::especilIndex();
-        $actualizarN  =  Noticias::actualizarEstadoN();
-        $actualizarB  =  Banner::actualizarEstadoB();
-        $actualizarE  =  Especial::actualizarEstadoE();
-        //dd($banner);
+        app()->terminating(function () {
+            try {
+                Noticias::actualizarEstadoN();
+                Banner::actualizarEstadoB();
+                Especial::actualizarEstadoE();
+            } catch (\Throwable $e) {
+                // Ignore background errors
+            }
+        });
         
         //$lastUpdated = optional($banner->max('updated_at'))->toDateTimeString();
         $lastUpdated = optional($banner->max('updated_at'))->toDateTimeString() ?? '';
@@ -691,6 +706,18 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
     }
     
     public function regionCaliSave(Request $request){
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+        if ($request->has('captcha')) {
+            $this->validate($request, [
+                'captcha' => 'required|captcha'
+            ], [
+                'captcha.required' => 'El código de seguridad (Captcha) es obligatorio.',
+                'captcha.captcha' => 'El código de seguridad ingresado es incorrecto.'
+            ]);
+        }
+
         $this->validate($request , [
 						 'nombre_completo' => 'required',
                          'ciudad_trabajo' => 'required',
@@ -1079,5 +1106,23 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
         return response()->download($disk->path($filename));
     }
     
+    public function exportarPdf($id)
+    {
+        $inspeccion = Inspeccion::with(['detalles', 'conductor'])->findOrFail($id);
+        
+        $vehiculo = Parqueadero::where('placa', $inspeccion->placa)->where('estado', 'ACTIVO')->first();
+        $detallesAgrupados = $inspeccion->detalles->groupBy('grupo');
 
+        if ($inspeccion->tipo_vehiculo === 'MOTOCICLETA') {
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('monitoreo.conductores.pdf_moto', compact('inspeccion', 'vehiculo', 'detallesAgrupados'))
+                       ->setPaper('legal', 'portrait')
+                       ->setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => true]);
+            return $pdf->download('inspeccion_moto_'.$inspeccion->placa.'.pdf');
+        } else {
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('monitoreo.conductores.pdf_carro', compact('inspeccion', 'vehiculo', 'detallesAgrupados'))
+                       ->setPaper('legal', 'portrait')
+                       ->setOptions(['isHtml5ParserEnabled' => true, 'isRemoteEnabled' => true]);
+            return $pdf->download('inspeccion_carro_'.$inspeccion->placa.'.pdf');
+        }
+    }
 }

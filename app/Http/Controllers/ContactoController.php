@@ -54,6 +54,10 @@ class ContactoController extends Controller
 
     public function storePqrsdf(Request $request)
     {
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
         // VALIDACIÓN
         $data = $request->validate([
             'tipo'              => 'required|string',
@@ -67,7 +71,10 @@ class ContactoController extends Controller
             'mensaje'           => 'required|string',
             'anexo'             => 'nullable|file|max:2048', // 2 MB
             'correo_confirmacion' => 'required|same:correo',
-            'g-recaptcha-response' => 'required|captcha',
+            'captcha'           => 'required|captcha',
+        ], [
+            'captcha.required'  => 'El código de seguridad (Captcha) es obligatorio.',
+            'captcha.captcha'   => 'El código de seguridad ingresado es incorrecto.',
         ]);
 
         // ENVÍO DE CORREO DIRECTO

@@ -38,9 +38,17 @@ class ConsultaPastoController extends Controller
         
         //dd($request->all());
         
-        // Validar el correo electrónico
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
+        // Validar el correo electrónico y captcha
         $request->validate([
-            'email' => 'required|email|regex:/@cendoj.ramajudicial.gov.co$/'
+            'email' => 'required|email|regex:/@cendoj.ramajudicial.gov.co$/',
+            'captcha' => 'required|captcha'
+        ], [
+            'captcha.required' => 'El código de seguridad (Captcha) es obligatorio.',
+            'captcha.captcha' => 'El código de seguridad ingresado es incorrecto.'
         ]);
 
         // Generar el código y guardarlo en la base de datos, asociado con el email

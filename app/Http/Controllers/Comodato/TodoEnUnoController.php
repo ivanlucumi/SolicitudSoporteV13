@@ -37,7 +37,7 @@ class TodoEnUnoController extends Controller
 {
     public function __construct(){
         $this->middleware('auth');
-        $this->middleware('Uticom');
+        $this->middleware('tecnico');
         //$this->middleware('cambiopass');
         //$this->middleware('administrador');
         

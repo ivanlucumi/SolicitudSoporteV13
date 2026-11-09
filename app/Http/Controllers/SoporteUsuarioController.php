@@ -144,16 +144,74 @@ class SoporteUsuarioController extends Controller
          return redirect()->route('tramitar.soporte.servicio', $id);
     }
     
-    public function PendienteFirma(){
-        
-        if( auth()->user()->tipo_rol == 'COORDINADOR'){
-         $soportes = SoporteUsuario::where('estado_soporte','PENDIENTE_FIRMA')->get();   
-        }else{
-         $soportes = SoporteUsuario::where('estado_soporte','PENDIENTE_FIRMA')->where("tecnico_id",  auth()->user()->id)->get();  
-         //dd($soportes, auth()->user()->id);
+    public function PendienteFirma(Request $request)
+    {
+        $user = auth()->user();
+        $esCoordinador = ($user->tipo_rol === 'COORDINADOR' || (string)$user->rol === '1' || $user->email === 'tecnicosoporte@disajcali.gov.co');
+        $verTodos = $esCoordinador && $request->get('ver') === 'todos';
+
+        // 1. Filtrar soportes cuya columna 'firma' esté vacía (NULL o sin contenido)
+        $query = SoporteUsuario::where(function ($q) {
+            $q->whereNull('firma')
+              ->orWhere('firma', '')
+              ->orWhereRaw("TRIM(IFNULL(firma, '')) = ''");
+        })
+        // 2. Solo requerimientos que no hayan sido cerrados
+        ->where(function ($q) {
+            $q->where('estado_soporte', 'PENDIENTE_FIRMA')
+              ->orWhere('estado_soporte', 'PENDIENTE');
+        });
+
+        // 3. El usuario solo puede ver sus propias solicitudes y requerimientos
+        if (!$verTodos) {
+            $query->where(function ($q) use ($user) {
+                $q->where('tecnico_id', $user->id);
+                if (!empty($user->name)) {
+                    $q->orWhere('nombre_tecnico', 'like', '%' . $user->name . '%');
+                }
+            });
         }
-        return view('soporte.PendienteFirma',compact('soportes'));
-        
+
+        $soportes = $query->orderBy('id', 'desc')->get();
+
+        return view('soporte.PendienteFirma', compact('soportes', 'esCoordinador', 'verTodos'));
+    }
+
+    public function eliminarSoporte($id)
+    {
+        try {
+            $soporte = SoporteUsuario::findOrFail($id);
+            $user = auth()->user();
+            $esCoordinador = ($user->tipo_rol === 'COORDINADOR' || (string)$user->rol === '1' || $user->email === 'tecnicosoporte@disajcali.gov.co');
+
+            // 1. Validar que el caso pertenezca al técnico autenticado (o coordinador/admin)
+            $esPropio = ((int)$soporte->tecnico_id === (int)$user->id) ||
+                        (!empty($soporte->nombre_tecnico) && !empty($user->name) && stripos($soporte->nombre_tecnico, $user->name) !== false);
+
+            if (!$esCoordinador && !$esPropio) {
+                Session::flash('error', 'No tiene permisos para eliminar este soporte. Solo el técnico que creó el caso puede eliminarlo.');
+                Session::flash('message-error', 'No tiene permisos para eliminar este soporte. Solo el técnico que creó el caso puede eliminarlo.');
+                return redirect()->back()->with('error', 'No tiene permisos para eliminar este soporte. Solo el técnico que creó el caso puede eliminarlo.');
+            }
+
+            // 2. Validar que el caso esté pendiente por firma (no cerrado y con columna firma vacía)
+            $firmaVacia = empty($soporte->firma) || trim((string)$soporte->firma) === '';
+            if ($soporte->estado_soporte === 'CERRADO' || !$firmaVacia) {
+                Session::flash('error', 'No es posible eliminar el caso ' . $soporte->num_caso . ' porque ya ha sido cerrado o firmado.');
+                Session::flash('message-error', 'No es posible eliminar el caso ' . $soporte->num_caso . ' porque ya ha sido cerrado o firmado.');
+                return redirect()->back()->with('error', 'No es posible eliminar el caso ' . $soporte->num_caso . ' porque ya ha sido cerrado o firmado.');
+            }
+
+            $numCaso = $soporte->num_caso;
+            $soporte->delete();
+
+            Session::flash('success', 'El caso ' . $numCaso . ' ha sido eliminado correctamente.');
+            Session::flash('message', 'El caso ' . $numCaso . ' ha sido eliminado correctamente.');
+            return redirect()->back()->with('success', 'El caso ' . $numCaso . ' ha sido eliminado correctamente.');
+        } catch (\Throwable $e) {
+            Session::flash('error', 'Error al procesar la eliminación del soporte: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Error al procesar la eliminación del soporte.');
+        }
     }
     
      public function formularioSinCaso(){
@@ -270,18 +328,31 @@ class SoporteUsuarioController extends Controller
     }
     
 
-    public function listadoServicios(){
-        $tecnicos = User::where('rol',17)->pluck('name','id');
-        $soportes = SoporteUsuario::where('estado_soporte','PENDIENTE')->get();
-        
-        //dd($soportes);
-        if( auth()->user()->tipo_rol == 'COORDINADOR'){
-         $soportes = SoporteUsuario::where('estado_soporte','PENDIENTE')->get();   
-        }else{
-         $soportes = SoporteUsuario::where('estado_soporte','PENDIENTE')->where("tecnico_id",  auth()->user()->id)->get();  
-         //dd($soportes, auth()->user()->id);
+    public function listadoServicios(Request $request)
+    {
+        $user = auth()->user();
+        $esCoordinador = ($user->tipo_rol === 'COORDINADOR' || (string)$user->rol === '1' || $user->email === 'tecnicosoporte@disajcali.gov.co');
+        $verTodos = $esCoordinador && $request->get('ver') === 'todos';
+
+        $tecnicos = User::whereIn('rol', [2, 17])
+            ->select(DB::raw("CONCAT(name, ' ', IFNULL(lastname, '')) as full_name"), 'id')
+            ->pluck('full_name', 'id');
+
+        $query = SoporteUsuario::whereIn('estado_soporte', ['PENDIENTE', 'PENDIENTE_FIRMA']);
+
+        // El técnico solo debe ver sus propias solicitudes (búsqueda por tecnico_id = user->id, igual que en pendiente de firma)
+        if (!$verTodos) {
+            $query->where(function ($q) use ($user) {
+                $q->where('tecnico_id', $user->id);
+                if (!empty($user->name)) {
+                    $q->orWhere('nombre_tecnico', 'like', '%' . $user->name . '%');
+                }
+            });
         }
-        return view('soporte.listadoSoportes',compact('soportes','tecnicos'));
+
+        $soportes = $query->orderBy('id', 'desc')->get();
+
+        return view('soporte.listadoSoportes', compact('soportes', 'tecnicos', 'esCoordinador', 'verTodos'));
     }
     public function ServiciosAtendidos(){
         $soportes = SoporteUsuario::orderBy('created_at','ASC')

@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Artisan;
 use App\Http\Controllers\Audiencias\SolicitudAudienciaController;
 use App\Http\Controllers\PrincipalController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Administrador\HistorialSolicitudesController;
 use App\Http\Controllers\ControlDigitalizacionController;
 use App\Http\Controllers\ControlDigitalizacionPDosController;
@@ -675,20 +676,23 @@ Route::group(['prefix' => 'registro/expedientes'], function()
     Route::get('/consultar/expediente/{id}', [EstadoExpedienteController::class,'consulta'])->name('expediente.consulta');
     Route::get('/consultar/expediente/libre/{id}', [EstadoExpedienteController::class,'consultaExpediente'])->name('expediente.consulta.libre');
     //
-    Route::post('/terminar/prestamo', [EstadoExpedienteController::class,'finalizarPrestamo'])->name('soltar.prestamo');
-
-    Route::post('/prestamo', [EstadoExpedienteController::class,'registro_prestamos'])->name('expediente.registrar.prestamo');
     Route::get('/expedientes', [EstadoExpedienteController::class,'registro_expedientes'])->name('expediente.registrar.expediente');
-    Route::post('/registrar/expedientes', [EstadoExpedienteController::class,'save_registro_expedientes'])->name('expediente.save.expediente');
     Route::get('/importaciones', [EstadoExpedienteController::class,'historialImportaciones'])->name('expediente.importaciones');
-    Route::post('/importar/expedientes', [EstadoExpedienteController::class,'importarExcel'])->name('expediente.importar.excel');
     Route::get('/plantilla/expedientes', [EstadoExpedienteController::class,'descargarPlantilla'])->name('expediente.descargar.plantilla');
-    Route::get('/editar/expedientes/{id}', [EstadoExpedienteController::class,'editar_registro_expedientes'])->name('expediente.editar.expediente');
-    Route::put('/actualizar/expedientes/{id}', [EstadoExpedienteController::class,'update_registro_expedientes'])->name('expediente.actualizar.expediente');
     Route::get('/historial/prestamo', [EstadoExpedienteController::class,'historial_prestamos'])->name('expediente.historial.prestamo');
     Route::get('/historial/prestamo/excel', [EstadoExpedienteController::class,'exportar_historial_prestamos'])->name('expediente.historial.prestamo.excel');
+
+    // Rutas de acción y gestión de expedientes (protegidas por middleware en EstadoExpedienteController)
+    Route::post('/terminar/prestamo', [EstadoExpedienteController::class,'finalizarPrestamo'])->name('soltar.prestamo');
+    Route::post('/prestamo', [EstadoExpedienteController::class,'registro_prestamos'])->name('expediente.registrar.prestamo');
+    Route::post('/registrar/expedientes', [EstadoExpedienteController::class,'save_registro_expedientes'])->name('expediente.save.expediente');
+    Route::post('/importar/expedientes', [EstadoExpedienteController::class,'importarExcel'])->name('expediente.importar.excel');
+    Route::get('/editar/expedientes/{id}', [EstadoExpedienteController::class,'editar_registro_expedientes'])->name('expediente.editar.expediente');
+    Route::get('/ajax/cajas', [EstadoExpedienteController::class, 'ajaxBuscarCajas'])->name('expediente.ajax.cajas');
+    Route::get('/ajax/delitos', [EstadoExpedienteController::class, 'ajaxBuscarDelitos'])->name('expediente.ajax.delitos');
+    Route::put('/actualizar/expedientes/{id}', [EstadoExpedienteController::class,'update_registro_expedientes'])->name('expediente.actualizar.expediente');
     Route::post('/unificar', [EstadoExpedienteController::class, 'unificarExpedientes'])->name('expediente.unificar');
-	Route::post('eliminar/expediente/',        [EstadoExpedienteController::class,'destroy'])->name('delete.registro.expediente');
+    Route::post('eliminar/expediente/', [EstadoExpedienteController::class,'destroy'])->name('delete.registro.expediente');
 });
 
 
@@ -754,12 +758,11 @@ Route::post('/formulario/censo/electoral', [EleccionController::class,'index'])-
 //FICHA PRELIMINAR 
 Route::get('/solicitud/ficha/preliminar', [FichaPreliminarPublicoController::class,'index'])->name('publico.ficha.preliminar.index');
 Route::post('/solicitud/ficha/preliminar/save', [FichaPreliminarPublicoController::class,'Ficha_Preliminar_store'])->name('publico.ficha.preliminar.save');
+Route::post('/solicitud/ficha/preliminar/{id}/enviar-notificacion', [FichaPreliminarPublicoController::class, 'enviarNotificacionCorreo'])->name('publico.ficha.preliminar.enviarNotificacion');
 Route::get('/consulta/ficha/preliminar/', [FichaPreliminarPublicoController::class,'Ficha_Preliminar_consulta'])->name('publico.ficha.preliminar.consulta');
 Route::post('/consulta/ficha/preliminar/resultado', [FichaPreliminarPublicoController::class,'Ficha_Preliminar_consulta_resultado'])->name('publico.ficha.preliminar.consulta.resultado');
 
-Route::get('/reload-captcha', function () {
-    return response()->json(['captcha' => captcha_img()]);
-});
+
 
 
 
@@ -1165,6 +1168,14 @@ Route::get('/pqrsdf', [ContactoController::class, 'create'])
 
 Route::post('/pqrsdf/enviar', [ContactoController::class, 'storePqrsdf'])
     ->name('pqrsdf.store');
+
+Route::get('/reload-captcha', function () {
+    $captcha = app('captcha')->create('default', true);
+    return response()->json([
+        'captcha' => $captcha['img'],
+        'status'  => 'success',
+    ])->header('Cache-Control', 'no-cache, no-store, must-revalidate');
+})->name('reload.captcha');
 
 
 Route::get('login', [LoginController::class,'showLoginForm'])->name('login');
@@ -1679,12 +1690,13 @@ Route::get('tecnicos/{id}/atender', 			[TecnicosController::class,'atender'])->n
 Route::resource('tecnicos/',	TecnicosController::class)->names('tecnico');
 
 //busqueda de solicitud por asignadas para la fecha actual
-Route::get('/tecnicos',[TecnicosController::class,'index'])->name('tecnico.solicitud.porfecha');
+Route::match(['get', 'post'], '/tecnicos/audiencias-hoy', [TecnicosController::class,'index'])->name('tecnico.solicitud.porfecha');
+Route::get('/tecnicos',[TecnicosController::class,'index']);
 
 
 //rutas tecnicos para consultar solicitudes de audiencia
-Route::get('/tecnicos/cali',[TecnicoAudienciaController::class,'index'])->name('tecnico.solicitud');
-Route::get('/tecnicos/mcipios',[TecnicoAudienciaController::class,'mcipios'])->name('tecnico.solicitud.mcipios');
+Route::match(['get', 'post'], '/tecnicos/cali',[TecnicoAudienciaController::class,'index'])->name('tecnico.solicitud');
+Route::match(['get', 'post'], '/tecnicos/mcipios',[TecnicoAudienciaController::class,'mcipios'])->name('tecnico.solicitud.mcipios');
 
 
 
@@ -1692,7 +1704,7 @@ Route::get('/tecnicos/mcipios',[TecnicoAudienciaController::class,'mcipios'])->n
 //TECNICOS VIRTUAL DE AUDIENCIAS
 Route::group(['prefix' => 'tecnico'], function()
 {
-	Route::get('/solicitud/audiencia/virtual',[TecnicoAudienciaController::class,'index'])->name('tecnico.solicitud');
+	Route::match(['get', 'post'], '/solicitud/audiencia/virtual',[TecnicoAudienciaController::class,'index'])->name('tecnico.solicitud');
 	Route::get('/solicitud/audiencia/virtual/pendientes',[TecnicoAudienciaController::class,'pendiente'])->name('tecnico.solicitud.pendiente');
 	Route::get('/solicitud/audiencia/virtual/pen-4562{id}89568',[TecnicoAudienciaController::class,'show'])->name('tecnico.solicitud.show');
 	Route::get('/verificar/estado/pen-4879{id}56932',[TecnicoAudienciaController::class,'verificarEstado'])->name('tecnico.verificar.estado.solicitud');
@@ -1755,7 +1767,7 @@ Route::resource('UsuariosSolicitud/',	SolicitudUsuarioController::class);
 Route::get('UsuariosSolicitud/show',	[UsuariosController::class,'soporte'])->name('missolicitudes');
 
 //filtro de index solicitud de audiencias
-Route::get('/usuarios/filtro',[UsuariosController::class,'audiencias'])->name('solicitud.filtro');
+Route::match(['get', 'post'], '/usuarios/filtro', [UsuariosController::class,'audiencias'])->name('solicitud.filtro');
 
 Route::get('usuarios/soporte',	[UsuariosController::class,'soporte'])->name('usuarios');
 
@@ -1810,9 +1822,9 @@ Route::post('formulario/jornada/salud/horario',[JornadaSaludController::class,'A
 
 //Route::get('formulario/consultar/jornada/salud','JornadaSaludController@ConsulJornadaSalud')->name('consultar.usuario.salud');Asignacionhorario
 
-Route::get('formulario/jornada/salud','JornadaSaludController@jornadaSalud')->name('usuario.salud');
+Route::get('formulario/jornada/salud',[JornadaSaludController::class, 'jornadaSalud'])->name('usuario.salud');
 
-Route::post('formulario/jornada/salud/store','JornadaSaludController@saveFormularioSalud')->name('confirmar.usuario.salud');
+Route::post('formulario/jornada/salud/store',[JornadaSaludController::class, 'saveFormularioSalud'])->name('confirmar.usuario.salud');
 
 
 //REPORTAR INCIDENTES PARA MANTENIMIENTO 
@@ -2634,7 +2646,8 @@ Route::group(['prefix' => 'coordinador/ingresos'], function()
    
 
 });
-
+//DESCARGAR PDF SIN INICIAR SESION DESDE CORREOS
+    Route::get('coordinador/ingresos/inspeccion/exportar/{id}', [PrincipalController::class, 'exportarPdf'])->name('coordinador.inspeccion.exportar');
 
 
 Route::group(['prefix' => 'tecnico/soporte'], function()
@@ -2685,8 +2698,8 @@ Route::group(['prefix' => 'tecnico/soporte'], function()
       Route::get('/listado/soportes/',              [SoporteUsuarioController::class,'listadoServicios'])->name('listado.soportes.servicio');
       Route::get('/tramitar/soporte/firmar/{id}',              [SoporteUsuarioController::class,'AtenderServicios'])->name('tramitar.soporte.servicio');
       Route::put('/tramitar/soporte/{id}',              [SoporteUsuarioController::class,'CerrarServicio'])->name('cerrar.soporte.servicio');
-      Route::get('/listado/firmas/pendientes',              [SoporteUsuarioController::class,'PendienteFirma'])->name('pendiente.firma.servicio');
-      //Route::get('/firma/documento/soporte/{id}/{numcaso}/{tecnico}/{fecha}',              [FirmaExternaController::class,'PendienteFirma'])->name('pendiente.firma.servicio');
+      Route::match(['delete', 'post'], '/eliminar/soporte/{id}', [SoporteUsuarioController::class,'eliminarSoporte'])->name('tecnico.soporte.eliminar.caso');
+      Route::get('/soportes/pendiente/firma', [SoporteUsuarioController::class,'PendienteFirma'])->name('pendiente.firma.servicio');
       
           //siniestros
         Route::get('siniestros',[SiniestroController::class,'index'])->name('tecnico.siniestro');
@@ -2755,27 +2768,59 @@ Route::group(['prefix' => 'tecnico/soporte'], function()
        
        
        //lista asistencia tecnicos
-       Route::get('asistencia/',[AsistenciaTecnicoController::class,'index'])->name('tecnico.asistencia');
+       Route::get('asistencia',[AsistenciaTecnicoController::class,'index'])->name('tecnico.asistencia');
+       Route::get('asistencia/',[AsistenciaTecnicoController::class,'index']);
        Route::get('asistencia/listado',[AsistenciaTecnicoController::class,'indexListado'])->name('tecnico.asistencia.listado');
        Route::post('asistencia/ingreso',[AsistenciaTecnicoController::class,'store'])->name('tecnico.asistencia.ingreso');
        Route::post('asistencia/salida',[AsistenciaTecnicoController::class,'storeSalida'])->name('tecnico.asistencia.salida');
-       
-       
-        
+
+       // Gestión de IPs autorizadas para asistencia (tecnicosoporte@disajcali.gov.co, coordinador y admin)
+       Route::get('asistencia/ips', [AsistenciaTecnicoController::class, 'indexIps'])->name('tecnico.asistencia.ips');
+       Route::post('asistencia/ips/store', [AsistenciaTecnicoController::class, 'storeIp'])->name('tecnico.asistencia.ips.store');
+       Route::post('asistencia/ips/toggle/{id}', [AsistenciaTecnicoController::class, 'toggleIp'])->name('tecnico.asistencia.ips.toggle');
+       Route::delete('asistencia/ips/destroy/{id}', [AsistenciaTecnicoController::class, 'destroyIp'])->name('tecnico.asistencia.ips.destroy');
+
+
+       // ==========================================
+        // RUTAS DIRECTAS DE ASISTENCIA TÉCNICA
+        // ==========================================
+        Route::get('/tecnico/soporte/asistencia', [AsistenciaTecnicoController::class, 'index'])->name('tecnico.asistencia.directa');
+        Route::get('/tecnico/soporte/asistencia/', [AsistenciaTecnicoController::class, 'index']);
+        Route::get('/tecnico/soporte/asistencia/listado', [AsistenciaTecnicoController::class, 'indexListado'])->name('tecnico.asistencia.listado.directa');
+        Route::post('/tecnico/soporte/asistencia/ingreso', [AsistenciaTecnicoController::class, 'store'])->name('tecnico.asistencia.ingreso.directa');
+        Route::post('/tecnico/soporte/asistencia/salida', [AsistenciaTecnicoController::class, 'storeSalida'])->name('tecnico.asistencia.salida.directa');
+        Route::get('/tecnico/soporte/asistencia/ips', [AsistenciaTecnicoController::class, 'indexIps'])->name('tecnico.asistencia.ips.directa');
+        Route::post('/tecnico/soporte/asistencia/ips/store', [AsistenciaTecnicoController::class, 'storeIp'])->name('tecnico.asistencia.ips.store.directa');
+        Route::post('/tecnico/soporte/asistencia/ips/toggle/{id}', [AsistenciaTecnicoController::class, 'toggleIp'])->name('tecnico.asistencia.ips.toggle.directa');
+        Route::match(['delete', 'post'], '/tecnico/soporte/asistencia/ips/destroy/{id}', [AsistenciaTecnicoController::class, 'destroyIp'])->name('tecnico.asistencia.ips.destroy.directa');
+
+
 
 });
+
+// ==========================================
+// FIRMA EXTERNA PÚBLICA DE SOPORTES ONSITE
+// ==========================================
+Route::get('/firma/documento/soporte/{id}/{numcaso}/{tecnico}/{fecha}', [\App\Http\Controllers\Usuarios\FirmaExternaController::class, 'PendienteFirma'])->name('firma.documento.externo');
+Route::put('/firma/documento/soporte/{id}', [\App\Http\Controllers\Usuarios\FirmaExternaController::class, 'FirmaPublico'])->name('firma.firma.servicio.publico');
+Route::match(['delete', 'post'], '/tecnico/soporte/eliminar/soporte/{id}', [\App\Http\Controllers\SoporteUsuarioController::class, 'eliminarSoporte'])->name('tecnico.soporte.eliminar.caso.directo');
+
 
 Route::group(['prefix' => 'almacen'], function()
 {
     
        Route::get('/',[AlmacenController::class,'Index'])->name('almacen.index');
-       Route::get('/solicitudes',[AlmacenController::class,'Solicitudes'])->name('almacen.Solicitudes');
+       Route::match(['get', 'post'], '/solicitudes',[AlmacenController::class,'Solicitudes'])->name('almacen.Solicitudes');
        Route::match(['get', 'post'], '/historial', [AlmacenController::class, 'Historial'])->name('almacen.Historial');
        Route::get('/elementos',[AlmacenController::class,'Elementos'])->name('almacen.Elementos');
        Route::get('/solicitud/excel',[AlmacenController::class,'solicitudExcel'])->name('almacen.solicitudelemento.excel');
        
        //DAR SOLUCION A DESPACHO
        Route::get('/solicitud/despacho/{id}',[AlmacenController::class,'SolicitudDespacho'])->name('almacen.solicitudelemento.despacho');
+
+       //TOMAR Y LIBERAR SOLICITUDES DESDE BOTÓN O LINK
+       Route::match(['get', 'post'], '/solicitud/tomar/{num_seguimiento}', [AlmacenController::class, 'tomarSolicitud'])->name('almacen.solicitud.tomar');
+       Route::match(['get', 'post'], '/solicitud/liberar/{num_seguimiento}', [AlmacenController::class, 'liberarSolicitud'])->name('almacen.solicitud.liberar');
        
        //notificacion a despacho
        Route::post('/solicitud/notificacion',[AlmacenController::class,'sendEmail'])->name('almacen.Elementos.Notificacion');
@@ -2806,8 +2851,14 @@ Route::group(['prefix' => 'almacen'], function()
        Route::post('/inventarios-circuitos', [AlmacenController::class, 'ElementoCircuitoSave'])->name('inventarios_circuitos.save');
        
        Route::get('/solicitudes/dashboard', [AlmacenController::class, 'dashboard'])->name('solicitudes.dashboard');
-       
-       Route::get('/solicitudes/mis_solicitudes', [AlmacenController::class, 'misSolicitudes'])->name('solicitudes.missolicitudes');
+       Route::get('/solicitudes/mis_solicitudes', [AlmacenController::class, 'gastoInternoIndex'])->name('solicitudes.missolicitudes');
+
+       // SOLICITUD Y GASTO INTERNO DE ALMACÉN
+       Route::get('/gasto-interno', [AlmacenController::class, 'gastoInternoIndex'])->name('almacen.gasto.index');
+       Route::post('/gasto-interno/guardar', [AlmacenController::class, 'gastoInternoSave'])->name('almacen.gasto.save');
+       Route::delete('/gasto-interno/eliminar/{id}', [AlmacenController::class, 'gastoInternoDelete'])->name('almacen.gasto.delete');
+       Route::post('/gasto-interno/finalizar', [AlmacenController::class, 'gastoInternoFinalizar'])->name('almacen.gasto.finalizar');
+       Route::get('/gasto-interno/historico', [AlmacenController::class, 'gastoInternoHistorico'])->name('almacen.gasto.historico');
 
 
 
@@ -2909,7 +2960,7 @@ Route::post('/trabajo-casa/guardar', [\App\Http\Controllers\EncuestaTrabajoCasaC
 // ==========================================
 // BACKUP DE BASE DE DATOS
 // ==========================================
-Route::get('/backup/generar', [\App\Http\Controllers\Administrador\AzureController::class, 'generarYSubirBackup'])->name('backup.generar');
+Route::match(['get', 'post'], '/backup/generar', [\App\Http\Controllers\Administrador\AzureController::class, 'generarYSubirBackup'])->name('backup.generar');
 Route::get('/backup/subir-existentes', [\App\Http\Controllers\Administrador\AzureController::class, 'subirBackupsExistentes'])->name('backup.subir_existentes');
 // SAS: generar URL temporal para blob privado de Azure
 Route::get('/api/azure/sas', [\App\Http\Controllers\Administrador\AzureController::class, 'generarSasUrl'])->name('azure.sas')->middleware('auth');
@@ -2967,40 +3018,50 @@ Route::middleware(['auth', 'checarsesion', 'administrador'])->prefix('administra
 Route::middleware(['auth'])->prefix('solicitudExpedientes')->group(function () {
     // Rutas de Usuario (Juzgados - Registro de Solicitud y Consulta de Histórico)
      //ARCHIV CENTRAL REGISTRO DE INGRESO EXPEDIENTES BRITILANA Y OTROS
-    Route::get('/archivo/central/solicitudes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'indexUsuario'])->name('usuario.solicitudexpedientes.usuario.index');
-    Route::get('/archivo/central/crear', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create'])->name('usuario.solicitudexpedientes.usuario.create');
-    Route::post('/archivo/central/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'store'])->name('usuario.solicitudexpedientes.usuario.store');
-    Route::get('/archivo/central/solicitud/{id}/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show'])->name('usuario.solicitudexpedientes.show');
-    Route::get('/archivo/central/pdf/{id}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf'])->name('usuario.solicitudexpedientes.pdf');
-    Route::get('/archivo/central/historico-expedientes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes'])->name('usuario.solicitudexpedientes.historico');
+    Route::get('/archivo/central/solicitudes', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'indexUsuario'])->name('usuario.solicitudexpedientes.usuario.index');
+    Route::get('/archivo/central/crear', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create'])->name('usuario.solicitudexpedientes.usuario.create');
+    Route::post('/archivo/central/', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'store'])->name('usuario.solicitudexpedientes.usuario.store');
+    Route::get('/archivo/central/solicitud/{id}/', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show'])->name('usuario.solicitudexpedientes.show');
+    Route::get('/archivo/central/pdf/{id}', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf'])->name('usuario.solicitudexpedientes.pdf');
+    Route::get('/archivo/central/historico-expedientes', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes'])->name('usuario.solicitudexpedientes.historico');
 
 });
 
 // Rutas de Oficina Judicial / Archivo / Britilana protegidas con Middleware de Oficina Judicial
 Route::middleware(['auth', 'oficina_judicial'])->prefix('archivo/central')->group(function () {
-    Route::post('/detalle/{id}/actualizar', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'actualizarDetalle'])->name('oficinajudicial.solicitudexpedientes.actualizarDetalle');
-    Route::get('/oficina/control', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'indexOficina'])->name('oficinajudicial.solicitudexpedientes.oficina.control');
-    Route::match(['get', 'post'], '/oficina/{id}/registrar-entrada', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'registrarEntrada'])->name('oficinajudicial.solicitudexpedientes.oficina.entrada');
-    Route::match(['get', 'post'], '/oficina/{id}/registrar-salida', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'registrarSalida'])->name('oficinajudicial.solicitudexpedientes.oficina.salida');
-    Route::get('/oficina/exportar-excel', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'exportarExcel'])->name('oficinajudicial.solicitudexpedientes.oficina.excel');
+    Route::post('/detalle/{id}/actualizar', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'actualizarDetalle'])->name('oficinajudicial.solicitudexpedientes.actualizarDetalle');
     
-    Route::get('/historico-expedientes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes'])->name('oficinajudicial.solicitudexpedientes.historico');
-    Route::get('/archivo/central/historico-expedientes', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes']);
+    // Listado de solicitudes pendientes por asignar fecha (acceso desde menú del layout)
+    Route::get('/oficina/pendientes-fecha', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'pendientesFecha'])->name('oficinajudicial.solicitudexpedientes.asignarFecha');
+    Route::get('/oficina/asignar-fecha', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'pendientesFecha']);
+    Route::get('/archivo/central/oficina/pendientes-fecha', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'pendientesFecha']);
 
-    Route::get('/crear', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create'])->name('oficinajudicial.solicitudexpedientes.usuario.create');
-    Route::get('/archivo/central/crear', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create']);
+    // Asignación de fecha POST para solicitud específica
+    Route::post('/solicitud/{id}/asignar-fecha', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'asignarFecha'])->name('oficinajudicial.solicitudexpedientes.guardarFecha');
+    Route::post('/archivo/central/solicitud/{id}/asignar-fecha', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'asignarFecha']);
+    
+    Route::get('/oficina/control', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'indexOficina'])->name('oficinajudicial.solicitudexpedientes.oficina.control');
+    Route::match(['get', 'post'], '/oficina/{id}/registrar-entrada', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'registrarEntrada'])->name('oficinajudicial.solicitudexpedientes.oficina.entrada');
+    Route::match(['get', 'post'], '/oficina/{id}/registrar-salida', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'registrarSalida'])->name('oficinajudicial.solicitudexpedientes.oficina.salida');
+    Route::get('/oficina/exportar-excel', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'exportarExcel'])->name('oficinajudicial.solicitudexpedientes.oficina.excel');
+    
+    Route::get('/historico-expedientes', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes'])->name('oficinajudicial.solicitudexpedientes.historico');
+    Route::get('/archivo/central/historico-expedientes', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'historicoExpedientes']);
 
-    Route::get('/solicitud/{id}/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show'])->name('oficinajudicial.solicitudexpedientes.show');
-    Route::get('/archivo/central/solicitud/{id}/', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show']);
+    Route::get('/crear', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create'])->name('oficinajudicial.solicitudexpedientes.usuario.create');
+    Route::get('/archivo/central/crear', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'create']);
 
-    Route::get('/pdf/{id}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf'])->name('oficinajudicial.solicitudexpedientes.pdf');
-    Route::get('/archivo/central/pdf/{id}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf']);
+    Route::get('/solicitud/{id}/', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show'])->name('oficinajudicial.solicitudexpedientes.show');
+    Route::get('/archivo/central/solicitud/{id}/', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'show']);
+
+    Route::get('/pdf/{id}', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf'])->name('oficinajudicial.solicitudexpedientes.pdf');
+    Route::get('/archivo/central/pdf/{id}', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'descargarPdf']);
 });
 
 // Enlace público / directo para firma desde celular o computador (token de firma)
-Route::match(['get', 'post'], '/archivo/central/firmar/{token}', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'firmarPublico'])->name('oficinajudicial.solicitudexpedientes.firmar');
+Route::match(['get', 'post'], '/archivo/central/firmar/{token}', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'firmarPublico'])->name('oficinajudicial.solicitudexpedientes.firmar');
 
 // Ruta y panel independiente para Oficina Judicial (Rol 29 y autorizados)
 Route::middleware(['auth', 'oficina_judicial'])->group(function () {
-    Route::get('/oficinajudicial', [\SolicitudSoporte\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'dashboardOficina'])->name('oficinajudicial.index');
+    Route::get('/oficinajudicial', [\App\Http\Controllers\OficinaJudicial\IngresoOficinaJudicialController::class, 'dashboardOficina'])->name('oficinajudicial.index');
 });

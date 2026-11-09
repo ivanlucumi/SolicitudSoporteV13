@@ -37,15 +37,16 @@ class Especial extends Model
     }
 
     public static function actualizarEstadoE(){
-
-        $fdia = Carbon::now();
-        $fdia = $fdia->format('Y-m-d');
-        $especialI = Especial::All();
-        foreach ($especialI as $key => $vbn) {
-            if($fdia > $vbn->bTiempo){
-                $actualizar = DB::table('especial')->where('id',$vbn->id)->update(['eEstado' => 0]);
-            }
-        }        
+        try {
+            $fdia = Carbon::now()->format('Y-m-d');
+            DB::table('especial')
+                ->where('eEstado', 1)
+                ->whereNotNull('eTiempo')
+                ->where('eTiempo', '<', $fdia)
+                ->update(['eEstado' => 0]);
+        } catch (\Throwable $e) {
+            // Manejo seguro ante cualquier inconsistencia de base de datos
+        }
     }
 
 

@@ -321,15 +321,33 @@
             </div>
 
             <!-- CAPTCHA -->
-            <div class="recaptcha-wrapper">
-                <div id="recaptcha"></div>
-            </div>
-
-            @if ($errors->has('g-recaptcha-response'))
-                <div class="text-danger text-center">
-                    El campo “No soy un robot” es obligatorio
+            <div style="background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 18px; margin: 20px 0; text-align: center;">
+                <label for="captcha" style="font-weight: 600; color: #334155; margin-bottom: 8px; display: block;">
+                    <i class="fa fa-shield text-primary"></i> Código de Verificación de Seguridad <span class="text-danger">*</span>
+                </label>
+                <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px;">
+                    <span class="captcha-img-span" style="border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; display: inline-flex; background: #fff;">
+                        {!! captcha_img('default') !!}
+                    </span>
+                    <button type="button" class="btn btn-outline-secondary" id="reloadCaptcha" title="Cambiar código Captcha" style="height: 44px; width: 44px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;">
+                        <i class="fa fa-refresh"></i>
+                    </button>
                 </div>
-            @endif
+                <input type="text" 
+                       name="captcha" 
+                       id="captcha" 
+                       class="form-control" 
+                       placeholder="Código de la imagen" 
+                       required 
+                       maxlength="10" 
+                       autocomplete="off" 
+                       style="max-width: 260px; margin: 0 auto; text-align: center; font-weight: 700; letter-spacing: 2px;">
+                @if ($errors->has('captcha'))
+                    <div class="text-danger text-center mt-2">
+                        <strong>{{ $errors->first('captcha') }}</strong>
+                    </div>
+                @endif
+            </div>
 
             <!-- BOTÓN -->
             <div class="text-center mt-4">
@@ -348,15 +366,25 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
-<!-- CAPTCHA JS -->
+<!-- RECARGA CAPTCHA JS -->
 <script>
-    var onloadCallback = function () {
-        grecaptcha.render('recaptcha', {
-            'sitekey': '6LcOzHoeAAAAAJIayuDbVH0y1w_-qGb_OiR1om1U'
+$(document).ready(function() {
+    $('#reloadCaptcha').click(function(e){
+        e.preventDefault();
+        var btn = $(this);
+        var icon = btn.find('i');
+        icon.addClass('fa-spin');
+        $.getJSON('{{ route("reload.captcha") }}', function(data){
+            $('.captcha-img-span').html(data.captcha);
+        }).fail(function(){
+            var img = $('.captcha-img-span img');
+            if(img.length) img.attr('src', img.attr('src').split('?')[0] + '?' + Math.random());
+        }).always(function(){
+            setTimeout(function(){ icon.removeClass('fa-spin'); }, 400);
         });
-    };
+    });
+});
 </script>
-<script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&render=explicit" async defer></script>
 
 <script>
 $(function () {

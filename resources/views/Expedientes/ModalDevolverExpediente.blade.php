@@ -4,7 +4,7 @@
     <div class="modal-content">
       <form action="{{ route('soltar.prestamo') }}" method="POST" id="formDevolverExpediente">
         @csrf
-        <div class="modal-header teal">
+        <div class="modal-header">
           <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
@@ -19,7 +19,7 @@
           <input type="hidden" id="id_prestamo" name="id_prestamo" value="">
 
           <div class="modal-section-card">
-            <div class="modal-section-title teal">
+            <div class="modal-section-title">
               <i class="fa fa-info-circle"></i> Datos del Préstamo Activo
             </div>
             <div class="row">

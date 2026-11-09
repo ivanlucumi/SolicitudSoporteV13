@@ -14,7 +14,72 @@ scratch. This page gets rid of all links and provides the needed markup only.
   <title>@yield('title')</title>
 
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Material+Icons">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+  <style>
+    :root {
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      color: #1e293b;
+      --primary-blue: #004182;
+      --primary-dark: #003162;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      font-size: 14px;
+    }
+
+    /* Sidebar Institucional */
+    .main-sidebar, .sidebar-menu {
+      background-color: #004182 !important;
+    }
+    .sidebar-menu > li > a {
+      color: #e2e8f0 !important;
+      font-weight: 500;
+      padding: 12px 15px;
+      border-left: 3px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .sidebar-menu > li:hover > a,
+    .sidebar-menu > li.active > a {
+      color: #ffffff !important;
+      background: #003162 !important;
+      border-left-color: #38bdf8 !important;
+    }
+
+    /* Badges Planos (Sin degradado) */
+    .badge-pill-solid {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      text-align: center;
+      white-space: nowrap;
+      border-radius: 9999px;
+      text-transform: uppercase;
+    }
+    .badge-pill-primary { background-color: #004182; color: #ffffff; }
+    .badge-pill-success { background-color: #059669; color: #ffffff; }
+    .badge-pill-warning { background-color: #d97706; color: #ffffff; }
+    .badge-pill-danger  { background-color: #dc2626; color: #ffffff; }
+    .badge-pill-secondary { background-color: #64748b; color: #ffffff; }
+
+    .btn-solid-primary {
+      background-color: #004182;
+      border: 1px solid #004182;
+      color: #ffffff !important;
+      font-weight: 500;
+      border-radius: 6px;
+      padding: 8px 16px;
+      transition: background-color 0.2s ease;
+    }
+    .btn-solid-primary:hover {
+      background-color: #003162;
+      border-color: #003162;
+    }
+  </style>
 
 <link rel="shortcut icon" href="{{asset('img/icono.png')}}">
 
@@ -74,16 +139,16 @@ desired effect
   <header class="main-header">
 
     <!-- Logo -->
-    <a href="{{ url()->previous() }}" class="logo">
+    <a href="{{ url()->previous() }}" class="logo" style="background-color: #004182;">
       <!-- mini logo for sidebar mini 50x50 pixels -->
       
       <span class="logo-mini"><b><img src="{{asset('img/icono.png')}}"  width="50px" height="50px" alt=""></b></span>
       <!-- logo for regular state and mobile devices -->
-      <span class="logo-lg"><b>SIRIS CALI</b></span>
+      <span class="logo-lg" style="color: #fff;"><b>SIRIS CALI</b></span>
     </a>
 
     <!-- Header Navbar -->
-    <nav class="navbar navbar-static-top" role="navigation">
+    <nav class="navbar navbar-static-top" role="navigation" style="background-color: #004182;">
       <!-- Sidebar toggle button-->
       <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
         <span class="sr-only">Toggle navigation</span>
@@ -130,7 +195,7 @@ desired effect
     </nav>
   </header>
   <!-- Left side column. contains the logo and sidebar -->
-  <aside class="main-sidebar" >
+  <aside class="main-sidebar" style="background-color: #004182;">
 
     <!-- sidebar: style can be found in sidebar.less -->
     <section class="sidebar">
@@ -143,10 +208,10 @@ desired effect
       <!-- /.search form -->
 
       <!-- Sidebar Menu -->
-      <ul class="sidebar-menu" data-widget="tree" >
+      <ul class="sidebar-menu" data-widget="tree" style="background-color: #004182;">
         <!--<li class="header">HEADER</li>
          Optionally, you can add icons to the links -->
-        <li class="header" style="color: #fff;"><strong>PANEL DE OPCIONES</strong> </li>
+        <li class="header" style="color: #fff; background-color: #003162 !important;"><strong>PANEL DE OPCIONES</strong> </li>
         
         <li><a href="{{route('tecnico.solicitud.porfecha')}}" ><i class="fa fa-info-circle"></i> <span >Audiencias Virtuales Hoy</span></a></li>
 
@@ -157,6 +222,9 @@ desired effect
         <li><a href="{{route('agendadas.por.tecnico')}}" ><i class="fa fa-info-circle"></i> <span >Mis Agendamientos </span></a></li>
         <li><a href="{{route('tecnico.audiencias.listado.ip')}}" ><i class="fa fa-info-circle"></i> <span >Listado Ip's </span></a></li>
         
+        <li><a href="{{route('tecnico.firma.comodato.impresora')}}" target="_blank" ><i class="fa fa-print" aria-hidden="true"></i> <span >Comodato Impresora</span></a></li>
+        <li><a href="{{route('tecnico.firma.portatiles')}}" target="_blank" ><i class="fa fa-desktop" aria-hidden="true"></i> <span >Instalaci&oacute;n Port&aacute;til</span></a></li>
+        <li><a href="{{route('tecnico.firma.todo_en_uno')}}" target="_blank" ><i class="fa fa-desktop" aria-hidden="true"></i> <span >Todo En Uno</span></a></li>
         
         <li><a href="{{ route('tecnicos') }}" ><i class="fa fa-info-circle"></i> <span >Solicitudes</span></a></li>
         
@@ -191,22 +259,19 @@ desired effect
         <div class="col-xs-12">
          
 
-          <div class="box box-warning">
-            <div class="box-header">
-              <h3 class="box-title"></h3>
+          <div class="tecnicos-main-wrapper" style="background: transparent; border: none; box-shadow: none;">
+            <div class="container-fluid" style="padding: 0;">
+              @include('alerts.flash-message')
+              @include('../alerts.success')
+              @include('../alerts.request')
+              @yield('content')
+              <div id="msj-error" class="alert alert-danger alert-dismissible" role="alert" style="display:none">
+                <strong id="msj"></strong>
+              </div> 
+              <br>
             </div>
-              <div class="container-fluid">
-                @include('alerts.flash-message')
-                @include('../alerts.success')
-                @include('../alerts.request')
-                 @yield('content')
-                 <div id="msj-error" class="alert alert-danger alert-dismissible" role="alert" style="display:none">
-                  <strong id="msj"></strong>
-                </div> 
-                 <br>
-              </div>
-               <br>
-           </div>
+            <br>
+          </div>
           <!-- /.box -->
         </div>
         <!-- /.col -->

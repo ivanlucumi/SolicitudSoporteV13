@@ -24,7 +24,7 @@ use Excel;
 class EstadoExpedienteController extends Controller
 {
     public function __construct(){
-        $this->middleware('auth');
+        $this->middleware('expedientes');
 
     }
 
@@ -91,17 +91,15 @@ class EstadoExpedienteController extends Controller
         }
     }
     
-    public function consultaExpediente(Request $request,$id)
+    public function consultaExpediente(Request $request, $id)
     {
-        //dd($id);
-        $expediente = EstadoExpediente::where('estado','DISPONIBLE')
-        ->where('id',$id)->get();
-        //dd($expediente);
-        if($request->ajax())
-        {
-          return response()->json($expediente);
+        $expediente = EstadoExpediente::where('id', $id)->get();
+        if ($request->ajax()) {
+            return response()->json($expediente);
         }
+        return response()->json($expediente);
     }
+
 
 
     public function finalizarPrestamo(Request $request)
@@ -173,51 +171,141 @@ class EstadoExpedienteController extends Controller
 
     public function registro_prestamos(Request $request)
     {
-        $expediente = EstadoExpediente::where('radicado',$request->radicado)->first();
-        if(empty($expediente)){
-            Session::flash('error','No se encontró el expediente con radicado: ' . $request->radicado);
-            return redirect()->back();
+        // 1. Identificar y validar el expediente físico específico.
+        // Dado que un mismo radicado puede existir en diferentes sedes, cajas, ubicaciones o cuadernos,
+        // validamos exhaustivamente por ID y por todos los campos discriminatorios para no bloquear
+        // expedientes que se encuentran disponibles en otras ubicaciones físicas.
+        $expediente = null;
+
+        if ($request->filled('id')) {
+            $candidato = EstadoExpediente::find($request->id);
+            if ($candidato) {
+                // Verificar coincidencia de radicado si fue enviado
+                if (!$request->filled('radicado') || trim($candidato->radicado) === trim($request->radicado)) {
+                    $expediente = $candidato;
+                }
+            }
         }
 
-        if($expediente->estado === 'INACTIVO' || !empty($expediente->expediente_padre_id)){
+        // Si no se encontró por ID o no vino ID, buscar por todos los campos coincidentes
+        if (!$expediente && $request->filled('radicado')) {
+            $query = EstadoExpediente::query()->where('radicado', trim($request->radicado));
+
+            if ($request->filled('sede')) {
+                $query->where('sede', trim($request->sede));
+            }
+            if ($request->filled('no_caja')) {
+                $query->where('no_caja', trim($request->no_caja));
+            }
+            if ($request->filled('almacenado_en')) {
+                $query->where('almacenado_en', trim($request->almacenado_en));
+            }
+            if ($request->filled('cuadernos')) {
+                $query->where('cuadernos', trim($request->cuadernos));
+            }
+            if ($request->filled('folios')) {
+                $query->where('folios', trim($request->folios));
+            }
+            if ($request->filled('cedula_procesado')) {
+                $query->where('cedula_procesado', trim($request->cedula_procesado));
+            }
+            if ($request->filled('ni')) {
+                $query->where('ni', trim($request->ni));
+            }
+
+            // Priorizar el expediente que se encuentre DISPONIBLE entre las coincidencias
+            $expediente = (clone $query)->where('estado', 'DISPONIBLE')->first() ?? $query->first();
+
+            // Si aún no se encontró con los filtros combinados, buscar por radicado priorizando el que esté DISPONIBLE
+            if (!$expediente) {
+                $expediente = EstadoExpediente::where('radicado', trim($request->radicado))
+                    ->where('estado', 'DISPONIBLE')
+                    ->first() ?? EstadoExpediente::where('radicado', trim($request->radicado))->first();
+            }
+        }
+
+        if (empty($expediente)) {
+            Session::flash('error', 'No se encontró el expediente con los datos suministrados (Radicado: ' . ($request->radicado ?? 'N/A') . ').');
+            return redirect()->back()->withInput();
+        }
+
+        // 2. Validar que no esté inactivo por unificación
+        if ($expediente->estado === 'INACTIVO' || !empty($expediente->expediente_padre_id)) {
             $padre = $expediente->expedientePadre;
             $radPadre = $padre ? $padre->radicado : 'principal';
             Session::flash('error', "ESTE EXPEDIENTE SE ENCUENTRA INACTIVO POR UNIFICACIÓN EN EL RADICADO {$radPadre}. DEBE SOLICITAR EL PRÉSTAMO SOBRE EL EXPEDIENTE PRINCIPAL.");
-            return redirect()->back();
+            return redirect()->back()->withInput();
         }
 
-        if($expediente->estado !== 'DISPONIBLE'){
-            Session::flash('success','ESTE EXPEDIENTE YA SE ENCUENTRA EN PRESTAMO Y NO HAN HECHO DEVOLUCION, CONSULTE EN EXPEDIENTES PARA VERIFICAR RADICACION');
-            return redirect()->back();
+        // 3. Validar estado específico: solo se puede prestar si el expediente físico específico está DISPONIBLE
+        if ($expediente->estado !== 'DISPONIBLE') {
+            $infoUbicacion = "Radicado: {$expediente->radicado} | Sede: " . ($expediente->sede ?? 'N/A') . " | Caja: " . ($expediente->no_caja ?? 'N/A') . " | Ubicación: " . ($expediente->almacenado_en ?? 'N/A');
+            Session::flash('error', "ESTE EXPEDIENTE ESPECÍFICO ({$infoUbicacion}) YA SE ENCUENTRA EN ESTADO '{$expediente->estado}'. Si existe otra copia o cuaderno en una sede/caja diferente, seleccione el registro disponible correspondiente.");
+            return redirect()->back()->withInput();
         }
-        
-        $expediente = EstadoExpediente::findOrFail($expediente->id);
-        $id_expe= $expediente->id;
-        $expediente->estado = "EN PRESTAMO";
-        $expediente->save();
 
-        //dd($expediente);
+        // 4. Validar campos obligatorios del funcionario / despacho
+        if (!$request->filled('prestado_a_cedula') || !$request->filled('prestado_a_nombre') || !$request->filled('prestado_a_despacho')) {
+            Session::flash('error', 'Debe diligenciar los campos obligatorios del solicitante (Cédula, Nombre del funcionario y Despacho).');
+            return redirect()->back()->withInput();
+        }
 
-        $despacho = Despacho::where('codigoDespacho',$request->prestado_a_despacho)->first();
-        $nombreDespacho = $despacho ? $despacho->nombreDespacho : $request->prestado_a_despacho;
+        // 5. Registrar el préstamo bajo transacción de base de datos con reversión y restauración segura del estado
+        $estadoAnterior = $expediente->estado; // 'DISPONIBLE'
 
-        $prestar = new EstadoExpedientePrestamo ();
-        $prestar->id_expediente =$id_expe;
-        //dd($prestar);
-        $prestar->prestado_a_cedula =$request->prestado_a_cedula;
-        $prestar->prestado_a_nombre =$request->prestado_a_nombre;
-        $prestar->id_despacho =$request->prestado_a_despacho;
-        $prestar->prestado_a_despacho =$nombreDespacho;
-        $prestar->observaciones =$request->observaciones;
-        $prestar->fecha_esperada_devolucion = $request->fecha_esperada_devolucion;
-        $prestar->estado= "EN PRESTAMO";
-        $prestar->prestado_a_fecha = Carbon::now();
-        $prestar->user_id =  auth()->user()->id;
-        $prestar->quien_presta =  auth()->user()->name." ". auth()->user()->lastname;
-        $prestar->save();
+        try {
+            DB::beginTransaction();
 
-        Session::flash('success','SE REGISTRO EL PRESTAMO DEL EXPEDIENTE DE FORMA EXITOSA');
-        return redirect()->route('expediente.registrar.expediente');
+            // Actualizar el estado del expediente a EN PRESTAMO
+            $expediente->estado = "EN PRESTAMO";
+            $expediente->save();
+
+            $despacho = Despacho::where('codigoDespacho', $request->prestado_a_despacho)->first();
+            $nombreDespacho = $despacho ? $despacho->nombreDespacho : $request->prestado_a_despacho;
+
+            $usuario = auth()->user();
+            $quienPresta = $usuario ? trim(($usuario->name ?? '') . ' ' . ($usuario->lastname ?? '')) : '';
+            if (empty($quienPresta)) {
+                $quienPresta = $usuario ? ($usuario->email ?? 'SISTEMA') : 'SISTEMA';
+            }
+
+            $prestar = new EstadoExpedientePrestamo();
+            $prestar->id_expediente = $expediente->id;
+            $prestar->prestado_a_cedula = $request->prestado_a_cedula;
+            $prestar->prestado_a_nombre = $request->prestado_a_nombre;
+            $prestar->id_despacho = $request->prestado_a_despacho;
+            $prestar->prestado_a_despacho = $nombreDespacho;
+            $prestar->observaciones = $request->observaciones;
+            $prestar->fecha_esperada_devolucion = $request->fecha_esperada_devolucion;
+            $prestar->estado = "EN PRESTAMO";
+            $prestar->prestado_a_fecha = Carbon::now();
+            $prestar->user_id = auth()->id() ?? 1;
+            $prestar->quien_presta = $quienPresta;
+            $prestar->save();
+
+            DB::commit();
+
+            Session::flash('success', 'SE REGISTRÓ EL PRÉSTAMO DEL EXPEDIENTE DE FORMA EXITOSA');
+            return redirect()->route('expediente.registrar.expediente');
+
+        } catch (\Throwable $e) {
+            DB::rollBack();
+
+            // Restauración explícita del estado original del expediente
+            try {
+                $expedienteRestaurar = EstadoExpediente::find($expediente->id);
+                if ($expedienteRestaurar && $expedienteRestaurar->estado !== $estadoAnterior) {
+                    $expedienteRestaurar->estado = $estadoAnterior;
+                    $expedienteRestaurar->save();
+                }
+            } catch (\Throwable $exR) {
+                Log::critical('Fallo crítico al restaurar estado de expediente tras error en préstamo: ' . $exR->getMessage());
+            }
+
+            Log::error('Error al registrar préstamo de expediente: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+            Session::flash('error', 'Ocurrió un error al registrar el préstamo: ' . $e->getMessage() . '. El estado del expediente ha sido restablecido a ' . $estadoAnterior . '.');
+            return redirect()->back()->withInput();
+        }
     }
 
 
@@ -359,15 +447,110 @@ class EstadoExpedienteController extends Controller
 
         $expediente = EstadoExpediente::FindOrFail($id);
 
-        $sedes=EstadoExpediente::Sedes();
-        $empaque=EstadoExpediente::TipoEmpaque();
-        $tproceso=EstadoExpediente::TipoProceso();
-        $asuntarchivo=EstadoExpediente::AsuntoArchivo();
-        $delitos=EstadoExpediente::Delitos();
-        $cajas=EstadoExpediente::Cajas();
+        $sedes = (array) EstadoExpediente::Sedes();
+        $empaque = (array) EstadoExpediente::TipoEmpaque();
+        $tproceso = (array) EstadoExpediente::TipoProceso();
+        $asuntarchivo = (array) EstadoExpediente::AsuntoArchivo();
+        
+        // Optimización de rendimiento: no enviar 1,100+ opciones al DOM en crudo
+        // para evitar congelar el navegador. El componente Select2 ahora busca vía AJAX ultrarrápido y paginado.
+        $cajas = !empty($expediente->no_caja) ? [$expediente->no_caja => $expediente->no_caja] : [];
+        $delitos = !empty($expediente->delito) ? [$expediente->delito => $expediente->delito] : [];
 
         return view('Expedientes.EditarExpediente',compact('expediente','empaque','tproceso','asuntarchivo','sedes','delitos','cajas'));
 
+    }
+
+    public function ajaxBuscarCajas(Request $request)
+    {
+        $q = trim((string) $request->get('q', ''));
+        $page = max(1, (int) $request->get('page', 1));
+        $perPage = 30;
+
+        $query = EstadoExpediente::select('no_caja')
+            ->whereNotNull('no_caja')
+            ->where('no_caja', '!=', '')
+            ->distinct();
+
+        if ($q !== '') {
+            $query->where('no_caja', 'LIKE', "%{$q}%");
+        }
+
+        $cajas = $query->orderBy('no_caja', 'asc')
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage + 1)
+            ->pluck('no_caja');
+
+        $hasMore = $cajas->count() > $perPage;
+        $items = $cajas->slice(0, $perPage);
+
+        $results = [];
+        if ($q !== '' && !$items->contains(function ($val) use ($q) {
+            return strcasecmp($val, $q) === 0;
+        })) {
+            $results[] = [
+                'id' => $q,
+                'text' => $q . ' (Nuevo valor)'
+            ];
+        }
+
+        foreach ($items as $caja) {
+            $results[] = [
+                'id' => $caja,
+                'text' => $caja
+            ];
+        }
+
+        return response()->json([
+            'results' => $results,
+            'pagination' => ['more' => $hasMore]
+        ]);
+    }
+
+    public function ajaxBuscarDelitos(Request $request)
+    {
+        $q = trim((string) $request->get('q', ''));
+        $page = max(1, (int) $request->get('page', 1));
+        $perPage = 30;
+
+        $query = EstadoExpediente::select('delito')
+            ->whereNotNull('delito')
+            ->where('delito', '!=', '')
+            ->distinct();
+
+        if ($q !== '') {
+            $query->where('delito', 'LIKE', "%{$q}%");
+        }
+
+        $delitos = $query->orderBy('delito', 'asc')
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage + 1)
+            ->pluck('delito');
+
+        $hasMore = $delitos->count() > $perPage;
+        $items = $delitos->slice(0, $perPage);
+
+        $results = [];
+        if ($q !== '' && !$items->contains(function ($val) use ($q) {
+            return strcasecmp($val, $q) === 0;
+        })) {
+            $results[] = [
+                'id' => $q,
+                'text' => $q . ' (Nuevo valor)'
+            ];
+        }
+
+        foreach ($items as $delito) {
+            $results[] = [
+                'id' => $delito,
+                'text' => $delito
+            ];
+        }
+
+        return response()->json([
+            'results' => $results,
+            'pagination' => ['more' => $hasMore]
+        ]);
     }
 
 
@@ -434,16 +617,56 @@ class EstadoExpedienteController extends Controller
 
     public function importarExcel(Request $request)
     {
-        // Evitar que la página colapse por timeout
+        // Evitar que la página colapse por timeout en archivos extensos
         set_time_limit(0);
 
-        $request->validate([
-            'archivo_excel' => 'required|file|max:10240', // Max 10MB
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'archivo_excel' => 'required|file|max:15360', // 15MB
+        ], [
+            'archivo_excel.required' => 'Debe seleccionar un archivo de Excel o CSV para importar.',
+            'archivo_excel.file'     => 'El elemento cargado no es un archivo válido.',
+            'archivo_excel.max'      => 'El archivo seleccionado supera el límite máximo permitido de 15 MB.'
         ]);
 
-        $extension = $request->file('archivo_excel')->getClientOriginalExtension();
-        if (!in_array(strtolower($extension), ['xls', 'xlsx', 'csv'])) {
-            return redirect()->back()->withErrors(['archivo_excel' => 'El archivo debe ser de tipo xls, xlsx, o csv.']);
+        if ($validator->fails()) {
+            $errorMsg = implode('<br>', $validator->errors()->all());
+            $errorHtml = '<div style="text-align:left; color:#9f1239; background:#fff1f2; padding:12px; border-radius:6px; border:1px solid #fecdd3;"><i class="fa fa-warning"></i> ' . $errorMsg . '</div>';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'title'   => 'Archivo Requerido',
+                    'html'    => $errorHtml,
+                    'message' => $errorMsg,
+                    'icon'    => 'warning'
+                ], 422);
+            }
+            return view('Expedientes.import_swal', [
+                'title'    => 'Archivo Requerido',
+                'html'     => $errorHtml,
+                'icon'     => 'warning',
+                'redirect' => route('expediente.registrar.expediente')
+            ]);
+        }
+
+        $extension = strtolower($request->file('archivo_excel')->getClientOriginalExtension());
+        if (!in_array($extension, ['xls', 'xlsx', 'csv'])) {
+            $errorMsg = 'El archivo debe tener una extensión válida: <strong>.xlsx, .xls o .csv</strong>.<br>El archivo subido tiene extensión <code>.' . htmlspecialchars($extension) . '</code>.';
+            $errorHtml = '<div style="text-align:left; color:#9f1239; background:#fff1f2; padding:12px; border-radius:6px; border:1px solid #fecdd3;"><i class="fa fa-file-excel-o"></i> ' . $errorMsg . '</div>';
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'title'   => 'Formato no Soportado',
+                    'html'    => $errorHtml,
+                    'message' => strip_tags($errorMsg),
+                    'icon'    => 'error'
+                ], 422);
+            }
+            return view('Expedientes.import_swal', [
+                'title'    => 'Formato no Soportado',
+                'html'     => $errorHtml,
+                'icon'     => 'error',
+                'redirect' => route('expediente.registrar.expediente')
+            ]);
         }
 
         try {
@@ -456,7 +679,7 @@ class EstadoExpedienteController extends Controller
                 'user_id' => auth()->user()->id
             ]);
 
-            // Desbloquear la sesión de inmediato para evitar que peticiones AJAX o pestañas nuevas se queden colgadas (Session Locking).
+            // Desbloquear la sesión de inmediato para evitar session locking
             session()->save();
 
             // Ejecutar la importación (usará chunks automáticamente gracias a WithChunkReading)
@@ -489,32 +712,128 @@ class EstadoExpedienteController extends Controller
             $fileName = 'reporte_importacion_' . $historial->id . '_' . time() . '.txt';
             \Illuminate\Support\Facades\Storage::disk('Reportes')->put($fileName, $reporte);
 
-            // Actualizar historial a completado
+            // Actualizar historial
             $historial->insertados = $import->insertados;
             $historial->omitidos = $import->omitidos;
             $historial->fallas = $import->fallas;
             $historial->ruta_reporte = 'reportes/' . $fileName;
-            $historial->estado = 'COMPLETADO';
+            $historial->estado = ($import->insertados == 0 && $import->fallas > 0) ? 'FALLIDO' : 'COMPLETADO';
             $historial->save();
 
-            $msg = "Importación completada con éxito.<br><br>";
-            $msg .= "<strong>Insertados:</strong> {$import->insertados}<br>";
-            $msg .= "<strong>Omitidos (Duplicados):</strong> {$import->omitidos}<br>";
-            $msg .= "<strong>Errores (Validación):</strong> {$import->fallas}<br><br>";
-            $msg .= "<a href='".asset('reportes/'.$fileName)."' class='btn btn-info' target='_blank' download style='color: white;'><i class='fa fa-download'></i> Descargar Reporte TXT</a>";
+            // Determinar títulos e iconos según resultados
+            if ($import->insertados > 0 && $import->fallas == 0) {
+                $title = '¡Importación Completada!';
+                $icon = 'success';
+            } elseif ($import->insertados > 0 && $import->fallas > 0) {
+                $title = 'Importación Finalizada con Advertencias';
+                $icon = 'warning';
+            } else {
+                $title = 'No se pudo importar ningún registro';
+                $icon = 'error';
+            }
+
+            // Construir resumen visual plano y moderno para SweetAlert
+            $msg = '<div style="text-align: left; font-size: 14px;">';
+            $msg .= '<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; text-align: center;">';
+            $msg .= '  <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px;">';
+            $msg .= '    <div style="font-size: 18px; font-weight: 700; color: #047857;">' . $import->insertados . '</div>';
+            $msg .= '    <div style="font-size: 11px; color: #065f46; font-weight: 600; text-transform: uppercase;">Insertados</div>';
+            $msg .= '  </div>';
+            $msg .= '  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">';
+            $msg .= '    <div style="font-size: 18px; font-weight: 700; color: #475569;">' . $import->omitidos . '</div>';
+            $msg .= '    <div style="font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase;">Omitidos</div>';
+            $msg .= '  </div>';
+            $msg .= '  <div style="background: ' . ($import->fallas > 0 ? '#fff1f2' : '#f8fafc') . '; border: 1px solid ' . ($import->fallas > 0 ? '#fecdd3' : '#e2e8f0') . '; border-radius: 8px; padding: 10px;">';
+            $msg .= '    <div style="font-size: 18px; font-weight: 700; color: ' . ($import->fallas > 0 ? '#b91c1c' : '#475569') . ';">' . $import->fallas . '</div>';
+            $msg .= '    <div style="font-size: 11px; color: ' . ($import->fallas > 0 ? '#991b1b' : '#64748b') . '; font-weight: 600; text-transform: uppercase;">Fallas</div>';
+            $msg .= '  </div>';
+            $msg .= '</div>';
+
+            if (!empty($import->detalles_errores)) {
+                $msg .= '<div style="margin-bottom: 15px;">';
+                $msg .= '  <strong style="color: #991b1b; font-size: 12px; display: block; margin-bottom: 4px;"><i class="fa fa-exclamation-triangle"></i> Detalle de errores en filas:</strong>';
+                $msg .= '  <div style="max-height: 140px; overflow-y: auto; background: #fff1f2; border: 1px solid #fecdd3; border-radius: 6px; padding: 8px 12px; font-size: 11px; color: #7f1d1d; line-height: 1.5; font-family: monospace;">';
+                $mostrarErrores = array_slice($import->detalles_errores, 0, 50);
+                foreach ($mostrarErrores as $errItem) {
+                    $msg .= '• ' . htmlspecialchars($errItem) . '<br>';
+                }
+                if (count($import->detalles_errores) > 50) {
+                    $msg .= '<em>... y ' . (count($import->detalles_errores) - 50) . ' errores adicionales (vea el reporte completo).</em><br>';
+                }
+                $msg .= '  </div>';
+                $msg .= '</div>';
+            }
+
+            $msg .= '<div style="text-align: center; margin-top: 15px;">';
+            $msg .= '  <a href="' . asset('reportes/' . $fileName) . '" class="btn btn-default" target="_blank" download style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b; font-weight: 600; padding: 8px 16px; border-radius: 6px; text-decoration: none; display: inline-block;">';
+            $msg .= '    <i class="fa fa-download"></i> Descargar Reporte Completo (.txt)';
+            $msg .= '  </a>';
+            $msg .= '</div>';
+            $msg .= '</div>';
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success'     => ($import->insertados > 0),
+                    'title'       => $title,
+                    'html'        => $msg,
+                    'icon'        => $icon,
+                    'stats'       => [
+                        'insertados' => $import->insertados,
+                        'omitidos'   => $import->omitidos,
+                        'fallas'     => $import->fallas
+                    ],
+                    'reporte_url' => asset('reportes/' . $fileName),
+                    'redirect'    => route('expediente.registrar.expediente')
+                ]);
+            }
 
             return view('Expedientes.import_swal', [
-                'title' => '¡Proceso Finalizado!',
-                'html' => $msg,
-                'icon' => 'success',
+                'title'    => $title,
+                'html'     => $msg,
+                'icon'     => $icon,
                 'redirect' => route('expediente.registrar.expediente')
             ]);
 
         } catch (\Throwable $e) {
+            if (isset($historial)) {
+                $historial->estado = 'FALLIDO';
+                $historial->save();
+            }
+
+            $rawMsg = $e->getMessage();
+            $userFriendlyMsg = $rawMsg;
+            if (str_contains($rawMsg, 'SQLSTATE')) {
+                $userFriendlyMsg = 'Error en base de datos al registrar los expedientes: ' . preg_replace('/\(Connection:.*?\)/s', '', $rawMsg);
+            }
+
+            $errorHtml = '<div style="text-align: left; font-size: 13px;">';
+            $errorHtml .= '  <div style="background: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 14px; color: #9f1239; max-height: 220px; overflow-y: auto;">';
+            $errorHtml .= '    <div style="font-weight: 700; margin-bottom: 6px;"><i class="fa fa-exclamation-circle"></i> Ocurrió un fallo durante la lectura del archivo:</div>';
+            $errorHtml .= '    <div style="line-height: 1.5; font-family: monospace; font-size: 12px;">' . nl2br(htmlspecialchars($userFriendlyMsg)) . '</div>';
+            $errorHtml .= '  </div>';
+            $errorHtml .= '  <div style="margin-top: 12px; font-size: 12px; color: #64748b; line-height: 1.5;">';
+            $errorHtml .= '    <i class="fa fa-info-circle"></i> <strong>Sugerencias para resolver el problema:</strong><br>';
+            $errorHtml .= '    • Verifique que el archivo coincida con la plantilla oficial y contenga la columna <code>radicado</code>.<br>';
+            $errorHtml .= '    • Asegúrese de que el archivo no contenga celdas combinadas en las cabeceras.<br>';
+            $errorHtml .= '    • Verifique que las fechas sigan el formato <code>AAAA-MM-DD</code>.<br>';
+            $errorHtml .= '    • Si el archivo está dañado o protegido, guárdelo de nuevo como <code>.xlsx</code> o <code>.csv</code>.';
+            $errorHtml .= '  </div>';
+            $errorHtml .= '</div>';
+
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'title'   => 'Error en la Importación',
+                    'html'    => $errorHtml,
+                    'message' => $userFriendlyMsg,
+                    'icon'    => 'error'
+                ], 422);
+            }
+
             return view('Expedientes.import_swal', [
-                'title' => 'Error en la Importación',
-                'html' => 'Ocurrió un error al subir el archivo:<br><br><code>' . $e->getMessage() . ' en la línea ' . $e->getLine() . '</code>',
-                'icon' => 'error',
+                'title'    => 'Error en la Importación',
+                'html'     => $errorHtml,
+                'icon'     => 'error',
                 'redirect' => route('expediente.registrar.expediente')
             ]);
         }
@@ -535,7 +854,7 @@ class EstadoExpedienteController extends Controller
             // Fila de ejemplo
             fputcsv($file, [
                 '12345678901234567890123', 'NI-123', '12345678', 'JUAN PEREZ', 'DELITO EJEMPLO', 'SEDE PRINCIPAL',
-                'CAJA 1', 'ESTANTE A', '1', '100', 'ORDINARIO',
+                'CAJA 1', 'ESTANTE A', '1', '100', 'FÍSICO',
                 '2023-01-01', 'ASUNTO EJEMPLO', '2023-01-01', 'SIN OBSERVACIONES',
                 'DISPONIBLE', 'SISTEMA'
             ]);
@@ -590,6 +909,7 @@ class EstadoExpedienteController extends Controller
             $principal->no_caja = $request->no_caja;
 
             $radicadosSecundarios = [];
+            $detallesSecundarios = [];
 
             foreach ($request->expedientes_secundarios as $secId) {
                 if ($secId == $principal->id) continue;
@@ -604,22 +924,59 @@ class EstadoExpedienteController extends Controller
 
                 $radicadosSecundarios[] = $sec->radicado;
 
-                // Marcar como INACTIVO y asignar padre
+                $detallesSecundarios[] = [
+                    'radicado'   => $sec->radicado,
+                    'procesado'  => $sec->nombre_procesado,
+                    'cedula'     => $sec->cedula_procesado,
+                    'delito'     => $sec->delito,
+                    'sede'       => $sec->sede ?: 'NO REGISTRA',
+                    'empaque'    => $sec->almacenado_en ?: 'NO REGISTRA',
+                    'caja'       => $sec->no_caja ?: 'NO REGISTRA',
+                    'cuadernos'  => $sec->cuadernos ?: 'NO REGISTRA',
+                    'folios'     => $sec->folios ?: 'NO REGISTRA',
+                ];
+
+                // Concatenar en cuadernos y folios del expediente principal anteponiendo la palabra 'UNIFICADO'
+                $cuadSec = trim($sec->cuadernos ?? '');
+                if (!empty($cuadSec)) {
+                    $cadenaCuadUnif = "UNIFICADO: {$cuadSec}";
+                    $principal->cuadernos = !empty(trim($principal->cuadernos ?? ''))
+                        ? (trim($principal->cuadernos) . " - " . $cadenaCuadUnif)
+                        : $cadenaCuadUnif;
+                }
+
+                $folSec = trim($sec->folios ?? '');
+                if (!empty($folSec)) {
+                    $cadenaFolUnif = "UNIFICADO: {$folSec}";
+                    $principal->folios = !empty(trim($principal->folios ?? ''))
+                        ? (trim($principal->folios) . " - " . $cadenaFolUnif)
+                        : $cadenaFolUnif;
+                }
+
+                // Marcar como INACTIVO y asignar padre SIN SOBREESCRIBIR su ubicación original (sede, empaque, caja, cuadernos, folios)
+                // Se preserva intacto el historial de procedencia física de donde estaba en el sitio anterior
                 $sec->estado = 'INACTIVO';
                 $sec->expediente_padre_id = $principal->id;
-                $sec->sede = $request->sede;
-                $sec->almacenado_en = $request->almacenado_en;
-                $sec->no_caja = $request->no_caja;
                 $sec->fecha_unificacion = Carbon::now();
                 $sec->unificado_por = $usuario;
 
                 $obsOriginalSec = trim($sec->observaciones ?? '');
-                $obsAdicionSec = "[UNIFICADO - {$fechaActual} por {$usuario}]: Inactivado por unificación en el radicado principal {$principal->radicado}. Ubicación asignada: {$request->sede}, Caja {$request->no_caja}.";
+                $obsAdicionSec = "[EXPEDIENTE UNIFICADO - {$fechaActual} por {$usuario}]:\n" .
+                                 "Inactivado e incorporado como anexo bajo el radicado principal {$principal->radicado}.\n" .
+                                 "• Historial de procedencia (Sitio anterior donde reposaba):\n" .
+                                 "  - Sede: " . ($sec->sede ?: 'NO REGISTRA') . "\n" .
+                                 "  - Empaque: " . ($sec->almacenado_en ?: 'NO REGISTRA') . "\n" .
+                                 "  - No. Caja: " . ($sec->no_caja ?: 'NO REGISTRA') . "\n" .
+                                 "  - Cuadernos: " . ($sec->cuadernos ?: 'NO REGISTRA') . "\n" .
+                                 "  - Folios: " . ($sec->folios ?: 'NO REGISTRA') . "\n" .
+                                 "• Ubicación unificada actual asignada:\n" .
+                                 "  - Sede: {$request->sede} | Empaque: {$request->almacenado_en} | Caja: {$request->no_caja}";
+
                 if (!empty($request->motivo_unificacion)) {
-                    $obsAdicionSec .= "\nMotivo / Nota: " . trim($request->motivo_unificacion);
+                    $obsAdicionSec .= "\n• Motivo / Justificación: " . trim($request->motivo_unificacion);
                 }
 
-                // Complementar o adicionar a las observaciones existentes sin modificarlas ni sobreescribirlas
+                // Complementar a las observaciones existentes sin modificarlas ni sobreescribirlas
                 $sec->observaciones = !empty($obsOriginalSec)
                     ? ($obsOriginalSec . "\n\n" . $obsAdicionSec)
                     : $obsAdicionSec;
@@ -632,11 +989,19 @@ class EstadoExpedienteController extends Controller
                 return redirect()->back();
             }
 
-            // Complementar o adicionar a las observaciones del expediente principal
+            // Complementar observaciones del expediente principal con el detalle exhaustivo de cada unificado
             $obsOriginalPrin = trim($principal->observaciones ?? '');
-            $obsAdicionPrin = "[EXPEDIENTES UNIFICADOS - {$fechaActual} por {$usuario}]: Se unificaron e inactivaron bajo este expediente principal los radicados: " . implode(', ', $radicadosSecundarios) . ". Ubicación: {$request->sede}, Caja {$request->no_caja}.";
+            $obsAdicionPrin = "[EXPEDIENTES UNIFICADOS - {$fechaActual} por {$usuario}]:\n" .
+                              "Se incorporaron e inactivaron como anexos bajo este expediente principal los siguientes radicados unificados:";
+
+            foreach ($detallesSecundarios as $item) {
+                $obsAdicionPrin .= "\n• UNIFICADO: Radicado {$item['radicado']} | Procesado: {$item['procesado']} (C.C. {$item['cedula']}) | Delito: {$item['delito']}\n" .
+                                   "  - Procedencia Histórica (Sitio anterior): Sede: {$item['sede']} | Empaque: {$item['empaque']} | Caja: {$item['caja']} | Cuadernos: {$item['cuadernos']} | Folios: {$item['folios']}";
+            }
+
+            $obsAdicionPrin .= "\n• Ubicación unificada asignada: Sede: {$request->sede} | Empaque: {$request->almacenado_en} | Caja: {$request->no_caja}";
             if (!empty($request->motivo_unificacion)) {
-                $obsAdicionPrin .= "\nMotivo / Nota: " . trim($request->motivo_unificacion);
+                $obsAdicionPrin .= "\n• Motivo / Justificación: " . trim($request->motivo_unificacion);
             }
 
             $principal->observaciones = !empty($obsOriginalPrin)
@@ -646,7 +1011,7 @@ class EstadoExpedienteController extends Controller
 
             DB::commit();
 
-            Session::flash('success', "¡SE REALIZÓ LA UNIFICACIÓN EXITOSA! Se unificaron " . count($radicadosSecundarios) . " expediente(s) bajo el expediente principal Rad. {$principal->radicado}.");
+            Session::flash('success', "¡SE REALIZÓ LA UNIFICACIÓN EXITOSA! Se unificaron " . count($radicadosSecundarios) . " expediente(s) bajo el expediente principal Rad. {$principal->radicado}. Se conservó el historial de procedencia en cada expediente y se concatenó la información.");
             return redirect()->back();
 
         } catch (\Throwable $e) {

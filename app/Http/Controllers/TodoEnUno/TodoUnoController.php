@@ -31,10 +31,7 @@ class TodoUnoController extends Controller
 {
     public function __construct(){
         $this->middleware('auth');
-        //$this->middleware('checarsesion');
-        //$this->middleware('cambiopass');
-        //$this->middleware('administrador');
-        
+        $this->middleware('tecnico');
     }
     /**
      * Display a listing of the resource.

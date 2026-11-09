@@ -71,7 +71,7 @@
     </div>
 
     <div style="text-align: center; margin-bottom: 28px;">
-      <a href="{{ route('conductores.inspeccion.exportar', $inspeccion->id) }}" style="background: #0ea5e9; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; display: inline-block;">📄 Descargar PDF de Inspección</a>
+      <a href="{{ route('coordinador.inspeccion.exportar', $inspeccion->id) }}" style="background: #0ea5e9; color: #fff; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 14px; display: inline-block;">📄 Descargar PDF de Inspección</a>
     </div>
 
     @if(!empty($inspeccion->observaciones) || count($failedItems) > 0)

@@ -1,8 +1,32 @@
 @extends('layouts.Almacen.Almacen')
 
 @section('content')
+<style>
+    .panel-primary > .panel-heading {
+        background-color: #004182 !important;
+        border-color: #004182 !important;
+        color: #fff !important;
+    }
+    .panel-primary {
+        border-color: #cbd5e1 !important;
+        border-top: 3px solid #004182 !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .panel-default > .panel-heading {
+        background-color: #f8fafc !important;
+        border-color: #e2e8f0 !important;
+        color: #004182 !important;
+        font-weight: 700;
+    }
+    .table thead th {
+        background-color: #004182 !important;
+        color: #ffffff !important;
+        border: none !important;
+    }
+</style>
+
 <div class="container-fluid">
-    <h1 class="mb-4"><i class="fa fa-warehouse"></i> Dashboard de Solicitudes - CALI</h1>
+    <h2 class="mb-4" style="color: #004182; font-weight: 700;"><i class="fa fa-cubes"></i> Dashboard Estadístico de Solicitudes - CALI</h2>
     
     <!-- Filtros -->
     <div class="panel panel-primary mb-4">
@@ -186,7 +210,7 @@
                                     <span class="label label-warning"><i class="fa fa-clock-o"></i> PENDIENTE</span>
                                 @endif
                             </td>
-                            <td>{{ $solicitud->fecha_entrega ? $solicitud->fecha_entrega : '--' }}</td>
+                            <td>{{ $solicitud->fecha_respuesta ? $solicitud->fecha_respuesta : '--' }}</td>
                             <td>{{ $solicitud->quien_atendio ?? '--' }}</td>
                         </tr>
                         @endforeach

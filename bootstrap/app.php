@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Confianza total en proxies inversos (Nginx/Apache/Cloudflare/AWS) para detección correcta de HTTPS, IP y puertos
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
             'administrador' => \App\Http\Middleware\AdministradorMiddleware::class,
@@ -42,6 +45,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'encuesta'    =>  \App\Http\Middleware\EncuestaMiddleware::class,
             'oficina_judicial' => \App\Http\Middleware\OficinaJudicialMiddleware::class,
             'oficinaJudicial'  => \App\Http\Middleware\OficinaJudicialMiddleware::class,
+            'estado.expediente' => \App\Http\Middleware\EstadoExpedienteMiddleware::class,
+            'estadoExpediente'  => \App\Http\Middleware\EstadoExpedienteMiddleware::class,
+            'expedientes'       => \App\Http\Middleware\EstadoExpedienteMiddleware::class,
         ]);
         
         //
@@ -50,4 +56,25 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        // Manejo controlado de expiración de sesión CSRF (HTTP 419) con diagnóstico
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, Request $request) {
+            if ($e->getStatusCode() === 419 || $e->getPrevious() instanceof \Illuminate\Session\TokenMismatchException) {
+                \App\Support\AuthDiagnosticLogger::logCsrfMismatch($request);
+
+                if ($request->is('login')) {
+                    return redirect()->route('login')
+                        ->withInput($request->except(['password', '_token', 'captcha']))
+                        ->with('error', 'Su sesión de seguridad expiró por inactividad. Por favor, intente ingresar nuevamente.');
+                }
+
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'message' => 'Su sesión de seguridad ha expirado. Por favor recargue la página e intente de nuevo.'
+                    ], 419);
+                }
+            }
+
+            return null;
+        });
     })->create();
