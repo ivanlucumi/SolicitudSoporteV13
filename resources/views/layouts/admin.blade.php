@@ -240,6 +240,8 @@ desired effect
          <li class="{{ request()->routeIs('administrador.audiencias') ? 'active' : '' }}"><a href="{!! route('administrador.audiencias')!!}"><i class="fa fa-gavel" aria-hidden="true"></i> <span>Audiencias</span></a></li>
          <li class="{{ request()->routeIs('administrador.estadistica') ? 'active' : '' }}"><a href="{!! route('administrador.estadistica')!!}"><i class="fa fa-pie-chart" aria-hidden="true"></i> <span>Estadística</span></a></li>
          <li class="{{ request()->routeIs('contrasenas_dispositivos.*') ? 'active' : '' }}"><a href="{!! route('contrasenas_dispositivos.index')!!}"><i class="fa fa-key text-yellow" aria-hidden="true"></i> <span>CONTRASEÑAS DISPOSITIVOS</span></a></li>
+         <li class="{{ request()->routeIs('admin.popups.*') ? 'active' : '' }}"><a href="{!! route('admin.popups.index')!!}"><i class="fa fa-bullhorn text-yellow" aria-hidden="true"></i> <span>NOTIFICACIÓN POP-UP RAÍZ</span></a></li>
+         <li class="{{ request()->routeIs('admin.cuentas_correo.*') ? 'active' : '' }}"><a href="{!! route('admin.cuentas_correo.index')!!}"><i class="fa fa-envelope text-yellow" aria-hidden="true"></i> <span>CUENTAS Y ENVÍO DE CORREO</span></a></li>
          
          
 
@@ -510,6 +512,8 @@ desired effect
 </script>
 
 @stack('scripts')
+
+@include('partials.popup_global')
 
 </body>
 </html>

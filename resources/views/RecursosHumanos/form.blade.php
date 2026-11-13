@@ -1,48 +1,24 @@
-@extends('layouts.ensayo')
+@extends('layouts.ensayo1')
+
+@section('title', 'Solicitud de Certificación Laboral - Recursos Humanos')
+
 @section('content')
+<meta name="robots" content="noindex, nofollow">
 
 <!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <style>
-    /* Animación de entrada */
-    .fade-in {
-        animation: fadeIn 0.8s ease-in-out;
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(20px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Tarjeta */
     .form-card {
         background: #ffffff;
-        padding: 30px;
-        border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        transition: 0.3s ease;
-    }
-
-    .form-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 10px 25px rgba(0,0,0,0.25);
-    }
-
-    .title {
-        font-weight: bold;
-        margin-bottom: 20px;
-    }
-
-    .btn-animate {
-        transition: 0.3s ease;
-    }
-
-    .btn-animate:hover {
-        transform: scale(1.05);
+        padding: 32px;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 16px rgba(0, 33, 71, 0.05);
+        transition: all 0.3s ease;
     }
 </style>
 
-<div class="container fade-in">
+<div class="container mx-auto px-4 py-4 max-w-4xl" data-aos="fade-up">
     
     @if(1 != 1)
 
@@ -210,31 +186,41 @@
     </div>
     @else
     <div class="col-md-8 col-md-offset-2">
-    <div class="panel panel-info" style="border-radius:10px;">
-        <div class="panel-heading text-center" style="font-size:20px; font-weight:bold;">
-            Solicitud de Certificación Laboral
-        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="bg-[#002147] text-white p-6 text-center border-b-4 border-[#005A9C]">
+                <h3 class="text-xl md:text-2xl font-bold m-0 text-white flex items-center justify-center gap-2">
+                    <i class="fa fa-id-card-o text-amber-400"></i> Solicitud de Certificación Laboral
+                </h3>
+            </div>
 
-        <div class="panel-body" style="font-size:16px; color:#374151; text-align:center; padding:25px;">
-            <p>
-                Estimado usuario,
-            </p>
+            <div class="p-8 text-center text-slate-700">
+                <p class="text-base text-slate-600 mb-3">
+                    Estimado servidor judicial o ciudadano,
+                </p>
 
-            <p style="font-size:17px;">
-                La certificación laboral debe ser solicitada directamente a 
-                <strong>Recursos Humanos</strong>.
-            </p>
+                <p class="text-base md:text-lg text-slate-800 font-medium max-w-xl mx-auto mb-6">
+                    Las certificaciones laborales y de servicios prestados son expedidas directamente por el 
+                    <strong class="text-[#002147]">Área de Recursos Humanos</strong> de la Seccional Cali.
+                </p>
 
-            <p style="margin-top:20px; font-size:18px;">
-                Por favor enviar su solicitud al correo:
-            </p>
-
-            <p style="font-size:22px; font-weight:bold; color:#1e3a8a;">
-                cldisajcali@cendoj.ramajudicial.gov.co
-            </p>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-6 max-w-lg mx-auto">
+                    <p class="text-xs uppercase font-bold text-slate-500 tracking-wider mb-2">
+                        Canal Oficial de Radicación por Correo Electrónico:
+                    </p>
+                    <a href="mailto:cldisajcali@cendoj.ramajudicial.gov.co?subject=Solicitud%20de%20Certificaci%C3%B3n%20Laboral" class="text-lg md:text-xl font-bold text-[#003f75] hover:text-[#002147] transition-colors break-all block mb-3">
+                        <i class="fa fa-envelope-o"></i> cldisajcali@cendoj.ramajudicial.gov.co
+                    </a>
+                    <span class="text-xs text-slate-500 block">
+                        Por favor adjunte en su correo: Nombres completos, número de cédula y despacho o cargo en el que laboró o labora actualmente.
+                    </span>
+                </div>
+            </div>
+            
+            <div class="bg-slate-50 px-6 py-3 border-t border-slate-200 text-xs text-slate-500 text-center">
+                Dirección Seccional de Administración Judicial de Cali - Consejo Superior de la Judicatura
+            </div>
         </div>
     </div>
-</div>
     @endif
 
 <script>

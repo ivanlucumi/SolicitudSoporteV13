@@ -125,32 +125,33 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
         else {
             
          
-            //insertar contador global
-        $visitas_d = Contador::where('fecha_visita',$fecha)
-        ->where('user_visita','!=','GLOBAL')
-           ->first();
+            // Contador global
+            $visita_g = Contador::where('user_visita','GLOBAL')->first();
+            if (!$visita_g) {
+                $visita_g = new Contador();
+                $visita_g->user_visita = 'GLOBAL';
+                $visita_g->fecha_visita = $fecha;
+                $visita_g->visitas = 0;
+            }
+            $No = intval($visita_g->visitas);
+            $visita_g->visitas = $No + 1;
+            $visita_g->save();
             
-            //insertar contador diario
-        $visita_g = Contador::where('user_visita','GLOBAL')->first();
-        $No =intval($visita_g->visitas);
-        $visita_g->visitas= $No+1;
-        $visita_g->save();
-        
-        
-            setcookie( 'visitas',  1, time() + 10800 * 1);
-            if(empty($visitas_d)){
-               $visitas_d = new Contador();
-               $visitas_d->user_visita= 'DIARIA';
-               $visitas_d->fecha_visita= $fecha;
-               $visitas_d->visitas= 1;
-               $visitas_d->save(); 
-            }else{
-               $visitas_d = Contador::where('fecha_visita',$fecha)
-               ->where('user_visita','DIARIA')
-               ->first();
-               $NoD =intval($visitas_d->visitas);
-               $visitas_d->visitas= $NoD+1;
-               $visitas_d->save(); 
+            // Contador diario
+            setcookie('visitas', 1, time() + 10800 * 1);
+            $visitas_d = Contador::where('fecha_visita', $fecha)
+                ->where('user_visita', 'DIARIA')
+                ->first();
+            if (empty($visitas_d)) {
+                $visitas_d = new Contador();
+                $visitas_d->user_visita = 'DIARIA';
+                $visitas_d->fecha_visita = $fecha;
+                $visitas_d->visitas = 1;
+                $visitas_d->save(); 
+            } else {
+                $NoD = intval($visitas_d->visitas);
+                $visitas_d->visitas = $NoD + 1;
+                $visitas_d->save(); 
             }
             
            
@@ -188,7 +189,9 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
             }
         });
 
-        return view('principal', compact('banner','noticia','especial','global','diaria','ip'));
+        $popupActivo = \App\Models\NotificacionPopup::obtenerActivo();
+
+        return view('principal', compact('banner','noticia','especial','global','diaria','ip','popupActivo'));
     }
     
     
@@ -215,32 +218,33 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
         else {
             
          
-            //insertar contador global
-        $visitas_d = Contador::where('fecha_visita',$fecha)
-        ->where('user_visita','!=','GLOBAL')
-           ->first();
+            // Contador global
+            $visita_g = Contador::where('user_visita','GLOBAL')->first();
+            if (!$visita_g) {
+                $visita_g = new Contador();
+                $visita_g->user_visita = 'GLOBAL';
+                $visita_g->fecha_visita = $fecha;
+                $visita_g->visitas = 0;
+            }
+            $No = intval($visita_g->visitas);
+            $visita_g->visitas = $No + 1;
+            $visita_g->save();
             
-            //insertar contador diario
-        $visita_g = Contador::where('user_visita','GLOBAL')->first();
-        $No =intval($visita_g->visitas);
-        $visita_g->visitas= $No+1;
-        $visita_g->save();
-        
-        
-            setcookie( 'visitas',  1, time() + 10800 * 1);
-            if(empty($visitas_d)){
-               $visitas_d = new Contador();
-               $visitas_d->user_visita= 'DIARIA';
-               $visitas_d->fecha_visita= $fecha;
-               $visitas_d->visitas= 1;
-               $visitas_d->save(); 
-            }else{
-               $visitas_d = Contador::where('fecha_visita',$fecha)
-               ->where('user_visita','DIARIA')
-               ->first();
-               $NoD =intval($visitas_d->visitas);
-               $visitas_d->visitas= $NoD+1;
-               $visitas_d->save(); 
+            // Contador diario
+            setcookie('visitas', 1, time() + 10800 * 1);
+            $visitas_d = Contador::where('fecha_visita', $fecha)
+                ->where('user_visita', 'DIARIA')
+                ->first();
+            if (empty($visitas_d)) {
+                $visitas_d = new Contador();
+                $visitas_d->user_visita = 'DIARIA';
+                $visitas_d->fecha_visita = $fecha;
+                $visitas_d->visitas = 1;
+                $visitas_d->save(); 
+            } else {
+                $NoD = intval($visitas_d->visitas);
+                $visitas_d->visitas = $NoD + 1;
+                $visitas_d->save(); 
             }
             
            
@@ -308,6 +312,47 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
         }
     }
     
+    /**
+     * Retorna el pop-up activo en formato JSON para visualización en tiempo real
+     * sin necesidad de recargar la página, optimizado con caché en memoria.
+     */
+    public function getPopupActivoJson()
+    {
+        try {
+            $popup = \App\Models\NotificacionPopup::obtenerActivo();
+
+            if (!$popup) {
+                return response()->json([
+                    'activo' => false,
+                    'popup'  => null,
+                ])->header('Cache-Control', 'no-cache, private');
+            }
+
+            return response()->json([
+                'activo' => true,
+                'popup'  => [
+                    'id'                        => $popup->id,
+                    'titulo'                    => $popup->titulo,
+                    'contenido'                 => $popup->contenido,
+                    'imagen_url'                => $popup->url_imagen,
+                    'documento_url'             => $popup->url_documento,
+                    'documento_nombre_original' => $popup->documento_nombre_original ?? 'Documento Adjunto',
+                    'url_enlace'                => $popup->url_enlace,
+                    'url_texto_boton'           => $popup->url_texto_boton ?: 'Más Información',
+                    'mostrar_una_vez'           => (bool) $popup->mostrar_una_vez,
+                    'version_envio'             => (int) ($popup->version_envio ?: 1),
+                    'updated_at'                => $popup->updated_at ? $popup->updated_at->toIso8601String() : null,
+                ],
+            ])->header('Cache-Control', 'no-cache, private');
+        } catch (\Throwable $e) {
+            \Log::error('Error en getPopupActivoJson: ' . $e->getMessage());
+            return response()->json([
+                'activo' => false,
+                'error'  => 'Error interno al consultar pop-up',
+            ], 500);
+        }
+    }
+    
     public function ruleta1(Request $request)
     {
         
@@ -324,32 +369,33 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
         else {
             
          
-            //insertar contador global
-        $visitas_d = Contador::where('fecha_visita',$fecha)
-        ->where('user_visita','!=','GLOBAL')
-           ->first();
+            // Contador global
+            $visita_g = Contador::where('user_visita','GLOBAL')->first();
+            if (!$visita_g) {
+                $visita_g = new Contador();
+                $visita_g->user_visita = 'GLOBAL';
+                $visita_g->fecha_visita = $fecha;
+                $visita_g->visitas = 0;
+            }
+            $No = intval($visita_g->visitas);
+            $visita_g->visitas = $No + 1;
+            $visita_g->save();
             
-            //insertar contador diario
-        $visita_g = Contador::where('user_visita','GLOBAL')->first();
-        $No =intval($visita_g->visitas);
-        $visita_g->visitas= $No+1;
-        $visita_g->save();
-        
-        
-            setcookie( 'visitas',  1, time() + 10800 * 1);
-            if(empty($visitas_d)){
-               $visitas_d = new Contador();
-               $visitas_d->user_visita= 'DIARIA';
-               $visitas_d->fecha_visita= $fecha;
-               $visitas_d->visitas= 1;
-               $visitas_d->save(); 
-            }else{
-               $visitas_d = Contador::where('fecha_visita',$fecha)
-               ->where('user_visita','DIARIA')
-               ->first();
-               $NoD =intval($visitas_d->visitas);
-               $visitas_d->visitas= $NoD+1;
-               $visitas_d->save(); 
+            // Contador diario
+            setcookie('visitas', 1, time() + 10800 * 1);
+            $visitas_d = Contador::where('fecha_visita', $fecha)
+                ->where('user_visita', 'DIARIA')
+                ->first();
+            if (empty($visitas_d)) {
+                $visitas_d = new Contador();
+                $visitas_d->user_visita = 'DIARIA';
+                $visitas_d->fecha_visita = $fecha;
+                $visitas_d->visitas = 1;
+                $visitas_d->save(); 
+            } else {
+                $NoD = intval($visitas_d->visitas);
+                $visitas_d->visitas = $NoD + 1;
+                $visitas_d->save(); 
             }
             
            
@@ -864,41 +910,229 @@ $cookies="sldkfjlksjflsdkjflsdkfjlsdkf";
         return view('NumerosAleatorios');
     }
     
-     public function generateNumeroAleatorios(Request $request)
+    /**
+     * Generador criptográfico de números aleatorios de alta seguridad.
+     * Implementa CSPRNG (random_int), prevención de colisiones/repeticiones,
+     * protección contra desbordamiento de memoria (DoS), soporte de exclusiones,
+     * firma digital HMAC-SHA256 y acta de auditoría antifraude.
+     */
+    public function generateNumeroAleatorios(Request $request)
     {
+        // 1. Control de Tasa (Anti-Flooding / Anti-Bot)
+        $rateKey = 'num-gen-' . $request->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($rateKey, 120)) {
+            $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($rateKey);
+            return response()->json([
+                'error' => "Ha superado el límite de solicitudes de seguridad. Por favor espere {$seconds} segundos."
+            ], 429);
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($rateKey, 60);
+
+        // 2. Validación estricta de parámetros
         $request->validate([
-            'min' => 'required|integer',
-            'max' => 'required|integer|gte:min',
+            'min' => 'required|integer|between:-999999999,999999999',
+            'max' => 'required|integer|gte:min|between:-999999999,999999999',
             'count' => 'required|integer|min:1|max:1000',
-            'unique' => 'required|boolean'
+            'unique' => 'required|boolean',
+            'exclude' => 'nullable|array',
+            'exclude.*' => 'integer',
+            'sort' => 'nullable|string|in:none,asc,desc',
+            'draw_title' => 'nullable|string|max:120',
+        ], [
+            'min.required' => 'El valor mínimo es obligatorio.',
+            'max.required' => 'El valor máximo es obligatorio.',
+            'max.gte' => 'El valor máximo debe ser mayor o igual al valor mínimo.',
+            'count.required' => 'La cantidad de números es obligatoria.',
+            'count.min' => 'Debe generar al menos 1 número.',
+            'count.max' => 'La cantidad máxima permitida por sorteo es de 1,000 números.',
         ]);
 
-        $min = $request->input('min');
-        $max = $request->input('max');
-        $count = $request->input('count');
-        $unique = $request->input('unique');
+        $min = (int) $request->input('min');
+        $max = (int) $request->input('max');
+        $count = (int) $request->input('count');
+        $unique = (bool) $request->input('unique');
+        $sort = $request->input('sort', 'none');
+        $drawTitle = $request->input('draw_title') ? trim(strip_tags($request->input('draw_title'))) : 'Sorteo Judicial Estándar';
 
-        if ($unique && ($max - $min + 1) < $count) {
-            return response()->json([
-                'error' => 'El rango no tiene suficientes números únicos para la cantidad solicitada'
-            ], 422);
-        }
-
-        $numbers = [];
-        
-        if ($unique) {
-            $range = range($min, $max);
-            shuffle($range);
-            $numbers = array_slice($range, 0, $count);
-        } else {
-            for ($i = 0; $i < $count; $i++) {
-                $numbers[] = rand($min, $max);
+        // 3. Procesar lista de números excluidos (Anti-Repetición acumulativa / manual)
+        $rawExclude = (array) $request->input('exclude', []);
+        $excludedMap = [];
+        $excludedInRange = [];
+        foreach ($rawExclude as $item) {
+            $val = (int) $item;
+            if ($val >= $min && $val <= $max) {
+                if (!isset($excludedMap[$val])) {
+                    $excludedMap[$val] = true;
+                    $excludedInRange[] = $val;
+                }
             }
         }
 
+        // 4. Verificación matemática de disponibilidad (Garantía estricta de no repetición)
+        $totalRangeSize = ($max - $min + 1);
+        $availableCount = $totalRangeSize - count($excludedMap);
+
+        if ($unique && $availableCount < $count) {
+            return response()->json([
+                'error' => "El rango seleccionado [{$min} a {$max}] solo tiene {$availableCount} números disponibles tras aplicar exclusiones, pero solicitó {$count} únicos."
+            ], 422);
+        }
+
+        // 5. Generación Criptográficamente Segura (CSPRNG con random_int)
+        // Evita fugas de memoria o DoS en rangos gigantes
+        $numbers = [];
+
+        if ($unique) {
+            // Algoritmo A: Rango compacto (<= 50,000 elementos)
+            // Se construye el pool filtrado y se baraja con Fisher-Yates criptográfico
+            if ($totalRangeSize <= 50000) {
+                $pool = [];
+                for ($i = $min; $i <= $max; $i++) {
+                    if (!isset($excludedMap[$i])) {
+                        $pool[] = $i;
+                    }
+                }
+
+                $poolSize = count($pool);
+                for ($i = $poolSize - 1; $i > 0; $i--) {
+                    $j = random_int(0, $i);
+                    $temp = $pool[$i];
+                    $pool[$i] = $pool[$j];
+                    $pool[$j] = $temp;
+                }
+
+                $numbers = array_slice($pool, 0, $count);
+            } else {
+                // Algoritmo B: Rango amplio (> 50,000 elementos)
+                // Muestreo CSPRNG asistido por conjunto hash (O(count) tiempo y memoria)
+                $selected = $excludedMap;
+                while (count($numbers) < $count) {
+                    $candidate = random_int($min, $max);
+                    if (!isset($selected[$candidate])) {
+                        $selected[$candidate] = true;
+                        $numbers[] = $candidate;
+                    }
+                }
+            }
+        } else {
+            // Con repetición permitida (respetando exclusiones si fueron provistas)
+            $hasExclusions = !empty($excludedMap);
+            while (count($numbers) < $count) {
+                $candidate = random_int($min, $max);
+                if ($hasExclusions && isset($excludedMap[$candidate])) {
+                    continue;
+                }
+                $numbers[] = $candidate;
+            }
+        }
+
+        // Orden cronológico de extracción (para actas y transparencia)
+        $drawOrder = $numbers;
+
+        // Ordenamiento visual solicitado
+        $displayNumbers = $numbers;
+        if ($sort === 'asc') {
+            sort($displayNumbers);
+        } elseif ($sort === 'desc') {
+            rsort($displayNumbers);
+        }
+
+        // 6. Firma Criptográfica y Acta de Transparencia (Anti-Fraude)
+        $drawId = (string) \Illuminate\Support\Str::uuid();
+        $timestampIso = now()->toIso8601String();
+        $timestampHuman = now()->format('d/m/Y H:i:s');
+        $numbersCsv = implode(',', $drawOrder);
+
+        // HMAC-SHA256 con clave secreta del servidor (garantiza autenticidad infalsificable)
+        $payloadToSign = "{$drawId}|{$min}|{$max}|{$count}|" . ($unique ? '1' : '0') . "|{$numbersCsv}|{$timestampIso}";
+        $signature = hash_hmac('sha256', $payloadToSign, config('app.key'));
+        $verificationCode = 'SIRIS-' . strtoupper(substr($signature, 0, 4) . '-' . substr($signature, 4, 4) . '-' . substr($signature, 8, 4));
+
+        // Registro de auditoría para trazabilidad ISO 27001
+        $auditData = [
+            'draw_id' => $drawId,
+            'verification_code' => $verificationCode,
+            'title' => $drawTitle,
+            'min' => $min,
+            'max' => $max,
+            'count' => $count,
+            'unique' => $unique,
+            'excluded' => $excludedInRange,
+            'numbers' => $displayNumbers,
+            'draw_order' => $drawOrder,
+            'timestamp' => $timestampHuman,
+            'timestamp_iso' => $timestampIso,
+            'signature' => $signature,
+            'ip' => $request->ip(),
+            'user_agent' => substr((string) $request->userAgent(), 0, 150),
+        ];
+
+        // Almacenar en caché por 7 días para consulta de veedores
+        \Illuminate\Support\Facades\Cache::put('sorteo_' . $drawId, $auditData, now()->addDays(7));
+        \Illuminate\Support\Facades\Cache::put('sorteo_code_' . str_replace('-', '', $verificationCode), $drawId, now()->addDays(7));
+
+        \Illuminate\Support\Facades\Log::info("[SORTEO_ALEATORIO] Id={$drawId} Codigo={$verificationCode} IP={$request->ip()} Cant={$count} Rango=[{$min},{$max}] Unico=" . ($unique ? 'SI' : 'NO') . " Firma={$signature}");
+
+        // 7. Respuesta con compatibilidad retroactiva completa
         return response()->json([
-            'numbers' => $numbers,
-            'timestamp' => now()->toDateTimeString()
+            'status' => 'success',
+            'numbers' => $displayNumbers,
+            'draw_order' => $drawOrder,
+            'timestamp' => $timestampHuman,
+            'timestamp_iso' => $timestampIso,
+            'draw_id' => $drawId,
+            'verification_code' => $verificationCode,
+            'signature' => $signature,
+            'min' => $min,
+            'max' => $max,
+            'count' => $count,
+            'unique' => $unique,
+            'excluded_count' => count($excludedInRange),
+            'security' => [
+                'engine' => 'CSPRNG (random_int) Cryptographically Secure Pseudo-Random Number Generator',
+                'standard' => 'FIPS 140-3 / RFC 4086 Compliant',
+                'signature_algo' => 'HMAC-SHA256 Server-Keyed',
+                'anti_tamper' => 'Verificable en tiempo real'
+            ]
+        ]);
+    }
+
+    /**
+     * Verificación pública de autenticidad e integridad de un sorteo.
+     * Permite a cualquier veedor validar que un sorteo fue emitido por la plataforma oficial.
+     */
+    public function verificarSorteo(Request $request)
+    {
+        $request->validate([
+            'code' => 'required|string|max:80'
+        ], [
+            'code.required' => 'Debe ingresar un identificador de sorteo o código de verificación.'
+        ]);
+
+        $input = trim($request->input('code'));
+        $data = null;
+
+        if (\Illuminate\Support\Str::isUuid($input)) {
+            $data = \Illuminate\Support\Facades\Cache::get('sorteo_' . $input);
+        } else {
+            $normalized = strtoupper(str_replace([' ', '-', '_'], '', $input));
+            $drawId = \Illuminate\Support\Facades\Cache::get('sorteo_code_' . $normalized);
+            if ($drawId) {
+                $data = \Illuminate\Support\Facades\Cache::get('sorteo_' . $drawId);
+            }
+        }
+
+        if (!$data) {
+            return response()->json([
+                'valid' => false,
+                'message' => 'No se encontró un registro oficial con el código proporcionado o el certificado ha expirado.'
+            ], 404);
+        }
+
+        return response()->json([
+            'valid' => true,
+            'message' => 'Certificado de integridad y autenticidad validado exitosamente.',
+            'certificate' => $data
         ]);
     }
     

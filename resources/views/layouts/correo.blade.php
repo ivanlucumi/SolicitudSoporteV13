@@ -87,5 +87,7 @@
 
 <!-- REQUIRED SCRIPTS -->
 
+@include('partials.popup_global')
+
 </body>
 </html>

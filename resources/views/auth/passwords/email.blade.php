@@ -10,19 +10,28 @@
 
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
-    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css');
+    @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css');
 
     :root {
-        --primary-blue: #004182;
-        --primary-dark: #003162;
-        --primary-navy: #002147;
-        --border-color: #cbd5e1;
-        --text-main: #1e293b;
+        --brand-primary: #004182;
+        --brand-primary-hover: #002d5b;
+        --brand-navy: #001b3a;
+        --brand-blue-soft: #eff6ff;
+        --brand-blue-border: #bfdbfe;
+        --bg-page: #f8fafc;
+        --bg-card: #ffffff;
+        --border-main: #e2e8f0;
+        --border-focus: #004182;
+        --text-heading: #0f172a;
+        --text-body: #334155;
         --text-muted: #64748b;
-        --bg-page: #f1f5f9;
-        --neu-shadow-dark: #cbd5e1;
-        --neu-shadow-light: #ffffff;
-        --transition: all 0.25s ease;
+        --color-error: #dc2626;
+        --bg-error: #fef2f2;
+        --border-error: #fecaca;
+        --color-success: #16a34a;
+        --bg-success: #f0fdf4;
+        --border-success: #bbf7d0;
+        --transition-base: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     * {
@@ -34,12 +43,12 @@
     html, body {
         height: 100%;
         width: 100%;
-        font-family: 'Poppins', sans-serif;
+        font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         background-color: var(--bg-page) !important;
+        color: var(--text-body);
         overflow-x: hidden;
     }
 
-    /* Anular el padding por defecto del layout login_reset */
     .ftco-section {
         padding: 0 !important;
         margin: 0 !important;
@@ -51,7 +60,7 @@
         margin: 0 !important;
     }
 
-    .fixed-container {
+    .auth-viewport {
         position: fixed;
         top: 0;
         left: 0;
@@ -62,460 +71,602 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        padding: 20px 15px;
+        padding: 20px 16px;
         z-index: 9999;
         background-color: var(--bg-page);
         overflow-y: auto;
     }
 
-    /* Tarjeta Principal Neumórfica */
-    .login-box {
+    .auth-card {
         width: 100%;
-        max-width: 920px;
-        min-height: 520px;
-        background: var(--bg-page);
-        border-radius: 24px;
-        overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.7);
-        box-shadow: 14px 14px 30px var(--neu-shadow-dark), 
-                    -14px -14px 30px var(--neu-shadow-light);
+        max-width: 960px;
+        min-height: 560px;
+        background-color: var(--bg-card);
+        border-radius: 20px;
+        border: 1px solid var(--border-main);
+        box-shadow: 0 20px 45px -15px rgba(0, 33, 71, 0.12), 0 0 1px 1px rgba(0, 33, 71, 0.05);
         display: flex;
         flex-direction: row;
-        transition: var(--transition);
+        overflow: hidden;
         margin: auto;
     }
 
-    .login-box:hover {
-        box-shadow: 16px 16px 36px var(--neu-shadow-dark), 
-                    -16px -16px 36px var(--neu-shadow-light);
-    }
-
-    /* Columna Izquierda: Imagen Institucional con Overlay Azul Sólido */
-    .login-image {
+    .auth-sidebar {
         flex: 1;
         min-width: 42%;
-        background-image: url('/img/opcion_2.jpg');
+        background-color: var(--brand-primary);
+        background-image: url('/img/Palacio1.JPG');
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
+        background-blend-mode: multiply;
         position: relative;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 35px 25px;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 42px 34px;
+        color: #ffffff;
     }
 
-    .login-image::before {
+    .auth-sidebar::before {
         content: '';
         position: absolute;
         inset: 0;
-        background: rgba(0, 49, 98, 0.90);
+        background-color: rgba(0, 49, 98, 0.92);
         z-index: 1;
     }
 
-    .image-content {
+    .auth-sidebar-content {
         position: relative;
         z-index: 2;
-        color: #ffffff;
-        text-align: center;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .sidebar-top {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
+        text-align: center;
     }
 
-    .image-logo {
-        width: 75px;
-        height: 75px;
-        margin-bottom: 18px;
-        filter: drop-shadow(4px 4px 10px rgba(0, 0, 0, 0.35));
+    .sidebar-brand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background-color: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 20px;
+        padding: 5px 14px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        color: #ffffff;
+        margin-bottom: 22px;
     }
 
-    .image-title {
-        font-size: 24px;
+    .sidebar-logo {
+        width: 82px;
+        height: 82px;
+        margin-bottom: 16px;
+        filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+    }
+
+    .sidebar-title {
+        font-size: 26px;
         font-weight: 700;
         letter-spacing: 1px;
-        margin-bottom: 6px;
         color: #ffffff;
-        text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+        margin-bottom: 6px;
     }
 
-    .image-subtitle {
+    .sidebar-subtitle {
         font-size: 13px;
         font-weight: 500;
         color: #e0f2fe;
-        margin-bottom: 20px;
-        line-height: 1.4;
+        line-height: 1.45;
+        margin-bottom: 8px;
     }
 
-    .image-badge {
-        background: rgba(255, 255, 255, 0.12);
-        border: 1px solid rgba(255, 255, 255, 0.25);
-        box-shadow: 4px 4px 10px rgba(0, 20, 50, 0.3), inset 1px 1px 2px rgba(255, 255, 255, 0.25);
-        border-radius: 20px;
-        padding: 7px 18px;
+    .sidebar-seccional {
         font-size: 12px;
-        font-weight: 600;
-        color: #ffffff;
+        color: #bae6fd;
+        font-weight: 400;
+    }
+
+    .sidebar-middle {
+        margin: 28px 0;
+        padding: 16px;
+        background-color: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .sidebar-badge {
         display: inline-flex;
         align-items: center;
         gap: 6px;
+        color: #38bdf8;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 6px;
     }
 
-    .image-motto {
-        margin-top: 25px;
+    .sidebar-middle p {
         font-size: 12px;
+        color: #e2e8f0;
+        line-height: 1.4;
+    }
+
+    .sidebar-bottom {
+        text-align: center;
+        border-top: 1px solid rgba(255, 255, 255, 0.15);
+        padding-top: 16px;
+    }
+
+    .sidebar-motto {
+        font-size: 11.5px;
         font-style: italic;
         color: #bae6fd;
-        max-width: 280px;
         line-height: 1.4;
     }
 
-    /* Columna Derecha: Formulario Neumórfico */
-    .login-form {
-        flex: 1.3;
-        padding: 45px 40px;
+    .auth-main {
+        flex: 1.35;
+        background-color: var(--bg-card);
+        padding: 38px 42px;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        background-color: var(--bg-page);
+        justify-content: space-between;
     }
 
-    /* Badge Header con Extrusión Suave Neumórfica */
-    .badge-pill-header {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        background-color: var(--bg-page);
-        color: var(--primary-blue);
-        border: 1px solid rgba(255, 255, 255, 0.8);
-        box-shadow: 3px 3px 6px var(--neu-shadow-dark), 
-                    -3px -3px 6px var(--neu-shadow-light);
-        border-radius: 30px;
-        padding: 6px 16px;
-        font-size: 11px;
+    .pane-header {
+        margin-bottom: 20px;
+    }
+
+    .pane-header h2 {
+        font-size: 23px;
         font-weight: 700;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-        margin-bottom: 15px;
-        align-self: flex-start;
+        color: var(--text-heading);
+        margin-bottom: 6px;
+        letter-spacing: -0.015em;
     }
 
-    .form-header h2 {
-        font-size: 24px;
-        font-weight: 700;
-        color: var(--primary-dark);
-        margin-bottom: 8px;
-        letter-spacing: -0.01em;
-    }
-
-    .form-header p {
+    .pane-header p {
         font-size: 13px;
         color: var(--text-muted);
-        line-height: 1.5;
-        margin-bottom: 25px;
+        line-height: 1.45;
     }
 
-    .form-group {
-        margin-bottom: 22px;
+    .info-callout {
+        background-color: var(--brand-blue-soft);
+        border: 1px solid var(--brand-blue-border);
+        border-radius: 10px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .info-callout i {
+        color: var(--brand-primary);
+        font-size: 16px;
+        margin-top: 2px;
+        flex-shrink: 0;
+    }
+
+    .info-callout p {
+        font-size: 12px;
+        color: var(--brand-primary-hover);
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    .form-group-modern {
+        margin-bottom: 18px;
         position: relative;
     }
 
-    .form-group label {
+    .form-group-modern label {
         display: block;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 600;
-        color: var(--text-main);
-        margin-bottom: 8px;
+        color: var(--text-body);
+        margin-bottom: 6px;
     }
 
-    .input-wrapper {
+    .input-box {
         position: relative;
         display: flex;
         align-items: center;
     }
 
-    .input-icon {
+    .input-box-icon {
         position: absolute;
-        left: 15px;
-        color: var(--primary-blue);
-        font-size: 16px;
+        left: 14px;
+        color: var(--brand-primary);
+        font-size: 15px;
         pointer-events: none;
         z-index: 2;
     }
 
-    /* Campo de Entrada Neumórfico Hendido (Inset/Recessed) */
-    .form-control-modern {
+    .form-control-2026 {
         width: 100%;
-        height: 50px;
-        border-radius: 12px;
-        border: 1px solid rgba(203, 213, 225, 0.4);
-        padding: 10px 14px 10px 44px;
-        font-size: 14px;
-        color: var(--text-main);
-        background-color: var(--bg-page);
-        box-shadow: inset 4px 4px 8px var(--neu-shadow-dark), 
-                    inset -4px -4px 8px var(--neu-shadow-light);
-        transition: var(--transition);
+        height: 48px;
+        background-color: #ffffff;
+        border: 1.5px solid var(--border-main);
+        border-radius: 11px;
+        padding: 10px 14px 10px 42px;
+        font-size: 13.5px;
+        font-family: inherit;
+        color: var(--text-heading);
+        transition: var(--transition-base);
         outline: none;
     }
 
-    .form-control-modern:focus {
-        border-color: var(--primary-blue);
-        box-shadow: inset 4px 4px 8px #cbd5e1, 
-                    inset -4px -4px 8px #ffffff, 
-                    0 0 0 2px rgba(0, 65, 130, 0.2);
+    .form-control-2026:focus {
+        border-color: var(--brand-primary);
+        box-shadow: 0 0 0 3px rgba(0, 65, 130, 0.12);
     }
 
-    .form-control-modern::placeholder {
-        color: #94a3b8;
+    .form-control-2026.is-invalid {
+        border-color: var(--color-error);
+        background-color: #fffafa;
     }
 
-    /* Botón Principal Neumórfico Extruido */
-    .btn-submit {
-        background-color: var(--primary-blue);
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        color: #ffffff;
-        height: 50px;
-        padding: 12px 22px;
+    .captcha-card {
+        background-color: #f8fafc;
+        border: 1px solid var(--border-main);
         border-radius: 12px;
-        font-weight: 700;
-        font-size: 14px;
+        padding: 12px 14px;
+        margin-bottom: 18px;
+    }
+
+    .captcha-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    .captcha-display {
+        background-color: #ffffff;
+        border: 1.5px solid var(--border-main);
+        border-radius: 10px;
+        padding: 3px 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        flex: 1;
+        overflow: hidden;
+    }
+
+    .captcha-display img {
+        display: block;
+        width: 160px;
+        max-width: 100%;
+        height: 38px;
+        object-fit: contain;
+    }
+
+    .btn-reload-captcha-2026 {
+        background-color: #ffffff;
+        border: 1.5px solid var(--border-main);
+        color: var(--brand-primary);
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
         cursor: pointer;
-        transition: var(--transition);
+        transition: var(--transition-base);
+        flex-shrink: 0;
+    }
+
+    .btn-reload-captcha-2026:hover {
+        background-color: var(--brand-blue-soft);
+        border-color: var(--brand-blue-border);
+        color: var(--brand-primary-hover);
+    }
+
+    .input-captcha-2026 {
+        text-align: center;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: none;
+        padding: 10px 14px !important;
+    }
+
+    .form-error-inline {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--color-error);
+        font-size: 11.5px;
+        font-weight: 500;
+        margin-top: 5px;
+    }
+
+    .btn-auth-primary {
         width: 100%;
+        height: 48px;
+        background-color: var(--brand-primary);
+        border: 1px solid var(--brand-primary);
+        color: #ffffff;
+        border-radius: 11px;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        box-shadow: 6px 6px 14px rgba(0, 65, 130, 0.35), 
-                    -5px -5px 12px var(--neu-shadow-light);
+        transition: var(--transition-base);
+        box-shadow: 0 4px 12px rgba(0, 65, 130, 0.2);
     }
 
-    .btn-submit:hover {
-        background-color: var(--primary-dark);
-        transform: translateY(-2px);
-        box-shadow: 8px 8px 18px rgba(0, 65, 130, 0.45), 
-                    -6px -6px 14px var(--neu-shadow-light);
+    .btn-auth-primary:hover {
+        background-color: var(--brand-primary-hover);
+        border-color: var(--brand-primary-hover);
+        box-shadow: 0 6px 16px rgba(0, 65, 130, 0.3);
+        transform: translateY(-1px);
     }
 
-    .btn-submit:active {
-        transform: translateY(1px);
-        box-shadow: inset 3px 3px 6px rgba(0, 33, 71, 0.6), 
-                    inset -3px -3px 6px rgba(255, 255, 255, 0.15);
-    }
-
-    .btn-submit:disabled {
-        opacity: 0.75;
-        cursor: not-allowed;
-        transform: none;
-        box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.2);
-    }
-
-    .return-box {
-        margin-top: 24px;
-        text-align: center;
-        border-top: 1px solid rgba(203, 213, 225, 0.5);
-        padding-top: 18px;
-    }
-
-    /* Botón Neumórfico Suave de Retorno */
-    .btn-return-login {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--primary-blue);
+    .btn-auth-secondary {
+        width: 100%;
+        height: 44px;
+        background-color: #ffffff;
+        border: 1.5px solid var(--border-main);
+        color: var(--text-body);
+        border-radius: 11px;
+        font-family: inherit;
         font-size: 13px;
         font-weight: 600;
         text-decoration: none;
-        padding: 10px 18px;
-        border-radius: 10px;
-        background-color: var(--bg-page);
-        border: 1px solid rgba(255, 255, 255, 0.8);
-        box-shadow: 4px 4px 8px var(--neu-shadow-dark), 
-                    -4px -4px 8px var(--neu-shadow-light);
-        transition: var(--transition);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: var(--transition-base);
+        margin-top: 12px;
     }
 
-    .btn-return-login:hover {
-        color: var(--primary-dark);
-        box-shadow: inset 2px 2px 5px var(--neu-shadow-dark), 
-                    inset -2px -2px 5px var(--neu-shadow-light);
+    .btn-auth-secondary:hover {
+        background-color: #f1f5f9;
+        border-color: #cbd5e1;
+        color: var(--text-heading);
         text-decoration: none;
-        transform: none;
     }
 
-    /* Alerta de Error Neumórfica Hendida */
-    .alert-error-box {
-        background-color: #fef2f2;
-        border: 1px solid #fecaca;
-        color: #b91c1c;
-        border-radius: 8px;
-        padding: 9px 13px;
-        font-size: 12px;
-        font-weight: 500;
-        margin-top: 8px;
+    .auth-footer {
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-main);
         display: flex;
         align-items: center;
-        gap: 6px;
-        box-shadow: inset 2px 2px 5px #fecaca, 
-                    inset -2px -2px 5px #ffffff;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
     }
 
-    /* Responsividad */
-    @media (max-width: 768px) {
-        .fixed-container {
+    .link-portal {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-muted);
+        font-size: 12.5px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: var(--transition-base);
+    }
+
+    .link-portal:hover {
+        color: var(--brand-primary);
+        text-decoration: none;
+    }
+
+    .security-notice {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #64748b;
+        font-size: 11.5px;
+        font-weight: 500;
+    }
+
+    @media (max-width: 860px) {
+        .auth-viewport {
             position: relative;
             height: auto;
             min-height: 100vh;
-            padding: 15px;
+            padding: 16px 12px;
         }
 
-        .login-box {
+        .auth-card {
             flex-direction: column;
             max-width: 480px;
-            border-radius: 20px;
+            border-radius: 16px;
+            min-height: auto;
         }
 
-        .login-image {
-            min-height: 180px;
-            padding: 25px 20px;
+        .auth-sidebar {
+            min-height: auto;
+            padding: 28px 22px;
         }
 
-        .image-logo {
-            width: 50px;
-            height: 50px;
+        .sidebar-logo {
+            width: 58px;
+            height: 58px;
             margin-bottom: 10px;
         }
 
-        .image-title {
-            font-size: 20px;
+        .sidebar-title {
+            font-size: 21px;
         }
 
-        .image-motto {
+        .sidebar-middle,
+        .sidebar-bottom {
             display: none;
         }
 
-        .login-form {
-            padding: 30px 20px;
+        .auth-main {
+            padding: 28px 20px;
+        }
+
+        .auth-footer {
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
         }
     }
 </style>
 
-<div class="fixed-container">
-    <div class="login-box">
+<div class="auth-viewport">
+    <div class="auth-card">
         <!-- Columna Izquierda Institucional -->
-        <div class="login-image">
-            <div class="image-content">
-                <img src="{{ asset('img/icono.png') }}" alt="Rama Judicial" class="image-logo">
-                <div class="image-title">SIRIS CALI</div>
-                <div class="image-subtitle">Dirección Seccional de Administración Judicial<br>Cali &bull; Valle del Cauca</div>
-                <div class="image-badge">
-                    <i class="fas fa-shield-alt"></i> Portal Oficial Seguro
+        <aside class="auth-sidebar" aria-label="Información institucional de la entidad">
+            <div class="auth-sidebar-content">
+                <div class="sidebar-top">
+                    <div class="sidebar-brand-pill">
+                        <i class="fas fa-landmark"></i> Rama Judicial de Colombia
+                    </div>
+                    <img src="{{ asset('img/icono.png') }}" alt="Escudo Rama Judicial" class="sidebar-logo">
+                    <div class="sidebar-title">SIRIS CALI</div>
+                    <div class="sidebar-subtitle">Sistema Integrado de Radicación e Información de Solicitudes</div>
+                    <div class="sidebar-seccional">Dirección Seccional de Administración Judicial • Cali</div>
                 </div>
-                <div class="image-motto">
-                    "Fortaleciendo la justicia, promoviendo el bienestar de todos"
+
+                <div class="sidebar-middle">
+                    <div class="sidebar-badge">
+                        <i class="fas fa-shield-alt"></i> Portal Oficial Seguro
+                    </div>
+                    <p>Acceso autenticado y restringido para servidores judiciales, despachos y usuarios autorizados.</p>
+                </div>
+
+                <div class="sidebar-bottom">
+                    <div class="sidebar-motto">
+                        "Fortaleciendo la justicia, promoviendo el bienestar de todos"
+                    </div>
                 </div>
             </div>
-        </div>
+        </aside>
 
-        <!-- Columna Derecha Formulario Neumórfico -->
-        <div class="login-form">
-            <div class="badge-pill-header">
-                <i class="fas fa-key"></i> Recuperación de Acceso
-            </div>
+        <!-- Columna Derecha Formulario de Recuperación -->
+        <main class="auth-main">
+            <div>
+                <div class="pane-header">
+                    <h2>Restablecer Contraseña</h2>
+                    <p>Ingrese su correo electrónico institucional registrado para recibir las instrucciones seguras.</p>
+                </div>
 
-            <div class="form-header">
-                <h2>Restablecer Contraseña</h2>
-                <p>
-                    Ingrese el correo electrónico institucional o del despacho asociado a su cuenta. Le enviaremos un enlace seguro para restablecer su contraseña de acceso.
-                </p>
-            </div>
+                <div class="info-callout">
+                    <i class="fas fa-info-circle"></i>
+                    <p>Le enviaremos un enlace con un token seguro de vigencia temporal para cambiar su contraseña de acceso.</p>
+                </div>
 
-            <form id="formResetPassword" class="form-horizontal" method="POST" action="{{ route('password.email') }}">
-                @csrf
-                <div class="form-group">
-                    <label for="email">
-                        <i class="fas fa-envelope" style="color: var(--primary-blue); margin-right: 4px;"></i>
-                        Correo Electrónico del Despacho o Usuario:
-                    </label>
-                    <div class="input-wrapper">
-                        <i class="fas fa-envelope input-icon"></i>
-                        <input id="email" 
-                               type="email" 
-                               name="email" 
-                               value="{{ old('email') }}" 
-                               placeholder="ejemplo@cendoj.ramajudicial.gov.co" 
-                               class="form-control-modern @error('email') is-invalid @enderror" 
-                               required 
-                               autocomplete="email" 
-                               autofocus>
+                <form id="formResetPassword" method="POST" action="{{ route('password.email', [], false) }}" novalidate>
+                    @csrf
+
+                    <!-- Correo Electrónico -->
+                    <div class="form-group-modern">
+                        <label for="email">
+                            Correo Electrónico Institucional:
+                        </label>
+                        <div class="input-box">
+                            <i class="fas fa-envelope input-box-icon"></i>
+                            <input id="email" 
+                                   type="email" 
+                                   name="email" 
+                                   value="{{ old('email') }}" 
+                                   placeholder="ejemplo@cendoj.ramajudicial.gov.co" 
+                                   class="form-control-2026 @error('email') is-invalid @enderror" 
+                                   required 
+                                   autocomplete="email" 
+                                   autofocus>
+                        </div>
+
+                        @error('email')
+                            <div class="form-error-inline">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <span>{{ $message }}</span>
+                            </div>
+                        @enderror
                     </div>
 
-                    @error('email')
-                        <div class="alert-error-box">
-                            <i class="fas fa-exclamation-circle"></i>
-                            <span>{{ $message }}</span>
+                    <!-- Captcha de Seguridad Mews -->
+                    <div class="captcha-card">
+                        <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-body); margin-bottom: 8px;">
+                            <i class="fas fa-shield-alt" style="color: var(--brand-primary); margin-right: 4px;"></i>
+                            Código de Verificación de Seguridad:
+                        </label>
+
+                        <div class="captcha-row">
+                            <div class="captcha-display" title="Código captcha">
+                                <span class="captcha-img-span">{!! captcha_img('default') !!}</span>
+                            </div>
+                            <button type="button" 
+                                    class="btn-reload-captcha-2026" 
+                                    id="reloadCaptcha" 
+                                    title="Generar nuevo código de verificación"
+                                    aria-label="Actualizar código captcha">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
                         </div>
-                    @enderror
-                </div>
 
-                <!-- Control de Seguridad (Captcha Mews) -->
-                <div class="form-group" style="margin-top: 15px; margin-bottom: 15px;">
-                    <label for="captcha">
-                        <i class="fas fa-shield-alt" style="color: var(--primary-blue); margin-right: 4px;"></i>
-                        Código de Verificación de Seguridad:
-                    </label>
-
-                    <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px;">
-                        <div class="captcha-img-box" style="border-radius: 12px; overflow: hidden; box-shadow: 4px 4px 10px var(--neu-shadow-dark), -4px -4px 10px var(--neu-shadow-light); display: inline-flex; border: 1px solid rgba(255, 255, 255, 0.8); background: #ffffff;">
-                            <span class="captcha-img-span">{!! captcha_img('default') !!}</span>
-                        </div>
-                        <button type="button" 
-                                class="btn-reload-captcha" 
-                                id="reloadCaptcha" 
-                                title="Cambiar código de verificación"
-                                style="background: var(--bg-page); border: 1px solid rgba(255, 255, 255, 0.8); color: var(--primary-blue); width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; cursor: pointer; box-shadow: 4px 4px 10px var(--neu-shadow-dark), -4px -4px 10px var(--neu-shadow-light); transition: var(--transition);">
-                            <i class="fas fa-sync-alt"></i>
-                        </button>
-                    </div>
-
-                    <div class="input-wrapper">
-                        <i class="fas fa-key input-icon"></i>
                         <input id="captcha" 
                                type="text" 
                                name="captcha" 
-                               placeholder="Ingrese el código de la imagen" 
-                               class="form-control-modern @error('captcha') is-invalid @enderror" 
+                               placeholder="Digite el código aquí" 
+                               class="form-control-2026 input-captcha-2026 @error('captcha') is-invalid @enderror" 
                                required 
                                autocomplete="off"
-                               maxlength="10"                               
-                               style="text-align: center; font-weight: 700; letter-spacing: 2px;">
+                               autocapitalize="none"
+                               maxlength="10">
+
+                        @error('captcha')
+                            <div class="form-error-inline">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <span>{{ $message }}</span>
+                            </div>
+                        @enderror
                     </div>
 
-                    @error('captcha')
-                        <div class="alert-error-box">
-                            <i class="fas fa-exclamation-circle"></i>
-                            <span>{{ $message }}</span>
-                        </div>
-                    @enderror
-                </div>
-
-                <div class="form-group" style="margin-top: 15px; margin-bottom: 10px;">
-                    <button type="submit" id="btnSubmitEmail" class="btn-submit">
+                    <!-- Botón Enviar Enlace -->
+                    <button type="submit" id="btnSubmitEmail" class="btn-auth-primary">
                         <i class="fas fa-paper-plane"></i>
                         <span>Enviar Enlace de Recuperación</span>
                     </button>
-                </div>
 
-                <div class="return-box">
-                    <a href="{{ route('login') }}" class="btn-return-login">
+                    <!-- Retorno a Login -->
+                    <a href="{{ route('login') }}" class="btn-auth-secondary">
                         <i class="fas fa-arrow-left"></i>
-                        <span>Retornar al Inicio de Sesión</span>
+                        <span>Regresar al Inicio de Sesión</span>
                     </a>
+                </form>
+            </div>
+
+            <!-- Pie de Tarjeta Institucional -->
+            <footer class="auth-footer">
+                <a href="{{ url('/') }}" class="link-portal">
+                    <i class="fas fa-home"></i>
+                    <span>Ir al Portal Principal</span>
+                </a>
+                <div class="security-notice">
+                    <i class="fas fa-lock" style="color: var(--brand-primary);"></i>
+                    <span>Conexión Segura SSL/TLS</span>
                 </div>
-            </form>
-        </div>
+            </footer>
+        </main>
     </div>
 </div>
 
@@ -536,8 +687,14 @@
                     .then(function (data) {
                         var span = document.querySelector('.captcha-img-span');
                         if (span && data.captcha) {
-                            span.innerHTML = data.captcha;
+                            if (data.captcha.indexOf('<img') !== -1) {
+                                span.innerHTML = data.captcha;
+                            } else {
+                                span.innerHTML = '<img src="' + data.captcha + '" alt="Código de verificación Captcha">';
+                            }
                         }
+                        var input = document.getElementById('captcha');
+                        if (input) input.value = '';
                     })
                     .catch(function () {
                         var img = document.querySelector('.captcha-img-span img');
@@ -548,130 +705,94 @@
                     .finally(function () {
                         setTimeout(function () {
                             if (icon) icon.classList.remove('fa-spin');
-                        }, 400);
+                        }, 350);
                     });
             });
         }
-    });
-</script>
 
-<!-- SweetAlert al Enviar Formulario (Progreso) -->
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
         var form = document.getElementById('formResetPassword');
         var btn = document.getElementById('btnSubmitEmail');
-
         if (form && btn) {
             form.addEventListener('submit', function () {
-                if (!form.checkValidity()) {
-                    return;
-                }
-
-                setTimeout(function () {
-                    btn.disabled = true;
-                }, 50);
-
+                btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Enviando enlace seguro...</span>';
 
                 Swal.fire({
                     title: 'Enviando enlace...',
-                    text: 'Procesando la solicitud de recuperación. Por favor espere unos instantes.',
+                    text: 'Procesando la solicitud de recuperación. Por favor espere.',
                     allowOutsideClick: false,
                     showConfirmButton: false,
-                    didOpen: () => {
+                    didOpen: function () {
                         Swal.showLoading();
                     }
                 });
+
+                setTimeout(function () {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-paper-plane"></i> <span>Enviar Enlace de Recuperación</span>';
+                }, 14000);
             });
         }
     });
 </script>
 
-<!-- SweetAlert de Éxito al Enviar Correo -->
+<!-- Notificaciones SweetAlert2 -->
 @if(session('success_swal') || session('status'))
     <script>
-        (function() {
-            function showSuccessAlert() {
-                Swal.fire({
-                    icon: 'success',
-                    title: '¡Correo Enviado con Éxito!',
-                    html: `
-                        <div style="font-size: 14.5px; color: #1e293b; line-height: 1.6; text-align: center; padding: 5px 0;">
-                            <p style="margin-bottom: 12px; font-weight: 600; color: #004182;">
-                                {{ session('success_swal') ?? session('status') }}
-                            </p>
-                            <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; font-size: 13.5px; color: #166534; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left;">
-                                <i class="fas fa-check-circle" style="color: #16a34a; font-size: 18px; flex-shrink: 0;"></i>
-                                <span>Hemos enviado las instrucciones para restablecer su contraseña. Por favor revise su bandeja de entrada o la carpeta de correo no deseado (spam).</span>
-                            </div>
+        document.addEventListener('DOMContentLoaded', function () {
+            Swal.fire({
+                icon: 'success',
+                title: '¡Correo Enviado con Éxito!',
+                html: `
+                    <div style="font-size: 14px; color: #1e293b; line-height: 1.6; text-align: center; padding: 5px 0;">
+                        <p style="margin-bottom: 12px; font-weight: 600; color: #004182;">
+                            {{ session('success_swal') ?? session('status') }}
+                        </p>
+                        <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #166534; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left;">
+                            <i class="fas fa-check-circle" style="color: #16a34a; font-size: 18px; flex-shrink: 0;"></i>
+                            <span>Hemos enviado las instrucciones para restablecer su contraseña. Revise su bandeja de entrada o la carpeta de spam.</span>
                         </div>
-                    `,
-                    confirmButtonText: '<i class="fas fa-sign-in-alt" style="margin-right: 6px;"></i> Ir al Inicio de Sesión',
-                    confirmButtonColor: '#004182',
-                    showCancelButton: true,
-                    cancelButtonText: 'Permanecer aquí',
-                    cancelButtonColor: '#64748b',
-                    allowOutsideClick: false,
-                    allowEscapeKey: false
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        window.location.href = "{{ route('login') }}";
-                    }
-                });
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', showSuccessAlert);
-            } else {
-                showSuccessAlert();
-            }
-        })();
+                    </div>
+                `,
+                confirmButtonText: '<i class="fas fa-sign-in-alt" style="margin-right: 6px;"></i> Ir al Inicio de Sesión',
+                confirmButtonColor: '#004182',
+                showCancelButton: true,
+                cancelButtonText: 'Permanecer aquí',
+                cancelButtonColor: '#64748b'
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    window.location.href = "{{ route('login') }}";
+                }
+            });
+        });
     </script>
 @endif
 
-<!-- SweetAlert de Advertencia / Rate Limit -->
 @if(session('error_swal'))
     <script>
-        (function() {
-            function showRateLimitAlert() {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Límite de Intentos Excedido',
-                    text: "{{ session('error_swal') }}",
-                    confirmButtonText: 'Entendido',
-                    confirmButtonColor: '#004182'
-                });
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', showRateLimitAlert);
-            } else {
-                showRateLimitAlert();
-            }
-        })();
+        document.addEventListener('DOMContentLoaded', function () {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Límite de Intentos Excedido',
+                text: "{{ session('error_swal') }}",
+                confirmButtonText: 'Entendido',
+                confirmButtonColor: '#004182'
+            });
+        });
     </script>
 @endif
 
-<!-- SweetAlert de Error de Validación -->
 @if($errors->any())
     <script>
-        (function() {
-            function showErrorAlert() {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'No se pudo enviar el enlace',
-                    text: "{{ $errors->first() }}",
-                    confirmButtonText: 'Verificar datos',
-                    confirmButtonColor: '#004182'
-                });
-            }
-
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', showErrorAlert);
-            } else {
-                showErrorAlert();
-            }
-        })();
+        document.addEventListener('DOMContentLoaded', function () {
+            Swal.fire({
+                icon: 'error',
+                title: 'No se pudo enviar el enlace',
+                text: "{{ $errors->first() }}",
+                confirmButtonText: 'Verificar datos',
+                confirmButtonColor: '#004182'
+            });
+        });
     </script>
 @endif
 

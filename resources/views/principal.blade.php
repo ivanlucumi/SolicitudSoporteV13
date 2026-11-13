@@ -35,7 +35,7 @@
   }
   
   .slide-overlay {
-    background: linear-gradient(to top, rgba(0,33,71,0.9) 0%, rgba(0,63,117,0.4) 50%, transparent 100%);
+    background: rgba(0, 33, 71, 0.40);
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -58,7 +58,7 @@
     display: block;
   }
 
-  /* Estilos para documentos y enlaces */
+  /* Estilos para documentos y enlaces (Enterprise - Sin degradados) */
   .doc-viewer, .link-viewer {
     display: flex;
     flex-direction: column;
@@ -70,10 +70,12 @@
     padding: 40px;
     position: relative;
     z-index: 3;
+    border-radius: 1.5rem;
   }
   
   .doc-viewer {
-    background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     color: #334155;
   }
   
@@ -82,7 +84,8 @@
   .doc-viewer p { font-size: 0.9rem; color: #64748b; margin-bottom: 25px; }
 
   .link-viewer {
-    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
     color: #065f46;
   }
   
@@ -286,19 +289,13 @@
 
   .btn-glow {
     position: relative;
-    overflow: hidden;
+    transition: all 0.25s ease;
   }
   
-  .btn-glow::after {
-    content: '';
-    position: absolute;
-    top: -50%; left: -50%; width: 200%; height: 200%;
-    background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 60%);
-    transform: scale(0);
-    transition: transform 0.5s ease-out;
+  .btn-glow:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 33, 71, 0.25);
   }
-  
-  .btn-glow:hover::after { transform: scale(1); }
 
   /* Overlay de carga para videos */
   .video-loading {
@@ -523,11 +520,11 @@
                          loading="lazy"
                          style="width:100%;height:100%;object-fit:contain;">
                   @else
-                    <div class="w-full h-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center">
+                    <div class="w-full h-full bg-[#002147] flex items-center justify-center">
                       <div class="text-center text-white p-8">
                         <i class="bi bi-image text-6xl mb-4 opacity-50"></i>
                         <h3 class="text-xl font-bold">{{ $title }}</h3>
-                        <p class="text-primary-light mt-2 text-sm">{{ $desc }}</p>
+                        <p class="text-slate-300 mt-2 text-sm">{{ $desc }}</p>
                       </div>
                     </div>
                   @endif
@@ -554,11 +551,11 @@
           <!-- Fallback Slide -->
           <div class="slide active">
             <div class="slide-media-wrapper">
-              <div class="w-full h-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center">
+              <div class="w-full h-full bg-[#002147] flex items-center justify-center">
                 <div class="text-center text-white p-8">
                   <i class="bi bi-image text-6xl mb-4"></i>
                   <h3 class="text-2xl font-bold">Sin contenido disponible</h3>
-                  <p class="text-primary-light mt-2">No hay banners configurados</p>
+                  <p class="text-slate-300 mt-2">No hay banners configurados</p>
                 </div>
               </div>
             </div>
@@ -566,24 +563,25 @@
         @endif
         
         <!-- Content Overlay -->
-        <div class="absolute bottom-0 left-0 p-8 w-full z-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div class="max-w-xl">
-            <span class="bg-accent text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide mb-3 inline-block shadow-lg">Noticia Principal</span>
-            <h2 class="text-3xl md:text-4xl font-bold text-white leading-tight mb-2" id="slideTitle">Modernización Judicial 2026</h2>
-            <p class="text-slate-200 text-sm md:text-base line-clamp-2" id="slideDesc">Implementación de nuevas tecnologías para agilizar los procesos en los despachos judiciales del Valle del Cauca.</p>
+        <div class="absolute bottom-0 left-0 p-4 md:p-8 w-full z-10 flex flex-col md:flex-row md:items-end justify-between gap-4 pointer-events-none">
+          <div class="max-w-xl bg-[#002147]/85 backdrop-blur-sm p-4 md:p-6 rounded-2xl border border-white/10 pointer-events-auto">
+            <span class="bg-accent text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wide mb-2 inline-block">Noticia Principal</span>
+            <h2 class="text-xl md:text-3xl font-bold text-white leading-tight mb-2" id="slideTitle">Modernización Judicial 2026</h2>
+            <p class="text-slate-200 text-xs md:text-sm line-clamp-2" id="slideDesc">Implementación de nuevas tecnologías para agilizar los procesos en los despachos judiciales del Valle del Cauca.</p>
           </div>
           <button onclick="nextSlide()" 
-                  class="glass text-white hover:bg-white hover:text-primary rounded-full w-12 h-12 flex items-center justify-center transition-all flex-shrink-0">
+                  class="bg-[#002147] text-white hover:bg-primary border border-white/20 rounded-full w-12 h-12 flex items-center justify-center transition-all flex-shrink-0 pointer-events-auto shadow-md"
+                  aria-label="Siguiente banner">
             <i class="bi bi-arrow-right text-xl"></i>
           </button>
         </div>
         
         <!-- Controls -->
         <div class="absolute top-4 right-4 flex gap-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <button onclick="prevSlide()" class="glass text-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-white hover:text-primary">
+          <button onclick="prevSlide()" class="bg-[#002147]/80 text-white rounded-full w-9 h-9 flex items-center justify-center hover:bg-primary border border-white/20 transition-all" aria-label="Slide anterior">
             <i class="bi bi-chevron-left"></i>
           </button>
-          <button onclick="nextSlide()" class="glass text-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-white hover:text-primary">
+          <button onclick="nextSlide()" class="bg-[#002147]/80 text-white rounded-full w-9 h-9 flex items-center justify-center hover:bg-primary border border-white/20 transition-all" aria-label="Siguiente slide">
             <i class="bi bi-chevron-right"></i>
           </button>
         </div>
@@ -618,32 +616,33 @@
           </div>
         </a>
 
-        <!-- Stats -->
-        <div class="flex-1 grid grid-cols-2 gap-4">
-          <div class="glass-card rounded-2xl p-4 flex flex-col justify-center items-center text-center">
-            <a href="{{ url('/comite_genero') }}" class="flex-1 glass-dark rounded-3xl p-6 flex flex-col justify-between group overflow-hidden relative text-white decoration-transparent hover:text-white">
-              <div class="absolute -right-10 -top-10 text-[100px] text-white/5 group-hover:scale-40 transition-transform duration-500"></div>
-              <div>
-                <h3 class="text-xl font-bold mb-1">Comité de Género</h3>
-                <p class="text-slate-300 text-sm">Conozca más información sobre el comité de género.</p>
-              </div>
-              <div class="mt-4 flex items-center gap-2 text-sm font-semibold text-accent group-hover:text-white transition-colors">
-                Ingresar <i class="bi bi-arrow-right transform group-hover:translate-x-1 transition-transform"></i>
-              </div>
-            </a>
-          </div>
-          <div class="glass-card rounded-2xl p-4 flex flex-col justify-center items-center text-center">
-            <a href="{{ url('/sst') }}" class="flex-1 glass-dark rounded-3xl p-6 flex flex-col justify-between group overflow-hidden relative text-white decoration-transparent hover:text-white">
-              <div class="absolute -right-10 -top-10 text-[100px] text-white/5 group-hover:scale-40 transition-transform duration-500"></div>
-              <div>
-                <h3 class="text-xl font-bold mb-1">Seguridad y Salud en el Trabajo</h3>
-                <p class="text-slate-300 text-sm">Conozca más información sobre Seguridad y Salud en el Trabajo.</p>
-              </div>
-              <div class="mt-4 flex items-center gap-2 text-sm font-semibold text-accent group-hover:text-white transition-colors">
-                Ingresar <i class="bi bi-arrow-right transform group-hover:translate-x-1 transition-transform"></i>
-              </div>
-            </a>
-          </div>
+        <!-- Quick Access 2 & 3: Comité & SST -->
+        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <a href="{{ url('/comite_genero') }}" class="glass-dark rounded-2xl p-5 flex flex-col justify-between group overflow-hidden relative text-white decoration-transparent hover:text-white hover:border-slate-400 transition-all">
+            <div class="bg-white/10 w-10 h-10 rounded-xl flex items-center justify-center text-accent text-xl mb-3 group-hover:bg-accent group-hover:text-white transition-colors">
+              <i class="bi bi-people-fill"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold mb-1 text-white">Comité de Género</h3>
+              <p class="text-slate-300 text-xs">Equidad e inclusión en la labor judicial.</p>
+            </div>
+            <div class="mt-3 flex items-center gap-1.5 text-xs font-semibold text-accent group-hover:text-white transition-colors">
+              Ingresar <i class="bi bi-arrow-right transform group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </a>
+
+          <a href="{{ url('/seguridad_y_salud_en_el_trabajo') }}" class="glass-dark rounded-2xl p-5 flex flex-col justify-between group overflow-hidden relative text-white decoration-transparent hover:text-white hover:border-slate-400 transition-all">
+            <div class="bg-white/10 w-10 h-10 rounded-xl flex items-center justify-center text-secondary text-xl mb-3 group-hover:bg-secondary group-hover:text-white transition-colors">
+              <i class="bi bi-shield-check"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold mb-1 text-white">Seguridad y Salud</h3>
+              <p class="text-slate-300 text-xs">Bienestar y prevención en el trabajo.</p>
+            </div>
+            <div class="mt-3 flex items-center gap-1.5 text-xs font-semibold text-secondary group-hover:text-white transition-colors">
+              Ingresar <i class="bi bi-arrow-right transform group-hover:translate-x-1 transition-transform"></i>
+            </div>
+          </a>
         </div>
 
       </div>
@@ -674,28 +673,28 @@
           <h3 class="text-xl font-bold text-primary">Actualidad DISAJ</h3>
           <div class="relative">
             <i class="bi bi-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
-            <input type="text" placeholder="Buscar circular..." class="pl-9 pr-4 py-2 rounded-full border border-slate-200 bg-white/50 focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm w-48 md:w-64 transition-all">
+            <input type="text" id="noticiaFilterInput" placeholder="Buscar circular o noticia..." class="pl-9 pr-4 py-2 rounded-full border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm w-48 md:w-64 transition-all" oninput="filtrarNoticias()">
           </div>
         </div>
         
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="noticiasContainer">
           @if(isset($noticia) && is_iterable($noticia) && count($noticia) > 0)
             @foreach(array_slice($noticia, 0, 6) as $n)
-              <a href="{{ !empty($n->nLink) ? 'https://'.$n->nLink : '#' }}" target="_blank" class="glass-card rounded-2xl p-5 group flex flex-col h-full">
+              <a href="{{ !empty($n->nLink) ? 'https://'.$n->nLink : '#' }}" target="_blank" rel="noopener noreferrer" class="noticia-item glass-card rounded-2xl p-5 group flex flex-col h-full border border-slate-200 hover:border-primary/40 transition-all">
                 <div class="flex justify-between items-start mb-3">
                   <span class="bg-primary/10 text-primary text-[10px] uppercase font-bold px-2 py-1 rounded">Noticia</span>
                   <span class="text-xs font-semibold text-slate-400 flex items-center gap-1">
                     <i class="bi bi-calendar3"></i> {{ isset($n->created_at) ? \Carbon\Carbon::parse($n->created_at)->format('d M') : '' }}
                   </span>
                 </div>
-                <h4 class="font-bold text-slate-800 leading-snug mb-2 group-hover:text-primary transition-colors">{{ $n->nNombre }}</h4>
+                <h4 class="font-bold text-slate-800 leading-snug mb-2 group-hover:text-primary transition-colors noticia-title">{{ $n->nNombre }}</h4>
                 @if(!empty($n->nDescripcion))
-                  <p class="text-sm text-slate-500 line-clamp-2 mt-auto">{{ \Illuminate\Support\Str::limit($n->nDescripcion, 100) }}</p>
+                  <p class="text-sm text-slate-500 line-clamp-2 mt-auto noticia-desc">{{ \Illuminate\Support\Str::limit($n->nDescripcion, 100) }}</p>
                 @endif
               </a>
             @endforeach
           @else
-            <div class="glass-card rounded-2xl p-5 group flex flex-col h-full items-center justify-center text-center">
+            <div class="glass-card rounded-2xl p-5 group flex flex-col h-full items-center justify-center text-center col-span-full">
               <i class="bi bi-newspaper text-4xl text-slate-300 mb-3"></i>
               <p class="text-sm text-slate-500">No hay noticias disponibles</p>
             </div>
@@ -1104,6 +1103,23 @@
     });
   });
   
+  // ==================== FILTRO DE NOTICIAS ====================
+  function filtrarNoticias() {
+    const input = document.getElementById('noticiaFilterInput');
+    if (!input) return;
+    const filter = input.value.trim().toLowerCase();
+    const items = document.querySelectorAll('#noticiasContainer .noticia-item');
+    items.forEach(item => {
+      const title = item.querySelector('.noticia-title')?.textContent.toLowerCase() || '';
+      const desc = item.querySelector('.noticia-desc')?.textContent.toLowerCase() || '';
+      if (!filter || title.includes(filter) || desc.includes(filter)) {
+        item.style.display = '';
+      } else {
+        item.style.display = 'none';
+      }
+    });
+  }
+
   document.querySelectorAll('[data-count]').forEach(el => observer.observe(el));
 </script>
 @endpush

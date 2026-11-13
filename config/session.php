@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    'lifetime' => (int) env('SESSION_LIFETIME', 60),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -129,7 +129,7 @@ return [
 
     'cookie' => env(
         'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
+        Str::slug((string) env('APP_NAME', 'siris'), '_').'_v13_session'
     ),
 
     /*
@@ -171,7 +171,8 @@ return [
 
     'secure' => env(
         'SESSION_SECURE_COOKIE',
-        env('APP_ENV') === 'production' || str_starts_with((string) env('APP_URL'), 'https://')
+        in_array(strtolower((string) env('APP_ENV', 'production')), ['production', 'produccion'], true)
+            || str_starts_with((string) env('APP_URL'), 'https://')
     ),
 
     /*

@@ -28,7 +28,7 @@
                 </div>
             </div>
 
-            <form action="{{ route('contrasenas_dispositivos.store') }}" method="POST" enctype="multipart/form-data" autocomplete="off">
+            <form action="{{ route('contrasenas_dispositivos.store', [], false) }}" method="POST" enctype="multipart/form-data" autocomplete="off">
                 @csrf
                 <div class="box-body" style="padding: 25px 30px;">
                     <div class="alert alert-info" style="font-size: 13px; border-left: 4px solid #0284c7; margin-bottom: 25px;">

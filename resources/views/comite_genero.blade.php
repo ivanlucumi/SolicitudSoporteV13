@@ -1,151 +1,187 @@
-@extends('layouts.ensayo')
-<!--ponerle titulo a la paginga-->
-@section('title', 'Comité de Genero')
+@extends('layouts.ensayo1')
+
+@section('title', 'Comité de Género - Rama Judicial')
 
 @section('content') 
-<div class="container mx-auto px-4">
-	<div class="row" data-aos="fade-down" data-aos-duration="1000">
-		<div class="col-xs-12 col-md-10 col-md-offset-1">
-			<h2 class="text-center font-extrabold text-4xl md:text-5xl text-primary mb-8 uppercase tracking-widest drop-shadow-md">
-				Comité de Género
-			</h2>
-			<div class="glass-card p-8 md:p-10 rounded-2xl shadow-xl border border-white/40 hover:shadow-2xl transition-all duration-500 relative overflow-hidden group">
-				<div class="absolute inset-0 bg-gradient-to-br from-white/40 to-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-				<p class="text-justify text-gray-800 leading-relaxed text-lg mb-6 relative z-10 font-medium">	
-					Colombia ha experimentado significativas transformaciones a nivel normativo en materia de protección especial a la mujer, especialmente luego de la expedición de la Constitución de 1991. Sin embargo, para garantizar la igualdad y la no discriminación en la práctica, se precisa la adopción de medidas de orden pedagógico y administrativo que hagan realidad la equidad de género.
-				</p>
-				<p class="text-justify text-gray-800 leading-relaxed text-lg relative z-10 font-medium">
-					La administración de justicia no puede ser ajena a este propósito y por ello la Sala Administrativa del Consejo Superior de la Judicatura de Colombia creó la Comisión Nacional de Género en la Rama Judicial, mediante Acuerdo 4552 de 2008, la cual fue instalada el 9 de junio de 2008, con el propósito de promover la incorporación e institucionalización de la perspectiva de género en el quehacer de la labor judicial.
-				</p>
-			</div>
-		</div>
-	</div>
-<hr>
-@if($comitegaleria != null)
-	<div class="row mt-12" data-aos="fade-up" data-aos-duration="1200">
-		<div class="col-xs-12 col-md-12">
-			<h2 class="text-center font-bold text-3xl md:text-4xl text-primary mb-10 uppercase tracking-widest relative inline-block left-1/2 -translate-x-1/2">
-				Nuestra Galería
-				<span class="block w-1/2 h-1 bg-accent mx-auto mt-2 rounded-full"></span>
-			</h2>
-			<div class="row flex flex-wrap justify-center gap-8">
-				@if($total == 1)
-					@foreach($comitegaleria as $cmtg)
-						<div class="col-xs-12 col-sm-10 col-md-8 flex justify-center" data-aos="zoom-in" data-aos-delay="100">
-							<div class="overflow-hidden rounded-2xl shadow-2xl border-4 border-white/50 group">
-								<img src="/img/{{$cmtg->cggImagen}}" class="object-cover w-full h-auto max-h-[500px] transition-transform duration-700 group-hover:scale-110">
-							</div>
-						</div>
-					@endforeach
-				@else
-					@foreach($comitegaleria as $cmtg)
-						<div class="col-xs-12 col-sm-6 col-md-4 flex justify-center mb-8" data-aos="zoom-in" data-aos-delay="{{ $loop->iteration * 100 }}">
-							<div class="overflow-hidden rounded-2xl shadow-xl border-4 border-white/60 group w-full relative">
-								<div class="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10"></div>
-								<img src="/img/{{$cmtg->cggImagen}}" class="object-cover w-full h-[300px] transition-transform duration-700 group-hover:scale-110 group-hover:rotate-2">
-							</div>
-						</div>
-					@endforeach				
-				@endif
-			</div>
-			<div class="flex justify-center mt-10 mb-8" data-aos="fade-up">
-				<a href="{!! url('/comite_genero_galeria')!!}" class="relative inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-primary to-primary-light text-white font-bold text-lg rounded-full shadow-[0_10px_20px_rgba(0,63,117,0.3)] hover:shadow-[0_15px_30px_rgba(0,63,117,0.4)] transition-all duration-300 hover:-translate-y-1 overflow-hidden group">
-					<span class="absolute w-0 h-0 transition-all duration-500 ease-out bg-white rounded-full group-hover:w-56 group-hover:h-56 opacity-10"></span>
-					<i class="fa fa-camera-retro text-xl"></i> Ver Galería Completa
-				</a>
-			</div>		
-		</div>
-	</div>
-<hr>
-@endif
-	<div class="row mt-10">
-		<div class="col-xs-12 col-md-10 col-md-offset-1 mb-12" data-aos="fade-right" data-aos-duration="1000">
-			<div class="glass-card rounded-2xl shadow-lg border border-white/50 overflow-hidden">
-				<div class="bg-gradient-to-r from-primary to-primary-light p-5">
-					<h2 class="text-center font-bold text-2xl md:text-3xl text-white uppercase tracking-widest m-0 flex items-center justify-center gap-3">
-						<i class="fa fa-file-pdf-o"></i> Documentos
-					</h2>
-				</div>
-				<div class="table-responsive p-6 bg-white/80">
-					<table id="table9" class="table table-hover mb-0">
-						<thead class="text-primary border-b-2 border-primary/20">
-							<tr>
-								<th class="py-4 px-4 font-bold text-lg">TÍTULO</th>
-								<th class="py-4 px-4 font-bold text-lg w-1/4">PUBLICACIÓN</th>
-								<th class="py-4 px-4 font-bold text-lg text-center w-32">ARCHIVO</th>						
-							</tr>
-						</thead>
-						@if($informe != null && count($informe) > 0)
-							<tbody class="buscar">
-							@foreach($informe as $ifn)
-								<tr class="transition-all duration-300 hover:bg-blue-50/50 border-b border-gray-100/50 group">
-									<td class="py-4 px-4 align-middle text-gray-800 text-base font-medium group-hover:text-primary transition-colors">{{$ifn->cgtitulo}}</td>									
-									<td class="py-4 px-4 align-middle text-gray-500 text-sm font-semibold">{{$ifn->created_at}}</td>
-									<td class="py-4 px-4 align-middle text-center">
-										<a href="#" onClick="window.open('/img/{{$ifn->cgdocumento}}','popup', 'width=800px,height=600px'); return false;" class="inline-flex flex-col items-center justify-center w-12 h-12 bg-red-50 text-red-600 rounded-full shadow-sm hover:bg-red-600 hover:text-white hover:shadow-md transition-all duration-300 hover:-translate-y-1 mx-auto relative overflow-hidden" title="Ver Documento">
-											<i class="fa fa-file-pdf-o text-xl relative z-10"></i>
-											<span class="absolute inset-0 bg-red-500 transform scale-0 rounded-full transition-transform duration-300 group-hover:scale-100 z-0"></span>
-										</a>
-									</td>												     
-								</tr>	                
-							@endforeach
-							</tbody>
-						@else
-							<tbody>
-								<tr>
-									<td colspan="3" class="py-8 px-4 text-center text-gray-500 text-lg italic">Actualmente esta sección no cuenta con información disponible.</td>
-								</tr>
-							</tbody>
-						@endif
-					</table>
-				</div>
-			</div>
-		</div>
+<div class="container mx-auto px-4 py-4">
+    
+    <!-- Hero / Presentación Institucional -->
+    <div class="row mb-8" data-aos="fade-down" data-aos-duration="800">
+        <div class="col-xs-12 col-md-10 col-md-offset-1">
+            <div class="text-center mb-6">
+                <span class="inline-block bg-[#002147] text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
+                    Comisión Seccional de Género
+                </span>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-[#002147] tracking-tight">
+                    Comité de Género de la Rama Judicial
+                </h1>
+                <div class="w-20 h-1 bg-amber-500 mx-auto mt-3 rounded-full"></div>
+            </div>
 
-		<div class="col-xs-12 col-md-10 col-md-offset-1 mb-16" data-aos="fade-left" data-aos-duration="1000">
-			<div class="glass-card rounded-2xl shadow-lg border border-white/50 overflow-hidden">
-				<div class="bg-gradient-to-r from-accent to-yellow-500 p-5">
-					<h2 class="text-center font-bold text-2xl md:text-3xl text-white uppercase tracking-widest m-0 flex items-center justify-center gap-3">
-						<i class="fa fa-link"></i> Enlaces de interés
-					</h2>
-				</div>
-				<div class="table-responsive p-6 bg-white/80">
-					<table id="table10" class="table table-hover mb-0">
-						<thead class="text-accent border-b-2 border-accent/20">
-							<tr>
-								<th class="py-4 px-4 font-bold text-lg">TÍTULO</th>
-								<th class="py-4 px-4 font-bold text-lg">DESCRIPCIÓN</th>
-								<th class="py-4 px-4 font-bold text-lg w-1/4">PUBLICACIÓN</th>						
-								<th class="py-4 px-4 font-bold text-lg text-center w-32">ENLACE</th>						
-							</tr>
-						</thead>
-						@if($comieenlaces != null && count($comieenlaces) > 0)
-							<tbody class="buscar">
-							@foreach($comieenlaces as $ifn)
-								<tr class="transition-all duration-300 hover:bg-orange-50/50 border-b border-gray-100/50 group">
-									<td class="py-4 px-4 align-middle text-gray-800 text-base font-bold group-hover:text-accent transition-colors">{{$ifn->cgetitulo}}</td>									
-									<td class="py-4 px-4 align-middle text-gray-600 text-sm leading-relaxed">{{$ifn->cgedescripcion}}</td>
-									<td class="py-4 px-4 align-middle text-gray-500 text-sm font-semibold">{{$ifn->created_at}}</td>
-									<td class="py-4 px-4 align-middle text-center">
-										<a href="{{$ifn->cgelink}}" target="_blank" class="inline-flex items-center justify-center w-12 h-12 bg-blue-50 text-blue-600 rounded-full shadow-sm hover:bg-blue-600 hover:text-white hover:shadow-md transition-all duration-300 hover:-translate-y-1 mx-auto" title="Visitar Enlace">
-											<i class="fa fa-external-link text-xl"></i>
-										</a>
-									</td>												     
-								</tr>	                
-							@endforeach
-							</tbody>
-						@else
-							<tbody>
-								<tr>
-									<td colspan="4" class="py-8 px-4 text-center text-gray-500 text-lg italic">Actualmente esta sección no cuenta con información disponible.</td>
-								</tr>
-							</tbody>
-						@endif
-					</table>
-				</div>
-			</div>
-		</div>
-	</div>
+            <div class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm transition-all duration-300">
+                <p class="text-justify text-slate-700 leading-relaxed text-base md:text-lg mb-4 font-normal">	
+                    Colombia ha experimentado significativas transformaciones a nivel normativo en materia de protección especial a la mujer, especialmente luego de la expedición de la Constitución de 1991. Sin embargo, para garantizar la igualdad y la no discriminación en la práctica, se precisa la adopción de medidas de orden pedagógico y administrativo que hagan realidad la equidad de género.
+                </p>
+                <p class="text-justify text-slate-700 leading-relaxed text-base md:text-lg font-normal">
+                    La administración de justicia no puede ser ajena a este propósito y por ello la Sala Administrativa del Consejo Superior de la Judicatura de Colombia creó la Comisión Nacional de Género en la Rama Judicial, mediante Acuerdo 4552 de 2008, la cual fue instalada el 9 de junio de 2008, con el propósito de promover la incorporación e institucionalización de la perspectiva de género en el quehacer de la labor judicial.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sección Galería Fotográfica -->
+    @if(isset($comitegaleria) && count($comitegaleria) > 0)
+        <div class="row my-10" data-aos="fade-up" data-aos-duration="800">
+            <div class="col-xs-12 col-md-10 col-md-offset-1">
+                <div class="flex items-center justify-between mb-6 pb-2 border-b border-slate-200">
+                    <h2 class="text-xl md:text-2xl font-bold text-[#002147] flex items-center gap-2 m-0">
+                        <i class="fa fa-picture-o text-amber-500"></i> Galería de Actividades
+                    </h2>
+                    <a href="{!! url('/comite_genero_galeria') !!}" class="text-xs md:text-sm font-semibold text-[#003f75] hover:text-[#002147] flex items-center gap-1">
+                        Ver todas <i class="fa fa-arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="row flex flex-wrap justify-center gap-4 md:gap-6">
+                    @foreach(array_slice($comitegaleria->all(), 0, 3) as $cmtg)
+                        <div class="col-xs-12 col-sm-6 col-md-4 mb-4">
+                            <div class="bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 group">
+                                <div class="overflow-hidden h-52 bg-slate-100 flex items-center justify-center">
+                                    <img src="/img/{{ $cmtg->cggImagen }}" alt="{{ $cmtg->cggTitulo ?? 'Galería Comité de Género' }}" class="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105" loading="lazy">
+                                </div>
+                                @if(!empty($cmtg->cggTitulo))
+                                    <div class="p-3 text-xs font-semibold text-slate-700 truncate text-center">
+                                        {{ $cmtg->cggTitulo }}
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="text-center mt-4">
+                    <a href="{!! url('/comite_genero_galeria') !!}" class="inline-flex items-center gap-2 px-6 py-2.5 bg-[#002147] hover:bg-[#003f75] text-white text-sm font-semibold rounded-lg shadow-sm transition-all duration-200">
+                        <i class="fa fa-camera-retro"></i> Ver Galería Completa
+                    </a>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- Sección Documentos y Enlaces -->
+    <div class="row mt-8">
+        
+        <!-- Bloque 1: Documentos Oficiales -->
+        <div class="col-xs-12 col-md-10 col-md-offset-1 mb-10" data-aos="fade-up" data-aos-duration="800">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-[#002147] text-white px-6 py-4 flex items-center justify-between">
+                    <h3 class="text-lg md:text-xl font-bold m-0 flex items-center gap-2">
+                        <i class="fa fa-file-pdf-o text-red-400"></i> Documentos e Informes
+                    </h3>
+                    <span class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-semibold">
+                        {{ isset($informe) ? count($informe) : 0 }} archivos
+                    </span>
+                </div>
+                
+                <div class="table-responsive p-4">
+                    <table id="table9" class="table table-hover table-striped mb-0">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700">
+                                <th class="py-3 px-4 font-bold text-xs uppercase">Título</th>
+                                <th class="py-3 px-4 font-bold text-xs uppercase w-48">Fecha Publicación</th>
+                                <th class="py-3 px-4 font-bold text-xs uppercase text-center w-28">Acción</th>						
+                            </tr>
+                        </thead>
+                        @if(isset($informe) && count($informe) > 0)
+                            <tbody class="buscar">
+                                @foreach($informe as $ifn)
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                                        <td class="py-3 px-4 align-middle text-slate-800 text-sm font-medium">
+                                            {{ $ifn->cgtitulo }}
+                                        </td>									
+                                        <td class="py-3 px-4 align-middle text-slate-500 text-xs font-semibold">
+                                            <i class="fa fa-calendar-o text-slate-400"></i> {{ $ifn->created_at }}
+                                        </td>
+                                        <td class="py-3 px-4 align-middle text-center">
+                                            <a href="#" onClick="window.open('/img/{{ $ifn->cgdocumento }}','popup', 'width=850,height=700,scrollbars=yes'); return false;" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-50 text-red-700 hover:bg-red-700 hover:text-white rounded-md text-xs font-semibold transition-colors" title="Ver documento PDF">
+                                                <i class="fa fa-file-pdf-o"></i> Abrir
+                                            </a>
+                                        </td>												     
+                                    </tr>	                
+                                @endforeach
+                            </tbody>
+                        @else
+                            <tbody>
+                                <tr>
+                                    <td colspan="3" class="py-8 px-4 text-center text-slate-500 text-sm italic">
+                                        Actualmente esta sección no cuenta con información disponible.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        @endif
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bloque 2: Enlaces de Interés -->
+        <div class="col-xs-12 col-md-10 col-md-offset-1 mb-12" data-aos="fade-up" data-aos-duration="800">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-[#003f75] text-white px-6 py-4 flex items-center justify-between">
+                    <h3 class="text-lg md:text-xl font-bold m-0 flex items-center gap-2">
+                        <i class="fa fa-link text-amber-300"></i> Enlaces de Interés y Recursos
+                    </h3>
+                    <span class="text-xs bg-white/20 px-2.5 py-1 rounded-full font-semibold">
+                        {{ isset($comieenlaces) ? count($comieenlaces) : 0 }} enlaces
+                    </span>
+                </div>
+
+                <div class="table-responsive p-4">
+                    <table id="table10" class="table table-hover table-striped mb-0">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700">
+                                <th class="py-3 px-4 font-bold text-xs uppercase">Título</th>
+                                <th class="py-3 px-4 font-bold text-xs uppercase">Descripción</th>
+                                <th class="py-3 px-4 font-bold text-xs uppercase w-40">Publicación</th>						
+                                <th class="py-3 px-4 font-bold text-xs uppercase text-center w-28">Enlace</th>						
+                            </tr>
+                        </thead>
+                        @if(isset($comieenlaces) && count($comieenlaces) > 0)
+                            <tbody class="buscar">
+                                @foreach($comieenlaces as $enl)
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                                        <td class="py-3 px-4 align-middle text-slate-800 text-sm font-bold">
+                                            {{ $enl->cgetitulo }}
+                                        </td>									
+                                        <td class="py-3 px-4 align-middle text-slate-600 text-xs leading-relaxed">
+                                            {{ $enl->cgedescripcion }}
+                                        </td>
+                                        <td class="py-3 px-4 align-middle text-slate-500 text-xs font-semibold">
+                                            {{ $enl->created_at }}
+                                        </td>
+                                        <td class="py-3 px-4 align-middle text-center">
+                                            <a href="{{ $enl->cgelink }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-50 text-[#003f75] hover:bg-[#003f75] hover:text-white rounded-md text-xs font-semibold transition-colors" title="Visitar enlace externo">
+                                                <i class="fa fa-external-link"></i> Visitar
+                                            </a>
+                                        </td>												     
+                                    </tr>	                
+                                @endforeach
+                            </tbody>
+                        @else
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" class="py-8 px-4 text-center text-slate-500 text-sm italic">
+                                        Actualmente esta sección no cuenta con información disponible.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        @endif
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
 </div>
 
 <script src="/js/jquery.js"></script>

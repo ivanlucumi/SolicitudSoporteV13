@@ -76,8 +76,12 @@ class CambioPasswordController extends Controller
         }
 
         if (!$isValidCurrent && $user) {
-            $isValidCurrent = Hash::check($currentPasswordTrim, $user->password)
-                           || Hash::check($currentPasswordRaw, $user->password);
+            try {
+                $isValidCurrent = Hash::check($currentPasswordTrim, $user->password)
+                               || Hash::check($currentPasswordRaw, $user->password);
+            } catch (\Throwable $e) {
+                // Si la contraseña no es Bcrypt, Hash::check puede lanzar excepción; se captura de forma segura
+            }
         }
 
         if (!$isValidCurrent) {

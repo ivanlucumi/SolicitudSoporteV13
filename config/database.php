@@ -127,6 +127,25 @@ return [
             'prefix_indexes' => true,
         ],
 
+        'siris' => [
+            'driver' => 'mysql',
+            'host' => env('DB_SIRIS_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_SIRIS_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_SIRIS_DATABASE', env('DB_DATABASE', 'forge')),
+            'username' => env('DB_SIRIS_USERNAME', env('DB_USERNAME', 'forge')),
+            'password' => env('DB_SIRIS_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
     ],
 
     /*

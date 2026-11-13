@@ -6,6 +6,12 @@
 @section('content')
 @include('alerts.success')
 @include('alerts.request')
+@if(session('warning'))
+    <div class="alert alert-warning alert-dismissible fade in" role="alert">
+        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+        <strong><i class="fa fa-exclamation-triangle"></i> Aviso:</strong> {{ session('warning') }}
+    </div>
+@endif
 
 <style>
     .uppercase-input {
@@ -28,7 +34,7 @@
                 </div>
             </div>
 
-            <form action="{{ route('contrasenas_dispositivos.update', $registro->id) }}" method="POST" enctype="multipart/form-data" autocomplete="off">
+            <form action="{{ route('contrasenas_dispositivos.update', $registro->id, false) }}" method="POST" enctype="multipart/form-data" autocomplete="off">
                 @csrf
                 @method('PUT')
                 <div class="box-body" style="padding: 25px 30px;">
@@ -410,6 +416,13 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 500);
     });
 
+    document.getElementById('edit_login_password').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('btnConfirmarRevelarEdit').click();
+        }
+    });
+
     document.getElementById('btnConfirmarRevelarEdit').addEventListener('click', function() {
         var loginPass = document.getElementById('edit_login_password').value.trim();
         var err = document.getElementById('edit_error_pass');
@@ -423,24 +436,40 @@ document.addEventListener('DOMContentLoaded', function() {
 
         err.style.display = 'none';
 
-        fetch("{{ route('contrasenas_dispositivos.revelar', $registro->id) }}", {
+        fetch("{{ route('contrasenas_dispositivos.revelar', $registro->id, false) }}", {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
             },
             body: JSON.stringify({ login_password: loginPass })
         })
         .then(function(res) {
-            return res.json().then(function(data) { return { status: res.status, data: data }; });
+            return res.text().then(function(raw) {
+                var data = {};
+                try {
+                    data = raw ? JSON.parse(raw) : {};
+                } catch (err) {
+                    data = {};
+                }
+                return { status: res.status, data: data };
+            });
         })
         .then(function(response) {
             if (response.status === 200 && response.data.success) {
                 resBox.textContent = response.data.password;
                 resBox.style.display = 'block';
             } else {
-                err.textContent = (response.data && response.data.message) ? response.data.message : 'CONTRASEÑA INCORRECTA.';
+                var msg = (response.data && response.data.message) ? response.data.message : 'CONTRASEÑA INCORRECTA.';
+                if (response.status === 419) {
+                    msg = 'SU SESIÓN DE SEGURIDAD EXPIRÓ. RECARGUE LA PÁGINA E INTENTE NUEVAMENTE.';
+                } else if (response.status === 429) {
+                    msg = 'DEMASIADOS INTENTOS SEGUIDOS. ESPERE UN MINUTO E INTENTE DE NUEVO.';
+                }
+                err.textContent = msg;
                 err.style.display = 'block';
             }
         })

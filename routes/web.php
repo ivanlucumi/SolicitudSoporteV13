@@ -430,7 +430,8 @@ Route::get('/recursos/humanos/certificacion/descargar/{cedula}', [CertificacionC
 
 //GENERAR NUMEROS ALEATORIOS
 Route::get('/numeros-aleatorios', [PrincipalController::class, 'numeroAleatorios'])->name('numeros.aleatorios');
-Route::post('/generar-numeros', [PrincipalController::class, 'generateNumeroAleatorios']);
+Route::post('/generar-numeros', [PrincipalController::class, 'generateNumeroAleatorios'])->name('generar.numeros');
+Route::post('/verificar-sorteo', [PrincipalController::class, 'verificarSorteo'])->name('verificar.sorteo');
 
 //PAGINA PUBLICA DE COE
 Route::get('/coe', [CoeController::class, 'IndexCoe'])->name('index.coe.publico');
@@ -662,9 +663,15 @@ Route::post('/registro/tanqueo/save', [TanqueoVehiculoController::class,'save'])
 
 //FIRMA PUBLICO SOPORTE
 use App\Http\Controllers\Usuarios\FirmaExternaController;
-;
-Route::get('/firma/documento/soporte/{id}/{numcaso}/{tecnico}/{fecha}',              [FirmaExternaController::class,'PendienteFirma'])->name('pendiente.firma.servicio.publico');
-Route::put('/firma/documento/soporte/{id}',              [FirmaExternaController::class,'FirmaPublico'])->name('firma.firma.servicio.publico');
+Route::get('/firma/documento/soporte/{id}/{numcaso}/{tecnico}/{fecha}', [FirmaExternaController::class, 'PendienteFirma'])
+    ->whereNumber(['id', 'tecnico'])
+    ->name('pendiente.firma.servicio.publico');
+Route::get('/firma/documento/soporte/{id}', [FirmaExternaController::class, 'resolverGetDirecto'])
+    ->whereNumber('id')
+    ->name('firma.firma.servicio.publico.fallback');
+Route::match(['put', 'post'], '/firma/documento/soporte/{id}', [FirmaExternaController::class, 'FirmaPublico'])
+    ->whereNumber('id')
+    ->name('firma.firma.servicio.publico');
 
 
 
@@ -1131,6 +1138,7 @@ Route::get('/', function(){
 //pagina princiapla de SIRIS
 
 Route::get('/',[PrincipalController::class,'index'])->name('index');
+Route::get('/popup/activo', [PrincipalController::class, 'getPopupActivoJson'])->name('popup.activo.json');
 
 //PAGINA PRINCIPAL DE BIENESTAR CON BANNER 
 Route::get('/bienestar',[PrincipalController::class,'indexBienestar'])->name('indexBienestar');
@@ -1184,10 +1192,12 @@ Route::post('logout', [LoginController::class,'logout'])->name('logout');
 Route::get('logout', [LoginController::class,'logout']);
 //Route::get('logout',["as" => "logout", "uses" => "Auth\LoginController@logout"]);
 Route::get('/logout-redirect', function () {
-     auth()->logout();
+    auth()->logout();
     request()->session()->invalidate();
     request()->session()->regenerateToken();
-    return redirect('/login')->with('message', 'Tu sesión ha expirado por inactividad.');
+
+    return redirect(route('login', [], false))
+        ->with('warning', 'Su sesión ha finalizado automáticamente por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
 })->name('logout.redirect');
 
 //RESET PASSWORD
@@ -2799,10 +2809,8 @@ Route::group(['prefix' => 'tecnico/soporte'], function()
 });
 
 // ==========================================
-// FIRMA EXTERNA PÚBLICA DE SOPORTES ONSITE
+// FIRMA EXTERNA PÚBLICA DE SOPORTES ONSITE (rutas registradas arriba)
 // ==========================================
-Route::get('/firma/documento/soporte/{id}/{numcaso}/{tecnico}/{fecha}', [\App\Http\Controllers\Usuarios\FirmaExternaController::class, 'PendienteFirma'])->name('firma.documento.externo');
-Route::put('/firma/documento/soporte/{id}', [\App\Http\Controllers\Usuarios\FirmaExternaController::class, 'FirmaPublico'])->name('firma.firma.servicio.publico');
 Route::match(['delete', 'post'], '/tecnico/soporte/eliminar/soporte/{id}', [\App\Http\Controllers\SoporteUsuarioController::class, 'eliminarSoporte'])->name('tecnico.soporte.eliminar.caso.directo');
 
 
@@ -3004,12 +3012,49 @@ Route::middleware(['auth', 'checarsesion', 'administrador'])->prefix('administra
     Route::get('/contrasenas-dispositivos', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'index'])->name('contrasenas_dispositivos.index');
     Route::get('contrasenas-dispositivos/create', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'create'])->name('contrasenas_dispositivos.create');
     Route::post('contrasenas-dispositivos', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'store'])->name('contrasenas_dispositivos.store');
-    Route::get('contrasenas-dispositivos/{id}/edit', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'edit'])->name('contrasenas_dispositivos.edit');
-    Route::put('contrasenas-dispositivos/{id}', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'update'])->name('contrasenas_dispositivos.update');
-    Route::delete('contrasenas-dispositivos/{id}', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'destroy'])->name('contrasenas_dispositivos.destroy');
+    Route::get('contrasenas-dispositivos/{id}/edit', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'edit'])
+        ->whereNumber('id')
+        ->name('contrasenas_dispositivos.edit');
+    Route::put('contrasenas-dispositivos/{id}', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'update'])
+        ->whereNumber('id')
+        ->name('contrasenas_dispositivos.update');
+    Route::delete('contrasenas-dispositivos/{id}', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'destroy'])
+        ->whereNumber('id')
+        ->name('contrasenas_dispositivos.destroy');
+    Route::get('contrasenas-dispositivos/{id}/revelar', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'revelarGet'])
+        ->whereNumber('id')
+        ->name('contrasenas_dispositivos.revelar.get');
     Route::post('contrasenas-dispositivos/{id}/revelar', [\App\Http\Controllers\Administrador\ContrasenaDispositivoController::class, 'revelar'])
+        ->whereNumber('id')
         ->middleware('throttle:10,1')
         ->name('contrasenas_dispositivos.revelar');
+
+    // Pop-ups y Notificaciones en la Ruta Raíz
+    Route::get('/popups', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'index'])->name('admin.popups.index');
+    Route::get('/popups/crear', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'create'])->name('admin.popups.create');
+    Route::post('/popups', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'store'])->name('admin.popups.store');
+    Route::get('/popups/{id}/editar', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'edit'])->name('admin.popups.edit');
+    Route::put('/popups/{id}', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'update'])->name('admin.popups.update');
+    Route::post('/popups/{id}/toggle-activo', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'toggleActivo'])->name('admin.popups.toggle');
+    Route::post('/popups/{id}/reenviar', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'reenviar'])->name('admin.popups.reenviar');
+    Route::delete('/popups/{id}', [\App\Http\Controllers\Administrador\NotificacionPopupController::class, 'destroy'])->name('admin.popups.destroy');
+
+    // Multi-Cuenta y Proveedores de Correo (Amazon SES, Hosting Directo, Office 365)
+    Route::get('/cuentas-correo', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'index'])->name('admin.cuentas_correo.index');
+    Route::get('/cuentas-correo/crear', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'create'])->name('admin.cuentas_correo.create');
+    Route::post('/cuentas-correo', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'store'])->name('admin.cuentas_correo.store');
+    Route::post('/cuentas-correo/sincronizar-entorno', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'sincronizarEntorno'])->name('admin.cuentas_correo.sincronizar');
+    Route::get('/cuentas-correo/{id}/editar', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'edit'])->name('admin.cuentas_correo.edit');
+    Route::put('/cuentas-correo/{id}', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'update'])->name('admin.cuentas_correo.update');
+    Route::post('/cuentas-correo/{id}/principal', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'setPrincipal'])->name('admin.cuentas_correo.principal');
+    Route::post('/cuentas-correo/{id}/toggle-activo', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'toggleActivo'])->name('admin.cuentas_correo.toggle');
+    Route::post('/cuentas-correo/{id}/probar-conexion', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'probarConexion'])
+        ->middleware('throttle:20,1')
+        ->name('admin.cuentas_correo.probar');
+    Route::post('/cuentas-correo/{id}/enviar-prueba', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'enviarPrueba'])
+        ->middleware('throttle:10,1')
+        ->name('admin.cuentas_correo.enviar_prueba');
+    Route::delete('/cuentas-correo/{id}', [\App\Http\Controllers\Administrador\CuentaCorreoController::class, 'destroy'])->name('admin.cuentas_correo.destroy');
 });
 
 // ==========================================

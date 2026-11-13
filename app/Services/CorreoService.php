@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\RegistroCorreo;
+use App\Services\Mail\MultiAccountMailService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class CorreoService
 {
@@ -19,24 +21,36 @@ class CorreoService
      * @param string|array|null $cc
      * @param string $asunto
      * @param array|null $adjuntos
+     * @param int|string|null $cuentaCorreo Cuenta explícita (ID, código o proveedor)
      * @return RegistroCorreo
      */
-    public static function encolar($fichaId, $vista, $datos, $destinatarios, $cc, $asunto, $adjuntos = [])
+    public static function encolar($fichaId, $vista, $datos, $destinatarios, $cc, $asunto, $adjuntos = [], $cuentaCorreo = null)
     {
         $destinatarioStr = is_array($destinatarios) ? implode(',', array_filter(array_map('trim', $destinatarios))) : trim((string)$destinatarios);
         $ccStr = is_array($cc) ? implode(',', array_filter(array_map('trim', $cc))) : ($cc ? trim((string)$cc) : null);
 
-        return RegistroCorreo::create([
+        $datosArray = is_array($datos) ? $datos : [];
+        if ($cuentaCorreo !== null && !is_numeric($cuentaCorreo)) {
+            $datosArray['_mail_account'] = (string) $cuentaCorreo;
+        }
+
+        $payload = [
             'ficha_id' => $fichaId,
             'vista' => $vista,
-            'datos_json' => json_encode($datos),
+            'datos_json' => json_encode($datosArray),
             'destinatario' => $destinatarioStr,
             'con_copia' => $ccStr,
             'asunto' => $asunto,
             'adjuntos_json' => json_encode($adjuntos ?: []),
             'estado' => 'PENDIENTE',
             'intentos' => 0
-        ]);
+        ];
+
+        if (is_numeric($cuentaCorreo) && Schema::hasColumn('registro_correos', 'cuenta_correo_id')) {
+            $payload['cuenta_correo_id'] = (int) $cuentaCorreo;
+        }
+
+        return RegistroCorreo::create($payload);
     }
 
     /**
@@ -50,11 +64,12 @@ class CorreoService
      * @param string|array|null $cc
      * @param string $asunto
      * @param array|null $adjuntos
+     * @param int|string|null $cuentaCorreo
      * @return RegistroCorreo
      */
-    public static function encolarYEnviar($fichaId, $vista, $datos, $destinatarios, $cc, $asunto, $adjuntos = [])
+    public static function encolarYEnviar($fichaId, $vista, $datos, $destinatarios, $cc, $asunto, $adjuntos = [], $cuentaCorreo = null)
     {
-        $registro = self::encolar($fichaId, $vista, $datos, $destinatarios, $cc, $asunto, $adjuntos);
+        $registro = self::encolar($fichaId, $vista, $datos, $destinatarios, $cc, $asunto, $adjuntos, $cuentaCorreo);
 
         try {
             self::enviarDesdeRegistro($registro);
@@ -67,12 +82,14 @@ class CorreoService
 
     /**
      * Intenta enviar el correo tomando la información de un modelo RegistroCorreo.
-     * Actualiza el estado a ENVIADO o FALLIDO y registra el error de Amazon SES / SMTP.
+     * Soporta múltiples cuentas/canales (Amazon SES, Hosting directo, Office 365) y respaldo automático.
      *
      * @param RegistroCorreo $registro
+     * @param string|null $cuentaPreferida ID, código o proveedor para forzar canal
+     * @param bool $permitirRespaldo Conmutar automáticamente a cuentas de respaldo si falla la primaria
      * @return bool
      */
-    public static function enviarDesdeRegistro(RegistroCorreo $registro)
+    public static function enviarDesdeRegistro(RegistroCorreo $registro, ?string $cuentaPreferida = null, bool $permitirRespaldo = true)
     {
         try {
             // Si el registro corresponde a una notificación de Telegram en cola
@@ -83,6 +100,8 @@ class CorreoService
             $registro->intentos = (int)$registro->intentos + 1;
 
             $datos = json_decode($registro->datos_json, true) ?? [];
+            $preferredFromDatos = $datos['_mail_account'] ?? null;
+            unset($datos['_mail_account']);
 
             // Re-hidratar modelo si es un correo de siniestro
             if ($registro->vista === 'encuesta_siniestro.correo' && isset($datos['siniestro']['id'])) {
@@ -101,44 +120,72 @@ class CorreoService
                 return false;
             }
 
-            Mail::send($registro->vista, $datos, function ($mail) use ($destinatarios, $cc, $asunto, $adjuntos) {
-                $mail->from('informacion@disajcali.gov.co', 'SIRISCALI');
+            $preferred = $cuentaPreferida
+                ?: ($registro->cuenta_correo_id ? (string) $registro->cuenta_correo_id : ($preferredFromDatos ? (string) $preferredFromDatos : null));
 
-                foreach ($destinatarios as $to) {
-                    $mail->to($to);
-                }
+            /** @var MultiAccountMailService $mailRouter */
+            $mailRouter = app(MultiAccountMailService::class);
+            $resultado = $mailRouter->sendWithFailover(
+                function (string $mailerName, $mailer, array $meta) use ($registro, $datos, $destinatarios, $cc, $asunto, $adjuntos) {
+                    $fromAddress = $meta['from_address'] ?: config('mail.from.address', 'informacion@disajcali.gov.co');
+                    $fromName = $meta['from_name'] ?: config('mail.from.name', 'SIRISCALI');
 
-                if ($archiveBcc = config('mail.archive_bcc')) {
-                    $mail->bcc($archiveBcc);
-                }
+                    $mailer->send($registro->vista, $datos, function ($mail) use ($destinatarios, $cc, $asunto, $adjuntos, $fromAddress, $fromName) {
+                        $mail->from($fromAddress, $fromName);
 
-                foreach ($cc as $copia) {
-                    $mail->cc($copia);
-                }
-
-                $mail->subject($asunto);
-                $mail->priority(1);
-
-                if (is_array($adjuntos)) {
-                    foreach ($adjuntos as $adjunto) {
-                        if (!empty($adjunto) && file_exists($adjunto) && is_readable($adjunto)) {
-                            $mail->attach($adjunto);
+                        foreach ($destinatarios as $to) {
+                            $mail->to($to);
                         }
-                    }
-                }
-            });
+
+                        if ($archiveBcc = config('mail.archive_bcc')) {
+                            $mail->bcc($archiveBcc);
+                        }
+
+                        foreach ($cc as $copia) {
+                            $mail->cc($copia);
+                        }
+
+                        $mail->subject($asunto);
+                        $mail->priority(1);
+
+                        if (is_array($adjuntos)) {
+                            foreach ($adjuntos as $adjunto) {
+                                if (!empty($adjunto) && file_exists($adjunto) && is_readable($adjunto)) {
+                                    $mail->attach($adjunto);
+                                }
+                            }
+                        }
+                    });
+                },
+                $preferred,
+                $permitirRespaldo
+            );
+
+            if (! $resultado['ok']) {
+                $registro->estado = 'FALLIDO';
+                $registro->mensaje_error = 'Error SMTP/Multi-Cuenta: ' . ($resultado['error'] ?? 'Fallo desconocido');
+                $registro->save();
+
+                Log::error("Error enviando correo ID {$registro->id}: " . $registro->mensaje_error, [
+                    'registro_id' => $registro->id,
+                    'destinatario' => $registro->destinatario,
+                ]);
+
+                return false;
+            }
 
             // Envío exitoso
             $registro->estado = 'ENVIADO';
             $registro->mensaje_error = null;
+            self::registrarAuditoriaCanal($registro, $resultado);
             $registro->save();
 
-            Log::info("Correo ID {$registro->id} enviado exitosamente a: " . implode(', ', $destinatarios));
+            Log::info("Correo ID {$registro->id} enviado exitosamente vía [{$resultado['mailer']}] a: " . implode(', ', $destinatarios));
             return true;
 
         } catch (\Exception $e) {
             $registro->estado = 'FALLIDO';
-            $registro->mensaje_error = 'Exception Amazon SES/SMTP: ' . $e->getMessage();
+            $registro->mensaje_error = 'Exception SMTP/Correo: ' . $e->getMessage();
             $registro->save();
 
             Log::error("Error enviando correo ID {$registro->id}: " . $e->getMessage(), [
@@ -150,7 +197,7 @@ class CorreoService
 
         } catch (\Throwable $t) {
             $registro->estado = 'FALLIDO';
-            $registro->mensaje_error = 'Throwable Amazon SES/SMTP: ' . $t->getMessage();
+            $registro->mensaje_error = 'Throwable SMTP/Correo: ' . $t->getMessage();
             $registro->save();
 
             Log::error("Fallo crítico enviando correo ID {$registro->id}: " . $t->getMessage(), [
@@ -158,6 +205,29 @@ class CorreoService
             ]);
 
             return false;
+        }
+    }
+
+    /**
+     * Registra trazabilidad de canal/remitente cuando la tabla posee las columnas extendidas.
+     *
+     * @param array<string, mixed> $resultado
+     */
+    private static function registrarAuditoriaCanal(RegistroCorreo $registro, array $resultado): void
+    {
+        try {
+            if (! Schema::hasColumn('registro_correos', 'mailer_usado')) {
+                return;
+            }
+            if (! empty($resultado['cuenta_id']) && Schema::hasColumn('registro_correos', 'cuenta_correo_id')) {
+                $registro->cuenta_correo_id = (int) $resultado['cuenta_id'];
+            }
+            $registro->mailer_usado = $resultado['mailer'] ?? null;
+            if (Schema::hasColumn('registro_correos', 'remitente_usado')) {
+                $registro->remitente_usado = $resultado['from'] ?? null;
+            }
+        } catch (\Throwable) {
+            // Ignorar si un entorno de prueba usa esquema legado mínimo
         }
     }
 

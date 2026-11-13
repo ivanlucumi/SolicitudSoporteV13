@@ -65,6 +65,7 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+            'auth_connection' => env('AUTH_DB_CONNECTION'),
         ],
 
         // 'users' => [

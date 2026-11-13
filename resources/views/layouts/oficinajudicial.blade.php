@@ -285,5 +285,6 @@
 </script>
 
 @stack('scripts')
+@include('partials.popup_global')
 </body>
 </html>

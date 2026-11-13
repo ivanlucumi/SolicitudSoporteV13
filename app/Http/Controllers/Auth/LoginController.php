@@ -90,24 +90,46 @@ class LoginController extends Controller
      */
     protected function attemptLogin(Request $request)
     {
-        // 1. Intento nativo de Laravel (Bcrypt cost 12 o cost 10)
-        $loggedIn = $this->guard()->attempt(
-            $this->credentials($request), $request->boolean('remember')
-        );
+        $normalizedEmail = trim((string) $request->input($this->username(), ''));
+        $plainPassword = (string) $request->input('password', '');
+        $remember = $request->boolean('remember');
 
-        if ($loggedIn) {
-            return true;
+        if ($normalizedEmail === '' || $plainPassword === '') {
+            return false;
         }
 
-        // 2. Compatibilidad cruzada con checkPassword en el modelo User
-        $credentials = $this->credentials($request);
-        $email = $credentials['email'] ?? null;
-        $plainPassword = $credentials['password'] ?? null;
+        // 1. Intento nativo de Laravel (Bcrypt cost 12 o cost 10)
+        try {
+            $loggedIn = $this->guard()->attempt(
+                [$this->username() => $normalizedEmail, 'password' => $plainPassword],
+                $remember
+            );
 
-        if ($email && $plainPassword) {
-            $user = \App\Models\User::where('email', $email)->first();
-            if ($user && method_exists($user, 'checkPassword') && $user->checkPassword($plainPassword)) {
-                $this->guard()->login($user, $request->boolean('remember'));
+            if ($loggedIn) {
+                return true;
+            }
+        } catch (\Throwable $e) {
+            // Si la contraseña almacenada en la base de datos no es de formato Bcrypt
+            // (p. ej. MD5, SHA1, SHA256, texto plano o formato heredado),
+            // capturamos la excepción para continuar con la verificación de contingencia.
+        }
+
+        // 2. Compatibilidad cruzada con checkPassword, correos duplicados o espacios/mayúsculas
+        $candidates = \App\Models\User::query()
+            ->where('email', $normalizedEmail)
+            ->get();
+
+        if ($candidates->isEmpty()) {
+            $lowerEmail = mb_strtolower($normalizedEmail, 'UTF-8');
+            $candidates = \App\Models\User::query()
+                ->whereRaw('LOWER(TRIM(email)) = ?', [$lowerEmail])
+                ->get();
+        }
+
+        foreach ($candidates as $user) {
+            if (method_exists($user, 'checkPassword') && $user->checkPassword($plainPassword)) {
+                $this->guard()->login($user, $remember);
+
                 return true;
             }
         }
@@ -186,7 +208,8 @@ class LoginController extends Controller
     public function logout(Request $request)
     {
         $userId = auth()->id();
-        $this->guard()->logout();
+        // No rotar users.remember_token en BD compartida para no invalidar sesiones activas de Laravel 8.5
+        $this->guard()->logoutCurrentDevice();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

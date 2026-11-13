@@ -22,8 +22,6 @@
     body {
         font-family: 'Outfit', sans-serif;
         background-color: var(--bg-color);
-        background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
-        background-size: 20px 20px;
         color: var(--text-main);
     }
 

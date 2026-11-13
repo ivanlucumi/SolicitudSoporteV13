@@ -438,7 +438,7 @@
                 <p>Ingrese su nueva contraseña de acceso cumpliendo con las directivas de seguridad institucional.</p>
             </div>
 
-            <form id="formUpdatePassword" method="POST" action="{{ route('password.update') }}">
+            <form id="formUpdatePassword" method="POST" action="{{ route('password.update', [], false) }}">
                 @csrf
                 <input type="hidden" name="token" value="{{ $token }}">
 

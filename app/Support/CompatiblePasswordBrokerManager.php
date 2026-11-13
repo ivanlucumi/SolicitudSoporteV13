@@ -32,8 +32,10 @@ class CompatiblePasswordBrokerManager extends PasswordBrokerManager
             );
         }
 
+        $connectionName = $config['connection'] ?? (new \App\Models\User())->getConnectionName();
+
         return new CompatibleDatabaseTokenRepository(
-            $this->app['db']->connection($config['connection'] ?? null),
+            $this->app['db']->connection($connectionName),
             $this->app['hash'],
             $config['table'] ?? 'password_reset_tokens',
             $key,

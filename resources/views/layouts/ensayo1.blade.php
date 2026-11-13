@@ -56,12 +56,7 @@
 
     body {
       font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
-      background: #e2e8f0;
-      background-image:
-        radial-gradient(at 0% 0%,   rgba(0, 63, 117, 0.10) 0px, transparent 50%),
-        radial-gradient(at 100% 0%,  rgba(232,160, 32, 0.08) 0px, transparent 50%),
-        radial-gradient(at 100% 100%,rgba(0, 166, 81, 0.05) 0px, transparent 50%);
-      background-attachment: fixed;
+      background-color: #f1f5f9;
       color: #1e293b;
       font-size: 16px;
       line-height: 1.6;
@@ -77,6 +72,7 @@
 
     :root {
       --primary: #003f75;
+      --primary-dark: #002147;
       --accent:  #e8a020;
     }
 
@@ -89,33 +85,28 @@
     ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
     /* =============================================
-       GLASS UTILITIES
+       SURFACE UTILITIES (ENTERPRISE - SIN DEGRADADOS)
     ============================================= */
     .glass {
-      background: rgba(255,255,255,0.75);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255,255,255,0.4);
-      box-shadow: 0 4px 30px rgba(0,0,0,0.05);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px rgba(0,33,71,0.06);
     }
     .glass-dark {
-      background: rgba(0,33,71,0.85);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255,255,255,0.1);
-      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      background: #002147;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 8px 24px rgba(0,33,71,0.25);
     }
     .glass-card {
-      background: rgba(255,255,255,0.6);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255,255,255,0.5);
-      transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0,33,71,0.04);
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
     }
     .glass-card:hover {
-      transform: translateY(-4px) scale(1.01);
-      background: rgba(255,255,255,0.9);
-      box-shadow: 0 12px 40px rgba(0,63,117,0.12);
-      border-color: rgba(0,63,117,0.2);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(0,63,117,0.10);
+      border-color: #cbd5e1;
     }
 
     /* =============================================
@@ -340,131 +331,66 @@
     /* Bootstrap 3 compat */
     .container-fluid { padding-right: 0; padding-left: 0; }
 
-    .wave-btn{
-    position: relative;
-    overflow: hidden;
-
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    padding: 12px 18px;
-    border-radius: 14px;
-
-    background: #002147;
-    color: #fff !important;
-
-    font-weight: 600;
-    text-decoration: none;
-
-    transition: all .35s ease;
-    z-index: 1;
-}
-
-/* Ola brillante */
-.wave-btn::before{
-    content: '';
-    position: absolute;
-
-    top: 0;
-    left: -120%;
-
-    width: 80%;
-    height: 100%;
-
-    background: linear-gradient(
-        120deg,
-        transparent,
-        rgba(255,255,255,.15),
-        rgba(255,255,255,.45),
-        rgba(255,255,255,.15),
-        transparent
-    );
-
-    transform: skewX(-25deg);
-    transition: all .8s ease;
-
-    z-index: -1;
-}
-
-/* Hover */
-.wave-btn:hover{
-    color: #fff !important;
-    background: #002147;
-
-    transform: translateY(-4px);
-
-    box-shadow:
-        0 8px 20px rgba(0,33,71,.35),
-        0 0 20px rgba(0,63,117,.30);
-
-    border-color: rgba(255,255,255,.2);
-}
-
-/* Movimiento de la ola */
-.wave-btn:hover::before{
-    left: 130%;
-}
-
-/* Click */
-.wave-btn:active{
-    transform: translateY(-1px);
-}
-
-.wave-btn:hover{
-    animation: pulseBlue 1.5s infinite;
-}
-
-@keyframes pulseBlue{
-    0%{
-        box-shadow:
-        0 8px 20px rgba(0,33,71,.35),
-        0 0 0 rgba(0,63,117,.5);
-    }
-
-    50%{
-        box-shadow:
-        0 10px 25px rgba(0,33,71,.45),
-        0 0 20px rgba(0,63,117,.7);
-    }
-
-    100%{
-        box-shadow:
-        0 8px 20px rgba(0,33,71,.35),
-        0 0 0 rgba(0,63,117,.5);
-    }
-}
-
-@media (min-width: 992px) and (max-width: 1350px) {
-    .nav-text {
-        display: none !important;
-    }
     .wave-btn {
-        padding: 12px 14px; /* Reduce padding slightly for icons only */
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      background: #002147;
+      color: #ffffff !important;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 2px 6px rgba(0, 33, 71, 0.15);
+      transition: all .25s ease;
+      z-index: 1;
     }
-}
+
+    .wave-btn:hover,
+    .wave-btn:focus {
+      color: #ffffff !important;
+      background: #003f75;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 33, 71, 0.25);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .wave-btn:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 6px rgba(0, 33, 71, 0.15);
+    }
+
+    @media (min-width: 992px) and (max-width: 1350px) {
+        .nav-text {
+            display: none !important;
+        }
+        .wave-btn {
+            padding: 11px 14px;
+        }
+    }
 
     /* =============================================
-       BOTÓN INICIAR SESIÓN (Misma altura que los demás)
+       BOTÓN INICIAR SESIÓN (Simétrico con los demás)
     ============================================= */
     .btn-login-siris {
-      height: 46px !important;
-      min-height: 46px !important;
-      padding: 12px 20px !important;
-      border-radius: 14px !important;
+      height: 44px !important;
+      min-height: 44px !important;
+      width: 48px !important;
+      min-width: 48px !important;
+      padding: 0 !important;
+      border-radius: 12px !important;
       background: #002147 !important;
       color: #ffffff !important;
-      font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif !important;
-      font-size: 15px !important;
-      font-weight: 700 !important;
-      letter-spacing: -0.01em !important;
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
-      gap: 8px !important;
+      text-align: center !important;
+      gap: 0 !important;
       white-space: nowrap !important;
       flex-shrink: 0 !important;
-      box-shadow: 0 4px 14px rgba(0, 33, 71, 0.25) !important;
+      box-shadow: 0 2px 6px rgba(0, 33, 71, 0.15) !important;
       border: 1px solid rgba(255, 255, 255, 0.15) !important;
       text-decoration: none !important;
       transition: all .25s ease !important;
@@ -472,27 +398,29 @@
     .btn-login-siris:hover {
       background: #003f75 !important;
       transform: translateY(-2px) !important;
-      box-shadow: 0 8px 20px rgba(0, 33, 71, 0.35) !important;
+      box-shadow: 0 6px 16px rgba(0, 33, 71, 0.25) !important;
+      border-color: rgba(255, 255, 255, 0.3) !important;
     }
     .btn-login-siris i {
-      font-size: 18px !important;
+      font-size: 20px !important;
       line-height: 1 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      margin: 0 !important;
     }
     .btn-login-text {
-      display: inline-block !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      color: #ffffff !important;
-      line-height: 1 !important;
+      display: none !important;
     }
     @media (max-width: 640px) {
       .btn-login-siris {
         height: 42px !important;
         min-height: 42px !important;
-        padding: 10px 14px !important;
+        width: 44px !important;
+        min-width: 44px !important;
       }
-      .btn-login-text {
-        font-size: 13px !important;
+      .btn-login-siris i {
+        font-size: 19px !important;
       }
     }
 
@@ -610,7 +538,7 @@
       <!-- Logo + texto institucional -->
       <div class="flex items-center gap-3 min-w-0">
         <a href="{!! url('/') !!}"                              class="brand-link">
-        <img src="/Logo/LogoRama.png" alt="LogoRama" class="logo-rama shrink-0">
+        <img src="{{ asset('Logo/LogoRama.png') }}" alt="LogoRama" class="logo-rama shrink-0">
         </a>
         <div class="brand-text-wrap leading-tight min-w-0">          
           <p class="brand-text-inst font-bold text-slate-600 text-center">
@@ -632,6 +560,10 @@
 
     <a href="{!! url('/directorio') !!}" class="brand-link wave-btn" title="Directorio">
         <i class="bi bi-telephone"></i> <span class="nav-text">Directorio</span>
+    </a>
+
+    <a href="{!! url('/acuerdos_y_circulares') !!}" class="brand-link wave-btn" title="Acuerdos y Circulares">
+        <i class="bi bi-journal-text"></i> <span class="nav-text">Acuerdos y Circulares</span>
     </a>
 
     <a href="{!! url('/comite_genero') !!}" class="brand-link wave-btn" title="Comité de Género">
@@ -685,9 +617,9 @@
       <div class="flex items-center gap-2 shrink-0">
         <a href="{!! url('/login') !!}"
            class="brand-link wave-btn btn-login-siris"
-           title="Iniciar Sesión">
+           title="Iniciar Sesión"
+           aria-label="Iniciar Sesión">
           <i class="bi bi-person-circle"></i>
-          <span class="btn-login-text"></span>
         </a>
 
         <!-- Botón hamburguesa — solo en móvil/tablet -->
@@ -707,17 +639,36 @@
 
   <!-- ===== CONTENIDO PRINCIPAL ===== -->
   <main class="flex-grow pb-10 pt-[150px] md:pt-[170px] px-3 md:px-0">
-    <div class="container mx-auto">
+    <div class="@yield('container_class', 'container mx-auto')">
       @include('alerts.flash-message')
       @yield('content')
       <br>
     </div>
   </main>
 
+@php
+    $visitasHoy = isset($diaria) && $diaria ? $diaria->visitas : null;
+    $visitasTotal = isset($global) && $global ? $global->visitas : null;
+    if ($visitasHoy === null || $visitasTotal === null) {
+        try {
+            if ($visitasTotal === null) {
+                $gRecord = \App\Models\Contador::where('user_visita', 'GLOBAL')->first();
+                $visitasTotal = $gRecord ? $gRecord->visitas : 0;
+            }
+            if ($visitasHoy === null) {
+                $dRecord = \App\Models\Contador::where('fecha_visita', \Carbon\Carbon::now()->toDateString())
+                    ->where('user_visita', 'DIARIA')
+                    ->first();
+                $visitasHoy = $dRecord ? $dRecord->visitas : 0;
+            }
+        } catch (\Throwable $e) {}
+    }
+@endphp
+
   <!-- ===== FOOTER ===== -->
-  <footer class="fixed bottom-0 left-0 w-full bg-slate-900/95 backdrop-blur-md text-slate-400 py-4 border-t border-slate-800 z-50 shadow-[0_-4px_15px_rgba(0,0,0,0.3)]">
+  <footer class="fixed bottom-0 left-0 w-full bg-slate-900/95 backdrop-blur-md text-slate-400 py-3.5 border-t border-slate-800 z-50 shadow-[0_-4px_15px_rgba(0,0,0,0.3)]">
     <div class="container mx-auto px-6">
-      <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+      <div class="flex flex-col md:flex-row justify-between items-center gap-4 md:gap-6">
 
         <div class="flex items-center gap-4">
           <img src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Escudo_de_la_Rep%C3%BAblica_de_Colombia.svg"
@@ -730,18 +681,22 @@
           </div>
         </div>
 
-        <div class="flex gap-4 items-center">
+        <div class="flex gap-4 sm:gap-6 items-center flex-wrap justify-center">
           <div class="text-center">
-            <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Hoy</span>
+            <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Fecha</span>
             <span class="text-xs text-primary font-semibold" id="currentDateFooter"></span>
           </div>
           <div class="text-center">
-            <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">Hoy</span>
-            <span class="text-white font-bold">@if(isset($diaria)){{$diaria->visitas}}@else 0 @endif</span>
+            <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Visitas Hoy</span>
+            <span class="text-white font-bold text-xs sm:text-sm bg-slate-800/90 px-2.5 py-0.5 rounded border border-slate-700 block">
+              {{ number_format((int)($visitasHoy ?? 0), 0, ',', '.') }}
+            </span>
           </div>
           <div class="text-center">
-            <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider block">Total</span>
-            <span class="text-accent font-bold">@if(isset($global)){{$global->visitas}}@else 0 @endif</span>
+            <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block">Visitas Totales</span>
+            <span class="text-white font-bold text-xs sm:text-sm bg-slate-800/90 px-2.5 py-0.5 rounded border border-slate-700 block">
+              {{ number_format((int)($visitasTotal ?? 0), 0, ',', '.') }}
+            </span>
           </div>
           <a href="#" class="hover:text-white transition-colors text-xl"><i class="bi bi-facebook"></i></a>
           <a href="#" class="hover:text-white transition-colors text-xl"><i class="bi bi-twitter-x"></i></a>
@@ -775,7 +730,7 @@
   <script src="{{ asset('adminlte/bower_components/jquery/dist/jquery.min.js') }}"></script>
   <script src="{{ asset('adminlte/bower_components/bootstrap/dist/js/bootstrap.min.js') }}"></script>
   <script src="{{ asset('adminlte/dist/js/adminlte.min.js') }}"></script>
-  <script src="/js/adminlte-layout.js"></script>
+  <script src="{{ asset('js/adminlte-layout.js') }}"></script>
   <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
   @stack('scripts')
 
@@ -865,6 +820,8 @@
     }
   </script>
   <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+  @include('partials.popup_global')
 
 </body>
 </html>

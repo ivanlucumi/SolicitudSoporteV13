@@ -661,18 +661,23 @@ public function inactivar()
         }
 
         $correos = \App\Models\RegistroCorreo::orderBy('created_at', 'desc')->paginate(50);
-        return view('fichaRemision.Preliminar.CorreosAuditoria', compact('correos'));
+        $cuentasDisponibles = \Illuminate\Support\Facades\Schema::hasTable('cuentas_correo')
+            ? \App\Models\CuentaCorreo::activas()->ordenPrioridad()->get()
+            : collect();
+
+        return view('fichaRemision.Preliminar.CorreosAuditoria', compact('correos', 'cuentasDisponibles'));
     }
 
-    public function reenviarCorreoAuditoria($id)
+    public function reenviarCorreoAuditoria(Request $request, $id)
     {
         if (auth()->user()->email !== 'yordoneg@cendoj.ramajudicial.gov.co') {
             return redirect()->route('adminfichas.index')->with('error', 'No tiene permisos.');
         }
 
         $registro = \App\Models\RegistroCorreo::findOrFail($id);
+        $cuentaElegida = $request->filled('cuenta_correo') ? (string) $request->input('cuenta_correo') : null;
         
-        $exito = \App\Services\CorreoService::enviarDesdeRegistro($registro);
+        $exito = \App\Services\CorreoService::enviarDesdeRegistro($registro, $cuentaElegida);
 
         if ($exito) {
             return redirect()->back()->with('success', 'El correo fue reenviado exitosamente.');

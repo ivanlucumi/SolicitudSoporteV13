@@ -30,7 +30,7 @@ return [
 
     'bcrypt' => [
         'rounds' => env('BCRYPT_ROUNDS', 12),
-        'verify' => true,
+        'verify' => env('BCRYPT_VERIFY', false),
     ],
 
     /*
@@ -62,6 +62,6 @@ return [
     |
     */
 
-    'rehash_on_login' => true,
+    'rehash_on_login' => env('HASH_REHASH_ON_LOGIN', false),
 
 ];

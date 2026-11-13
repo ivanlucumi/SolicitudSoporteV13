@@ -6,6 +6,12 @@
 @section('content')
 @include('alerts.success')
 @include('alerts.request')
+@if(session('warning'))
+    <div class="alert alert-warning alert-dismissible fade in" role="alert">
+        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+        <strong><i class="fa fa-exclamation-triangle"></i> Aviso:</strong> {{ session('warning') }}
+    </div>
+@endif
 
 <style>
     .card-custom {
@@ -349,7 +355,7 @@
                     <i class="fa fa-shield text-warning" style="margin-right: 6px;"></i> CONFIRMAR CONTRASEÑA
                 </h4>
             </div>
-            <form id="formConfirmarLogin" autocomplete="off">
+            <form id="formConfirmarLogin" method="POST" action="" autocomplete="off">
                 @csrf
                 <input type="hidden" id="login_target_id" value="">
                 
@@ -493,6 +499,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Si no está descifrada, solicitar contraseña del login
         activeTargetId = id;
         document.getElementById('login_target_id').value = id;
+        document.getElementById('formConfirmarLogin').action = "/administrador/contrasenas-dispositivos/" + id + "/revelar";
         document.getElementById('login_modal_disp_name').textContent = dispositivo;
         inputLoginPass.value = '';
         inputLoginPass.type = 'password';
@@ -522,19 +529,27 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('btnSubmitSpinner').style.display = 'inline-block';
         btnSubmit.disabled = true;
 
-        var url = "{{ url('/administrador/contrasenas-dispositivos') }}/" + activeTargetId + "/revelar";
+        var url = "/administrador/contrasenas-dispositivos/" + activeTargetId + "/revelar";
 
         fetch(url, {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'X-Requested-With': 'XMLHttpRequest',
                 'Accept': 'application/json'
             },
             body: JSON.stringify({ login_password: pass })
         })
         .then(function(res) {
-            return res.json().then(function(data) {
+            return res.text().then(function(raw) {
+                var data = {};
+                try {
+                    data = raw ? JSON.parse(raw) : {};
+                } catch (err) {
+                    data = {};
+                }
                 return { status: res.status, data: data };
             });
         })
@@ -570,6 +585,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 modalLogin.modal('hide');
             } else {
                 var msg = (response.data && response.data.message) ? response.data.message : 'CONTRASEÑA INCORRECTA.';
+                if (response.status === 419) {
+                    msg = 'SU SESIÓN DE SEGURIDAD EXPIRÓ. RECARGUE LA PÁGINA E INTENTE NUEVAMENTE.';
+                } else if (response.status === 429) {
+                    msg = 'DEMASIADOS INTENTOS SEGUIDOS. ESPERE UN MINUTO E INTENTE DE NUEVO.';
+                }
                 errorSpan.textContent = msg;
                 errorSpan.style.display = 'block';
                 inputLoginPass.select();
@@ -606,7 +626,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var ciudad = $(this).data('ciudad');
 
         var form = document.getElementById('formEliminar');
-        form.action = "{{ url('/administrador/contrasenas-dispositivos') }}/" + id;
+        form.action = "/administrador/contrasenas-dispositivos/" + id;
 
         document.getElementById('delete-device-name').textContent = dispositivo;
         document.getElementById('delete-device-city').textContent = 'UBICACIÓN: ' + ciudad;

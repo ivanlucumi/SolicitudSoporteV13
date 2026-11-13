@@ -450,5 +450,7 @@ desired effect
   });
 </script>
 
+@include('partials.popup_global')
+
 </body>
 </html>

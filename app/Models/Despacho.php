@@ -49,21 +49,18 @@ class Despacho extends Model
     }
 
     public static function despachoIndex(){
-        //$desp = DB::select('select despachos.*, ciudades.nombreCiudad as ciudad from despachos, ciudades where despachos.codCiudad = ciudades.codigoCiudad AND estado IS NULL ');
         $desp = DB::table('despachos')
-            ->join('ciudades', 'despachos.codCiudad', '=', 'ciudades.codigoCiudad')
-            ->select('despachos.*', 'ciudades.nombreCiudad as ciudad')
-            ->whereRaw("(estado IS NULL OR LOWER(TRIM(estado)) != 'Inactivo')")
-            ->orderBy('nombreDespacho', 'asc')
+            ->leftJoin('ciudades', 'despachos.codCiudad', '=', 'ciudades.codigoCiudad')
+            ->select('despachos.*', DB::raw("COALESCE(ciudades.nombreCiudad, '') as ciudad"))
+            ->whereRaw("(despachos.estado IS NULL OR LOWER(TRIM(despachos.estado)) != 'inactivo')")
+            ->orderBy('despachos.nombreDespacho', 'asc')
             ->orderBy('ciudad', 'asc')
             ->get();
 
-
-//dd($desp);
-         if ($desp!=null){
+        if ($desp != null && count($desp) > 0){
             return $desp;
-        }else{
-            return null;
+        } else {
+            return collect();
         }
     }
     public static function despachoPresencial($USER){

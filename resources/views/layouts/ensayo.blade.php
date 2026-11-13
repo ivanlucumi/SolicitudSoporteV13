@@ -1,7 +1,9 @@
 @extends('layouts.ensayo1')
-<!--ponerle titulo a la paginga-->
-@section('title', 'Vista Principal')
-@section('cabecera','Menú principal')
 
-@section('content') holaaaa
+@section('title')
+    @yield('title', 'SIRIS Cali - Rama Judicial')
+@endsection
+
+@section('content')
+    @yield('content')
 @endsection

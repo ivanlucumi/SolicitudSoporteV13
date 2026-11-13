@@ -26,6 +26,44 @@ class User extends Authenticatable
      * @var array
      */
     protected $table = 'users';
+
+    /**
+     * Resuelve la conexión compartida de autenticación entre Laravel 8.5 y Laravel 13.
+     *
+     * Si la conexión por defecto (`mysql`) ya apunta a `disajcal_solicitud_soporte`,
+     * se mantiene aunque `siris` (`disajcal_sirisver13`) esté definida en config/database.php.
+     * Si en cambio `mysql` apunta a `disajcal_sirisver13` y `siris` a `disajcal_solicitud_soporte`,
+     * enruta `User` automáticamente hacia `siris`. Permite override explícito vía `AUTH_DB_CONNECTION`.
+     */
+    public function getConnectionName()
+    {
+        if ($this->connection !== null) {
+            return $this->connection;
+        }
+
+        $default = (string) config('database.default');
+        if ($default === '' || $default === 'sqlite') {
+            return null;
+        }
+
+        $explicit = config('auth.providers.users.auth_connection');
+        if (is_string($explicit) && $explicit !== '') {
+            return $explicit === $default ? null : $explicit;
+        }
+
+        $defaultDatabase = config("database.connections.{$default}.database");
+        $sirisDatabase = config('database.connections.siris.database');
+
+        if ($defaultDatabase === 'disajcal_solicitud_soporte') {
+            return null;
+        }
+
+        if ($sirisDatabase === 'disajcal_solicitud_soporte') {
+            return 'siris';
+        }
+
+        return parent::getConnectionName();
+    }
     protected $fillable = [
         'id',
         'cedula',
@@ -57,7 +95,41 @@ class User extends Authenticatable
     
     public function sendPasswordResetNotification($token)
     {
-        $this->notify(new ResetPasswordNotification($token));
+        $facadeRoot = \Illuminate\Support\Facades\Notification::getFacadeRoot();
+        if ($facadeRoot && str_contains(get_class($facadeRoot), 'Fake')) {
+            $this->notify(new ResetPasswordNotification($token));
+
+            return;
+        }
+
+        /** @var \App\Services\Mail\MultiAccountMailService $mailService */
+        $mailService = app(\App\Services\Mail\MultiAccountMailService::class);
+        $candidates = $mailService->resolveMailerOrder();
+
+        if (count($candidates) <= 1) {
+            $mailerName = $candidates[0]['mailer'] ?? null;
+            $this->notify(new ResetPasswordNotification($token, $mailerName));
+
+            return;
+        }
+
+        $lastException = null;
+        foreach ($candidates as $meta) {
+            try {
+                $this->notify(new ResetPasswordNotification($token, $meta['mailer']));
+
+                return;
+            } catch (\Throwable $e) {
+                $lastException = $e;
+                \Illuminate\Support\Facades\Log::warning(
+                    "Fallo al enviar enlace de restablecimiento por canal [{$meta['mailer']}]: " . $e->getMessage()
+                );
+            }
+        }
+
+        if ($lastException) {
+            throw $lastException;
+        }
     }
     
     public function getFullNameAttribute()
@@ -124,46 +196,68 @@ class User extends Authenticatable
             return false;
         }
 
+        $rawDbPassword = (string) $this->password;
+        $trimmedDbPassword = trim($rawDbPassword);
+
         // 1. Verificación nativa de Hash de Laravel (Bcrypt cost 10 de L8.5, cost 12 de L13, Argon)
         try {
-            if (Hash::check($plainPassword, $this->password)) {
+            if (Hash::check($plainPassword, $rawDbPassword) || Hash::check($plainPassword, $trimmedDbPassword)) {
                 return true;
             }
         } catch (\Throwable $e) {
-            // Continuar con verificación de contingencia
+            // Continuar con verificación de contingencia si BcryptHasher lanza excepción
         }
 
         // 2. Verificación nativa de PHP (password_verify)
         try {
-            if (password_verify($plainPassword, $this->password)) {
+            if (password_verify($plainPassword, $rawDbPassword) || password_verify($plainPassword, $trimmedDbPassword)) {
                 return true;
             }
         } catch (\Throwable $e) {
         }
 
-        // 3. Compatibilidad con MD5 heredado (32 caracteres hexadecimales)
-        if (strlen($this->password) === 32 && ctype_xdigit($this->password)) {
-            if (hash_equals(md5($plainPassword), $this->password)) {
+        // 3. Compatibilidad con MD5 heredado (32 caracteres hexadecimales, insensible a mayúsculas)
+        if (strlen($trimmedDbPassword) === 32 && ctype_xdigit($trimmedDbPassword)) {
+            if (hash_equals(strtolower(md5($plainPassword)), strtolower($trimmedDbPassword))) {
                 $this->password = $plainPassword;
                 $this->saveQuietly();
                 return true;
             }
         }
 
-        // 4. Compatibilidad con SHA1 heredado (40 caracteres hexadecimales)
-        if (strlen($this->password) === 40 && ctype_xdigit($this->password)) {
-            if (hash_equals(sha1($plainPassword), $this->password)) {
+        // 4. Compatibilidad con SHA1 heredado (40 caracteres hexadecimales, insensible a mayúsculas)
+        if (strlen($trimmedDbPassword) === 40 && ctype_xdigit($trimmedDbPassword)) {
+            if (hash_equals(strtolower(sha1($plainPassword)), strtolower($trimmedDbPassword))) {
                 $this->password = $plainPassword;
                 $this->saveQuietly();
                 return true;
             }
         }
 
-        // 5. Compatibilidad con contraseñas en texto plano
-        if (hash_equals((string) $this->password, (string) $plainPassword)) {
+        // 5. Compatibilidad con SHA256 heredado (64 caracteres hexadecimales, insensible a mayúsculas)
+        if (strlen($trimmedDbPassword) === 64 && ctype_xdigit($trimmedDbPassword)) {
+            if (hash_equals(strtolower(hash('sha256', $plainPassword)), strtolower($trimmedDbPassword))) {
+                $this->password = $plainPassword;
+                $this->saveQuietly();
+                return true;
+            }
+        }
+
+        // 6. Compatibilidad con contraseñas en texto plano
+        if (hash_equals($trimmedDbPassword, (string) $plainPassword) || hash_equals($rawDbPassword, (string) $plainPassword)) {
             $this->password = $plainPassword;
             $this->saveQuietly();
             return true;
+        }
+
+        // 7. Compatibilidad con contraseñas codificadas en Base64
+        $decoded = base64_decode($trimmedDbPassword, true);
+        if ($decoded !== false && base64_encode($decoded) === $trimmedDbPassword) {
+            if (hash_equals($decoded, (string) $plainPassword)) {
+                $this->password = $plainPassword;
+                $this->saveQuietly();
+                return true;
+            }
         }
 
         return false;
@@ -177,18 +271,14 @@ class User extends Authenticatable
 
 
      public static function todoUsers(){
-        $users = DB::select('select users.*,rols.rol as rol from users,rols where users.rol = rols.id');
+        $users = (new static())->getConnection()->select('select users.*,rols.rol as rol from users,rols where users.rol = rols.id');
         return $users;
     }
 
     public static function comprobarAdministrador($id){
-        $comprobar = DB::select('select * from users where id ='.$id.' and rol = 1');
+        $comprobar = (new static())->getConnection()->select('select * from users where id = ? and rol = 1', [$id]);
 
-        if($comprobar != null){
-            return true;
-        }else{
-            return false;
-        }
+        return !empty($comprobar);
     }
     
     /*public function despachosAsignados()

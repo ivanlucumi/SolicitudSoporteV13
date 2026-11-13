@@ -310,6 +310,9 @@
       .rating-table { font-size: .78rem; }
       .rating-table th[scope="row"]:first-child { font-size: .75rem; }
     }
+
+    /* Compatibilidad de alertas Bootstrap 3 (.fade.in) dentro de Bootstrap 5 */
+    .alert.fade.in { opacity: 1 !important; }
   </style>
 
   @stack('style')
@@ -337,8 +340,8 @@
   <main class="container" style="max-width:860px;">
 
     @include('alerts.flash-message')
-    @include('../alerts.success')
-    @include('../alerts.request')
+    @include('alerts.success')
+    @include('alerts.request')
     @include('alerts.errors')
 
     <div class="main-card">
@@ -350,7 +353,7 @@
       </div>
 
       <div class="card-body-pad">
-        <form id="firmaForm" action="{{ route('firma.firma.servicio.publico',$soporte->id) }}" method="POST">
+        <form id="firmaForm" action="{{ route('firma.firma.servicio.publico', $soporte->id, false) }}" method="POST">
           @csrf
           @method('PUT')
 
@@ -362,12 +365,13 @@
 
           <div class="row g-3 mb-4">
             <div class="col-12 col-md-5">
-              <label class="form-label" for="observacion_cliente" style="font-weight:500; font-size:.87rem;">Comentarios adicionales</label>
+              <label class="form-label" for="observacion_cliente" style="font-weight:500; font-size:.87rem;">Comentarios adicionales <span class="text-danger">*</span></label>
               <textarea id="observacion_cliente"
                 class="form-control @error('observacion_cliente') is-invalid @enderror"
                 placeholder="Escriba aquí sus observaciones sobre el servicio recibido…"
                 name="observacion_cliente"
-                rows="5">{{ old('observacion_cliente', $soporte->observacion_cliente ?? '') }}</textarea>
+                rows="5"
+                required>{{ old('observacion_cliente', $soporte->observacion_cliente ?? '') }}</textarea>
               @error('observacion_cliente')
                 <div class="invalid-feedback">{{ $message }}</div>
               @enderror
@@ -389,7 +393,7 @@
                       @for($i=1;$i<=5;$i++)
                       <td>
                         <div class="star-radio">
-                          <input class="form-check-input" type="radio" name="disposicion" id="disposicion_{{$i}}" value="{{$i}}">
+                          <input class="form-check-input" type="radio" name="disposicion" id="disposicion_{{$i}}" value="{{$i}}" {{ (string) old('disposicion') === (string) $i ? 'checked' : '' }}>
                           <label for="disposicion_{{$i}}" title="{{$i}}">★</label>
                         </div>
                       </td>
@@ -400,7 +404,7 @@
                       @for($i=1;$i<=5;$i++)
                       <td>
                         <div class="star-radio">
-                          <input class="form-check-input" type="radio" name="conocimiento_tec" id="conocimiento_tec_{{$i}}" value="{{$i}}">
+                          <input class="form-check-input" type="radio" name="conocimiento_tec" id="conocimiento_tec_{{$i}}" value="{{$i}}" {{ (string) old('conocimiento_tec') === (string) $i ? 'checked' : '' }}>
                           <label for="conocimiento_tec_{{$i}}" title="{{$i}}">★</label>
                         </div>
                       </td>
@@ -411,7 +415,7 @@
                       @for($i=1;$i<=5;$i++)
                       <td>
                         <div class="star-radio">
-                          <input class="form-check-input" type="radio" name="tiempo_aten" id="tiempo_aten_{{$i}}" value="{{$i}}">
+                          <input class="form-check-input" type="radio" name="tiempo_aten" id="tiempo_aten_{{$i}}" value="{{$i}}" {{ (string) old('tiempo_aten') === (string) $i ? 'checked' : '' }}>
                           <label for="tiempo_aten_{{$i}}" title="{{$i}}">★</label>
                         </div>
                       </td>
@@ -422,7 +426,7 @@
                       @for($i=1;$i<=5;$i++)
                       <td>
                         <div class="star-radio">
-                          <input class="form-check-input" type="radio" name="avance_caso" id="avance_caso_{{$i}}" value="{{$i}}">
+                          <input class="form-check-input" type="radio" name="avance_caso" id="avance_caso_{{$i}}" value="{{$i}}" {{ (string) old('avance_caso') === (string) $i ? 'checked' : '' }}>
                           <label for="avance_caso_{{$i}}" title="{{$i}}">★</label>
                         </div>
                       </td>
@@ -484,10 +488,8 @@
 
   <footer>Consejo Superior de la Judicatura &mdash; Sistema de Gestión de Soporte Onsite</footer>
 
-  <script src="js/jquery-3.2.1.min.js"></script>
-  <script src="adminlte/bower_components/jquery/dist/jquery.min.js"></script>
-  <script src="adminlte/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
-  <script src="adminlte/bower_components/select2/dist/js/select2.full.min.js"></script>
+  <script src="/adminlte/bower_components/jquery/dist/jquery.min.js"></script>
+  <script src="/adminlte/bower_components/select2/dist/js/select2.full.min.js"></script>
 
   <script>
   /* ─────────────────────────────────────────
@@ -605,7 +607,12 @@
     });
 
     // ── Guardar firma → confirmar → enviar ──
+    var enviandoFormulario = false;
     submitBtn.addEventListener('click', function () {
+      if (enviandoFormulario) {
+        return;
+      }
+
       if (isCanvasBlank()) {
         Swal.fire({
           title: 'Firma vacía',
@@ -613,6 +620,22 @@
           icon: 'warning',
           confirmButtonText: 'Entendido',
           confirmButtonColor: '#004182'
+        });
+        return;
+      }
+
+      var observacionInput = document.getElementById('observacion_cliente');
+      if (!observacionInput || !observacionInput.value.trim()) {
+        Swal.fire({
+          title: 'Observación requerida',
+          text: 'Por favor escriba sus comentarios adicionales sobre el servicio recibido antes de enviar.',
+          icon: 'warning',
+          confirmButtonText: 'Entendido',
+          confirmButtonColor: '#004182'
+        }).then(function () {
+          if (observacionInput) {
+            observacionInput.focus();
+          }
         });
         return;
       }
@@ -651,6 +674,7 @@
         cancelButtonText:   'Cancelar'
       }).then(function (result) {
         if (result.isConfirmed) {
+          enviandoFormulario = true;
           submitBtn.disabled = true;
           submitBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Enviando…';
           document.getElementById('firmaForm').submit();
@@ -669,7 +693,7 @@
      Verificar si ya está firmado al cargar
   ───────────────────────────────────────── */
   document.addEventListener('DOMContentLoaded', function () {
-    @if($soporte->firma_cliente)
+    @if(!empty($soporte->firma) || $soporte->estado_soporte === 'CERRADO')
       var submitBtn = document.getElementById('draw-submitBtn');
       submitBtn.disabled = true;
       submitBtn.innerHTML = '✔ Documento ya firmado';

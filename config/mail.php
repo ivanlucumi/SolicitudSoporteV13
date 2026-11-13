@@ -1,5 +1,49 @@
 <?php
 
+$smtpHost = env('MAIL_HOST', 'smtp.mailgun.org');
+$smtpUsername = env('MAIL_USERNAME');
+$smtpPassword = env('MAIL_PASSWORD');
+
+$awsRegion = env('AWS_DEFAULT_REGION', 'us-east-2');
+$sesHost = env('MAIL_SES_HOST', "email-smtp.{$awsRegion}.amazonaws.com");
+$sesUsername = env('MAIL_SES_USERNAME', env('MAIL_USERNAME'));
+$sesPassword = env('MAIL_SES_PASSWORD', env('MAIL_PASSWORD'));
+
+if (class_exists(\App\Support\SesSmtpCredentialsResolver::class)) {
+    $resolvedSmtp = \App\Support\SesSmtpCredentialsResolver::resolve(
+        $smtpHost,
+        $smtpUsername,
+        $smtpPassword,
+        env('AWS_ACCESS_KEY_ID'),
+        env('AWS_SECRET_ACCESS_KEY'),
+        $awsRegion
+    );
+    $smtpUsername = $resolvedSmtp['username'];
+    $smtpPassword = $resolvedSmtp['password'];
+
+    $resolvedSes = \App\Support\SesSmtpCredentialsResolver::resolve(
+        $sesHost,
+        $sesUsername,
+        $sesPassword,
+        env('AWS_ACCESS_KEY_ID'),
+        env('AWS_SECRET_ACCESS_KEY'),
+        $awsRegion
+    );
+    $sesUsername = $resolvedSes['username'];
+    $sesPassword = $resolvedSes['password'];
+}
+
+$hostingHost = env('MAIL_HOSTING_HOST', 'mail.disajcali.gov.co');
+$hostingPort = (int) env('MAIL_HOSTING_PORT', 465);
+$hostingEncryption = env('MAIL_HOSTING_ENCRYPTION', 'ssl');
+$hostingUsername = env('MAIL_HOSTING_USERNAME', env('IMAP_USERNAME', 'informacion@disajcali.gov.co'));
+
+$officeHost = env('MAIL_OFFICE365_HOST', env('MAIL_SECOND_HOST', 'smtp.office365.com'));
+$officePort = (int) env('MAIL_OFFICE365_PORT', env('MAIL_SECOND_PORT', 587));
+$officeEncryption = env('MAIL_OFFICE365_ENCRYPTION', env('MAIL_SECOND_ENCRYPTION', 'tls'));
+$officeUsername = env('MAIL_OFFICE365_USERNAME', env('MAIL_SECOND_USERNAME'));
+$officePassword = env('MAIL_OFFICE365_PASSWORD', env('MAIL_SECOND_PASSWORD'));
+
 return [
 
     /*
@@ -36,13 +80,73 @@ return [
     'mailers' => [
         'smtp' => [
             'transport' => 'smtp',
-            'host' => env('MAIL_HOST', 'smtp.mailgun.org'),
+            'host' => $smtpHost,
             'port' => env('MAIL_PORT', 587),
             'encryption' => env('MAIL_ENCRYPTION', 'tls'),
-            'username' => env('MAIL_USERNAME'),
-            'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            'scheme' => strtolower((string) env('MAIL_ENCRYPTION', 'tls')) === 'ssl' ? 'smtps' : 'smtp',
+            'username' => $smtpUsername,
+            'password' => $smtpPassword,
+            'timeout' => 15,
             'auth_mode' => null,
+            'from' => [
+                'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+                'name' => env('MAIL_FROM_NAME', 'SIRISCALI'),
+            ],
+            'force_from' => false,
+        ],
+
+        'amazon_ses' => [
+            'transport' => 'smtp',
+            'host' => $sesHost,
+            'port' => (int) env('MAIL_SES_PORT', 587),
+            'encryption' => env('MAIL_SES_ENCRYPTION', 'tls'),
+            'scheme' => strtolower((string) env('MAIL_SES_ENCRYPTION', 'tls')) === 'ssl' ? 'smtps' : 'smtp',
+            'username' => $sesUsername,
+            'password' => $sesPassword,
+            'timeout' => 15,
+            'auth_mode' => null,
+            'from' => [
+                'address' => env('MAIL_SES_FROM_ADDRESS', env('MAIL_FROM_ADDRESS', 'informacion@disajcali.gov.co')),
+                'name' => env('MAIL_SES_FROM_NAME', env('MAIL_FROM_NAME', 'SIRISCALI')),
+            ],
+            'force_from' => true,
+            'proveedor' => 'amazon_ses',
+        ],
+
+        'hosting' => [
+            'transport' => 'smtp',
+            'host' => $hostingHost,
+            'port' => $hostingPort,
+            'encryption' => $hostingEncryption,
+            'scheme' => strtolower((string) $hostingEncryption) === 'ssl' ? 'smtps' : 'smtp',
+            'username' => $hostingUsername,
+            'password' => env('MAIL_HOSTING_PASSWORD', env('IMAP_PASSWORD')),
+            'timeout' => 15,
+            'auth_mode' => null,
+            'from' => [
+                'address' => env('MAIL_HOSTING_FROM_ADDRESS', $hostingUsername ?: env('MAIL_FROM_ADDRESS')),
+                'name' => env('MAIL_HOSTING_FROM_NAME', env('MAIL_FROM_NAME', 'SIRISCALI')),
+            ],
+            'force_from' => true,
+            'proveedor' => 'hosting',
+        ],
+
+        'office365' => [
+            'transport' => 'smtp',
+            'host' => $officeHost,
+            'port' => $officePort,
+            'encryption' => $officeEncryption,
+            'scheme' => strtolower((string) $officeEncryption) === 'ssl' ? 'smtps' : 'smtp',
+            'username' => $officeUsername,
+            'password' => $officePassword,
+            'timeout' => 15,
+            'auth_mode' => null,
+            'from' => [
+                'address' => env('MAIL_OFFICE365_FROM_ADDRESS', env('MAIL_SECOND_FROM_ADDRESS', $officeUsername)),
+                'name' => env('MAIL_OFFICE365_FROM_NAME', env('MAIL_SECOND_FROM_NAME', env('MAIL_FROM_NAME', 'SIRISCALI'))),
+            ],
+            'force_from' => true,
+            'proveedor' => 'office365',
         ],
 
         'ses' => [

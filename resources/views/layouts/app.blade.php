@@ -55,5 +55,6 @@
 <!-- Material Design -->
  <script src="/adminlte/dist/js/material.min.js"></script>
  <script src="/adminlte/dist/js/ripples.min.js"></script>
+ @include('partials.popup_global')
 </body>
 </html>

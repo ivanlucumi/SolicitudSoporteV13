@@ -32,8 +32,39 @@ abstract class RoleMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (! $this->auth->check()) {
-            return redirect()->route('login');
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Su sesión ha expirado por inactividad.',
+                    'redirect' => route('login', [], false),
+                ], 401);
+            }
+
+            return redirect(route('login', [], false))
+                ->with('warning', 'Su sesión ha finalizado automáticamente por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
         }
+
+        // Control de inactividad de sesión para rutas protegidas por rol (60 minutos)
+        $maxIdleMinutes = (int) config('session.lifetime', 60);
+        $maxIdleSeconds = $maxIdleMinutes * 60;
+        $lastActivity = $request->session()->get('last_user_activity_time');
+
+        if ($lastActivity && (time() - $lastActivity) > $maxIdleSeconds) {
+            $this->auth->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Su sesión ha finalizado automáticamente por inactividad (60 minutos).',
+                    'redirect' => route('login', [], false),
+                ], 401);
+            }
+
+            return redirect(route('login', [], false))
+                ->with('warning', 'Su sesión ha finalizado automáticamente tras 60 minutos de inactividad. Por favor, ingrese sus credenciales nuevamente.');
+        }
+
+        $request->session()->put('last_user_activity_time', time());
 
         $user = $this->auth->user();
         $rol = (string) $user->rol;

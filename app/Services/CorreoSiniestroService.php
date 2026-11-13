@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EncuestaSiniestro;
+use App\Services\Mail\MultiAccountMailService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -44,65 +45,83 @@ class CorreoSiniestroService
 
         try {
             $asunto = "Reporte de Siniestro No. {$consecutivo} – {$nombreDespacho}";
-            
-            Mail::send('encuesta_siniestro.correo', compact('siniestro'), function ($mail) use ($destinatarios, $asunto, $pdfPath) {
-                $mail->from('informacion@disajcali.gov.co', 'SIRISCALI');
-                
-                $to = array_shift($destinatarios);
-                $mail->to($to);
 
-                foreach ($destinatarios as $cc) {
-                    $mail->cc($cc);
-                }
+            /** @var MultiAccountMailService $mailRouter */
+            $mailRouter = app(MultiAccountMailService::class);
+            $resultado = $mailRouter->sendWithFailover(
+                function (string $mailerName, $mailer, array $meta) use ($siniestro, $destinatarios, $asunto, $pdfPath) {
+                    $fromAddress = $meta['from_address'] ?: config('mail.from.address', 'informacion@disajcali.gov.co');
+                    $fromName = $meta['from_name'] ?: config('mail.from.name', 'SIRISCALI');
+                    $toList = $destinatarios;
 
-                $mail->subject($asunto);
-                $mail->priority(1);
+                    $mailer->send('encuesta_siniestro.correo', compact('siniestro'), function ($mail) use ($toList, $asunto, $pdfPath, $fromAddress, $fromName) {
+                        $mail->from($fromAddress, $fromName);
 
-                if ($pdfPath && file_exists($pdfPath)) {
-                    $mail->attach($pdfPath, ['mime' => 'application/pdf']);
-                }
+                        $to = array_shift($toList);
+                        $mail->to($to);
 
-                if (method_exists($mail, 'withSymfonyMessage')) {
-                    $mail->withSymfonyMessage(function (\Symfony\Component\Mime\Email $message) {
-                        try {
-                            $rawMessage = $message->toString();
-                            
-                            $host = env('IMAP_HOST', 'mail.disajcali.gov.co');
-                            $port = env('IMAP_PORT', 993);
-                            $user = env('IMAP_USERNAME', 'informacion@disajcali.gov.co');
-                            $pass = env('IMAP_PASSWORD');
-                            
-                            $imapPath = '{' . $host . ':' . $port . '/imap/ssl}Sent';
-                            
-                            $imapStream = @imap_open($imapPath, $user, $pass);
-                            
-                            if ($imapStream) {
-                                $folders = imap_list($imapStream, '{'.$host.':'.$port.'/imap/ssl}', '*');
-                                \Illuminate\Support\Facades\Log::info("Carpetas IMAP disponibles:", ['folders' => $folders]);
-                                
-                                $sentFolder = $imapPath; // default
-                                if (is_array($folders)) {
-                                    $possibleNames = ['Sent', 'INBOX.Sent', 'Enviados', 'Elementos enviados', 'Sent Items'];
-                                    foreach ($folders as $folder) {
-                                        foreach ($possibleNames as $name) {
-                                            if (str_ends_with(strtolower($folder), strtolower($name))) {
-                                                $sentFolder = $folder;
-                                                break 2;
+                        foreach ($toList as $cc) {
+                            $mail->cc($cc);
+                        }
+
+                        $mail->subject($asunto);
+                        $mail->priority(1);
+
+                        if ($pdfPath && file_exists($pdfPath)) {
+                            $mail->attach($pdfPath, ['mime' => 'application/pdf']);
+                        }
+
+                        if (method_exists($mail, 'withSymfonyMessage')) {
+                            $mail->withSymfonyMessage(function (\Symfony\Component\Mime\Email $message) {
+                                try {
+                                    $rawMessage = $message->toString();
+
+                                    $host = env('IMAP_HOST', 'mail.disajcali.gov.co');
+                                    $port = env('IMAP_PORT', 993);
+                                    $user = env('IMAP_USERNAME', 'informacion@disajcali.gov.co');
+                                    $pass = env('IMAP_PASSWORD');
+
+                                    $imapPath = '{' . $host . ':' . $port . '/imap/ssl}Sent';
+
+                                    $imapStream = @imap_open($imapPath, $user, $pass);
+
+                                    if ($imapStream) {
+                                        $folders = imap_list($imapStream, '{'.$host.':'.$port.'/imap/ssl}', '*');
+                                        \Illuminate\Support\Facades\Log::info("Carpetas IMAP disponibles:", ['folders' => $folders]);
+
+                                        $sentFolder = $imapPath; // default
+                                        if (is_array($folders)) {
+                                            $possibleNames = ['Sent', 'INBOX.Sent', 'Enviados', 'Elementos enviados', 'Sent Items'];
+                                            foreach ($folders as $folder) {
+                                                foreach ($possibleNames as $name) {
+                                                    if (str_ends_with(strtolower($folder), strtolower($name))) {
+                                                        $sentFolder = $folder;
+                                                        break 2;
+                                                    }
+                                                }
                                             }
                                         }
+
+                                        \Illuminate\Support\Facades\Log::info("Guardando en carpeta IMAP:", ['folder' => $sentFolder]);
+                                        imap_append($imapStream, $sentFolder, $rawMessage . "\r\n");
+                                        imap_close($imapStream);
                                     }
+                                } catch (\Exception $e) {
+                                    \Illuminate\Support\Facades\Log::error("Error IMAP Siniestro: " . $e->getMessage());
                                 }
-                                
-                                \Illuminate\Support\Facades\Log::info("Guardando en carpeta IMAP:", ['folder' => $sentFolder]);
-                                imap_append($imapStream, $sentFolder, $rawMessage . "\r\n");
-                                imap_close($imapStream);
-                            }
-                        } catch (\Exception $e) {
-                            \Illuminate\Support\Facades\Log::error("Error IMAP Siniestro: " . $e->getMessage());
+                            });
                         }
                     });
                 }
-            });
+            );
+
+            if (! $resultado['ok']) {
+                return [
+                    'enviado'       => false,
+                    'error'         => 'Error multi-cuenta: ' . ($resultado['error'] ?? 'Fallo desconocido'),
+                    'destinatarios' => $listaDest,
+                ];
+            }
 
             return [
                 'enviado'       => true,

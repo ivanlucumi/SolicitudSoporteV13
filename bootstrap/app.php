@@ -49,13 +49,56 @@ return Application::configure(basePath: dirname(__DIR__))
             'estadoExpediente'  => \App\Http\Middleware\EstadoExpedienteMiddleware::class,
             'expedientes'       => \App\Http\Middleware\EstadoExpedienteMiddleware::class,
         ]);
-        
-        //
+
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->expectsJson()) {
+                return null;
+            }
+
+            session()->flash('warning', 'Su sesión ha finalizado automáticamente por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
+
+            return route('login', [], false);
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        // Manejo controlado de expiración de sesión CSRF (TokenMismatchException) con diagnóstico
+        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, Request $request) {
+            \App\Support\AuthDiagnosticLogger::logCsrfMismatch($request);
+
+            if ($request->is('login')) {
+                return redirect()->route('login')
+                    ->withInput($request->except(['password', '_token', 'captcha']))
+                    ->with('error', 'Su sesión de seguridad expiró por inactividad. Por favor, intente ingresar nuevamente.');
+            }
+
+            if ($request->is('firma/documento/soporte/*')) {
+                $soporteId = (int) $request->segment(4);
+                $savedUrl = $soporteId > 0 ? session("firma_pendiente_url_{$soporteId}") : null;
+
+                return redirect($savedUrl ?: '/')
+                    ->with('warning', 'La sesión de firma expiró por inactividad. Por favor verifique sus datos y envíe la firma nuevamente.');
+            }
+
+            if ($request->is('administrador/contrasenas-dispositivos/*/revelar') && ! $request->expectsJson()) {
+                return redirect(route('contrasenas_dispositivos.index', [], false))
+                    ->with('warning', 'Su sesión de seguridad expiró por inactividad. Por favor intente revelar la contraseña nuevamente.');
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Su sesión de seguridad ha expirado por inactividad.',
+                    'redirect' => route('login', [], false),
+                ], 419);
+            }
+
+            // Para cualquier otra ruta protegida que experimente expiración de sesión/CSRF tras inactividad
+            return redirect(route('login', [], false))
+                ->with('warning', 'Su sesión ha expirado por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
+        });
 
         // Manejo controlado de expiración de sesión CSRF (HTTP 419) con diagnóstico
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, Request $request) {
@@ -68,11 +111,57 @@ return Application::configure(basePath: dirname(__DIR__))
                         ->with('error', 'Su sesión de seguridad expiró por inactividad. Por favor, intente ingresar nuevamente.');
                 }
 
+                if ($request->is('firma/documento/soporte/*')) {
+                    $soporteId = (int) $request->segment(4);
+                    $savedUrl = $soporteId > 0 ? session("firma_pendiente_url_{$soporteId}") : null;
+
+                    return redirect($savedUrl ?: '/')
+                        ->with('warning', 'La sesión de firma expiró por inactividad. Por favor verifique sus datos y envíe la firma nuevamente.');
+                }
+
+                if ($request->is('administrador/contrasenas-dispositivos/*/revelar') && ! $request->expectsJson()) {
+                    return redirect(route('contrasenas_dispositivos.index', [], false))
+                        ->with('warning', 'Su sesión de seguridad expiró por inactividad. Por favor intente revelar la contraseña nuevamente.');
+                }
+
                 if ($request->expectsJson()) {
                     return response()->json([
-                        'message' => 'Su sesión de seguridad ha expirado. Por favor recargue la página e intente de nuevo.'
+                        'message' => 'Su sesión de seguridad ha expirado por inactividad.',
+                        'redirect' => route('login', [], false),
                     ], 419);
                 }
+
+                // Para cualquier otra ruta protegida que experimente expiración de sesión/CSRF tras inactividad
+                return redirect(route('login', [], false))
+                    ->with('warning', 'Su sesión ha expirado por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
+            }
+
+            return null;
+        });
+
+        // Manejo controlado de MethodNotAllowedHttpException (HTTP 405) para prevenir pantallas de error en firmas externas
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException $e, Request $request) {
+            if ($request->is('firma/documento/soporte/*')) {
+                $soporteId = (int) $request->segment(4);
+                if ($soporteId > 0) {
+                    $soporte = \App\Models\SoporteUsuario::find($soporteId);
+                    if ($soporte) {
+                        if ($soporte->estado_soporte === 'CERRADO' || ! empty($soporte->firma)) {
+                            return redirect('/')->with('success', 'Este caso ya esta Cerrado, no se puede firmar!');
+                        }
+
+                        $urlCompleta = route('pendiente.firma.servicio.publico', [
+                            'id' => $soporte->id,
+                            'numcaso' => $soporte->num_caso,
+                            'tecnico' => $soporte->tecnico_id,
+                            'fecha' => $soporte->fecha_atencion,
+                        ], false);
+
+                        return redirect($urlCompleta)->with('warning', 'Redireccionado al formulario de firma del caso.');
+                    }
+                }
+
+                return redirect('/')->with('warning', 'El enlace de soporte solicitado no es válido o ha expirado.');
             }
 
             return null;

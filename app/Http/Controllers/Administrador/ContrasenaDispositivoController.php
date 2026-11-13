@@ -228,6 +228,31 @@ class ContrasenaDispositivoController extends Controller
     }
 
     /**
+     * Maneja accesos GET directos o degradaciones de redirección sobre /revelar
+     * sin exponer contraseñas ni arrojar MethodNotAllowedHttpException (405).
+     */
+    public function revelarGet(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'MÉTODO NO PERMITIDO. UTILICE LA VERIFICACIÓN MEDIANTE POST PARA REVELAR LA CONTRASEÑA.',
+            ], 405);
+        }
+
+        $referer = (string) $request->headers->get('referer', '');
+        $desdeEdicion = str_contains($referer, "/contrasenas-dispositivos/{$id}/edit");
+        $targetRoute = ($desdeEdicion && ContrasenaDispositivo::whereKey($id)->exists())
+            ? route('contrasenas_dispositivos.edit', $id, false)
+            : route('contrasenas_dispositivos.index', [], false);
+
+        return redirect($targetRoute)->with(
+            'warning',
+            'POR SEGURIDAD, PARA VISUALIZAR LA CONTRASEÑA HAGA CLIC EN EL BOTÓN DE VER CONTRASEÑA Y CONFIRME SU CLAVE DE INICIO DE SESIÓN.'
+        );
+    }
+
+    /**
      * Desencripta y revela la contraseña tras validar la contraseña actual del usuario autenticado.
      */
     public function revelar(Request $request, int $id): JsonResponse
@@ -239,9 +264,14 @@ class ContrasenaDispositivoController extends Controller
         ]);
 
         $usuario = auth()->user();
+        $loginPassword = (string) $request->input('login_password', '');
 
-        // Validar que la contraseña del login coincida con la del usuario logueado
-        if (! Hash::check($request->login_password, $usuario->password)) {
+        // Validar contraseña soportando hashes de Laravel 8.5, Laravel 13 y formatos heredados
+        $passwordValida = $usuario && method_exists($usuario, 'checkPassword')
+            ? $usuario->checkPassword($loginPassword)
+            : ($usuario && Hash::check($loginPassword, (string) $usuario->password));
+
+        if (! $passwordValida) {
             return response()->json([
                 'success' => false,
                 'message' => 'CONTRASEÑA DE INICIO DE SESIÓN INCORRECTA.',

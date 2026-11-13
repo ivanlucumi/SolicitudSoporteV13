@@ -1,6 +1,5 @@
-@extends('layouts.ensayo')
-<!--ponerle titulo a la paginga-->
-@section('title', 'Seguridad y salud en el Trabajo')
+@extends('layouts.ensayo1')
+@section('title', 'Seguridad y Salud en el Trabajo - SIRIS Cali')
 
 
 @section('content')
