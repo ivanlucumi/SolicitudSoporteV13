@@ -6,11 +6,13 @@ use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Illuminate\Support\Facades\Log;
+use App\Imports\Concerns\ParsesExcelDates;
 use App\Models\Empleado;
-use Carbon\Carbon;
 
 class EmpleadosImports implements ToCollection, WithChunkReading
 {
+    use ParsesExcelDates;
+
     public $rowsImported = 0;
     public $rowsSkipped = 0;
     public $rowsError = 0;
@@ -129,21 +131,8 @@ class EmpleadosImports implements ToCollection, WithChunkReading
         return 500;
     }
 
-    private function parseFecha($value)
+    private function parseFecha($value): ?string
     {
-        try {
-            if (empty($value)) return null;
-
-            if (is_numeric($value)) {
-                return Carbon::instance(
-                    \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($value)
-                );
-            }
-
-            return Carbon::parse($value);
-
-        } catch (\Exception $e) {
-            return null;
-        }
+        return $this->parseExcelDate($value);
     }
 }

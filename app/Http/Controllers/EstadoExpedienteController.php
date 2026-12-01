@@ -416,6 +416,12 @@ class EstadoExpedienteController extends Controller
            return redirect()->back();
         }else{
             //dd($request->all());
+        $user = auth()->user();
+        $nombreUsuario = $user ? trim(($user->name ?? '') . ' ' . ($user->lastname ?? '')) : 'SISTEMA';
+        if (empty($nombreUsuario) && $user) {
+            $nombreUsuario = $user->email ?? 'SISTEMA';
+        }
+
         $expediente = new EstadoExpediente();
         $expediente->radicado= $request->radicado;
         $expediente->ni= $request->ni;
@@ -432,8 +438,21 @@ class EstadoExpedienteController extends Controller
         $expediente->asunto_archivo= $request->asunto_archivo;
         $expediente->fecha_archivo= $request->fecha_archivo;
         $expediente->observaciones= $request->observaciones;
-        $expediente->creado_por=  auth()->user()->name." ". auth()->user()->lastname;
+        $expediente->creado_por= $nombreUsuario;
+        $expediente->creado_por_id= $user?->id;
         $expediente->save();
+
+        // Registro de auditoría de creación inicial
+        $expediente->registrarAuditoria('CREACION', [
+            'radicado' => ['nuevo' => $expediente->radicado],
+            'sede' => ['nuevo' => $expediente->sede],
+            'no_caja' => ['nuevo' => $expediente->no_caja],
+            'almacenado_en' => ['nuevo' => $expediente->almacenado_en],
+            'nombre_procesado' => ['nuevo' => $expediente->nombre_procesado],
+            'cedula_procesado' => ['nuevo' => $expediente->cedula_procesado],
+            'delito' => ['nuevo' => $expediente->delito],
+            'tipo_expediente' => ['nuevo' => $expediente->tipo_expediente],
+        ], $user, $request);
 
         Session::flash('success','SE REGISTRO EXPEDIENTE CORRECTAMENTE!');
         return redirect()->back();
@@ -445,7 +464,12 @@ class EstadoExpedienteController extends Controller
 
     public function editar_registro_expedientes(Request $request,$id){
 
-        $expediente = EstadoExpediente::FindOrFail($id);
+        $relations = ['creador', 'editor', 'expedientePadre'];
+        if (class_exists(\App\Models\EstadoExpedienteAuditoria::class)) {
+            $relations[] = 'auditorias.user';
+        }
+
+        $expediente = EstadoExpediente::with($relations)->findOrFail($id);
 
         $sedes = (array) EstadoExpediente::Sedes();
         $empaque = (array) EstadoExpediente::TipoEmpaque();
@@ -574,7 +598,17 @@ class EstadoExpedienteController extends Controller
             'observaciones'=>'nullable|string'
         ]);
         //dd($request->all());
-        $expediente = EstadoExpediente::FindOrFail($id);
+        $expediente = EstadoExpediente::findOrFail($id);
+
+        $user = auth()->user();
+        $nombreUsuario = $user ? trim(($user->name ?? '') . ' ' . ($user->lastname ?? '')) : 'SISTEMA';
+        if (empty($nombreUsuario) && $user) {
+            $nombreUsuario = $user->email ?? 'SISTEMA';
+        }
+
+        // Obtener estado original antes de modificaciones
+        $original = $expediente->getOriginal();
+
         $expediente->radicado= $request->radicado;
         $expediente->ni= $request->ni;
         $expediente->cedula_procesado= $request->cedula_procesado;
@@ -592,7 +626,31 @@ class EstadoExpedienteController extends Controller
             $expediente->fecha_archivo = $request->fecha_archivo;
         }
         $expediente->observaciones= $request->observaciones;
+        $expediente->editado_por= $nombreUsuario;
+        $expediente->editado_por_id= $user?->id;
+
+        // Detectar cambios realizados
+        $dirty = $expediente->getDirty();
+        $cambios = [];
+        foreach ($dirty as $campo => $nuevoValor) {
+            if (in_array($campo, ['updated_at', 'editado_por', 'editado_por_id'])) {
+                continue;
+            }
+            $valorAnterior = $original[$campo] ?? null;
+            if ((string)$valorAnterior !== (string)$nuevoValor) {
+                $cambios[$campo] = [
+                    'anterior' => $valorAnterior,
+                    'nuevo'    => $nuevoValor,
+                ];
+            }
+        }
+
         $expediente->save();
+
+        // Registrar auditoría de edición si hubo cambios reales
+        if (!empty($cambios)) {
+            $expediente->registrarAuditoria('EDICION', $cambios, $user, $request);
+        }
 
         Session::flash('success','SE ACTUALIZO EXPEDIENTE CORRECTAMENTE!');
         return redirect()->route('expediente.registrar.expediente');
@@ -981,6 +1039,10 @@ class EstadoExpedienteController extends Controller
                     ? ($obsOriginalSec . "\n\n" . $obsAdicionSec)
                     : $obsAdicionSec;
                 $sec->save();
+                $sec->registrarAuditoria('UNIFICACION', [
+                    'estado' => ['anterior' => 'DISPONIBLE', 'nuevo' => 'INACTIVO'],
+                    'unificado_en' => ['nuevo' => $principal->radicado],
+                ], auth()->user(), $request);
             }
 
             if (empty($radicadosSecundarios)) {
@@ -1008,6 +1070,12 @@ class EstadoExpedienteController extends Controller
                 ? ($obsOriginalPrin . "\n\n" . $obsAdicionPrin)
                 : $obsAdicionPrin;
             $principal->save();
+            $principal->registrarAuditoria('UNIFICACION', [
+                'anexados' => ['nuevo' => implode(', ', $radicadosSecundarios)],
+                'sede' => ['nuevo' => $request->sede],
+                'no_caja' => ['nuevo' => $request->no_caja],
+                'almacenado_en' => ['nuevo' => $request->almacenado_en],
+            ], auth()->user(), $request);
 
             DB::commit();
 

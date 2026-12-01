@@ -135,18 +135,103 @@ class SessionInactivityTest extends TestCase
         $response->assertSessionHas('warning');
     }
 
-    public function test_protected_views_include_client_side_inactivity_timer(): void
+    public function test_middleware_decision_allows_session_when_within_lifetime_and_terminates_when_exceeded(): void
     {
         $admin = $this->createAdmin();
 
-        $response = $this->actingAs($admin)->get('/administrador/popups');
+        // 1. Actividad reciente (hace 10 minutos): Middleware permite la navegación normalmente
+        $hace10Min = time() - 600;
+        $responseActiva = $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $hace10Min])
+            ->get('/administrador/popups');
 
-        $response->assertStatus(200);
-        $html = (string) $response->getContent();
+        $responseActiva->assertOk();
+        $this->assertAuthenticatedAs($admin);
+        $this->assertGreaterThanOrEqual($hace10Min, session('last_user_activity_time'));
 
-        $this->assertStringContainsString('siris_last_user_activity', $html);
-        $this->assertStringContainsString('maxIdleMinutes = 60', $html);
-        $this->assertStringContainsString('/logout-redirect', $html);
+        // 2. Inactividad superior a 60 minutos (hace 61 minutos): Middleware toma la decisión de cerrar sesión
+        $hace61Min = time() - 3660;
+        $responseExpirada = $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $hace61Min])
+            ->get('/administrador/popups');
+
+        $this->assertGuest();
+        $responseExpirada->assertRedirect('/login');
+        $responseExpirada->assertSessionHas('warning');
+        $this->assertStringContainsString('60 minutos', (string) session('warning'));
+    }
+
+    public function test_background_polling_popup_activo_does_not_update_activity_time(): void
+    {
+        $admin = $this->createAdmin();
+        $initialActivity = time() - 1800; // 30 minutos atrás
+
+        $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $initialActivity])
+            ->getJson('/popup/activo');
+
+        $this->assertSame($initialActivity, session('last_user_activity_time'));
+    }
+
+    public function test_inactivity_middleware_runs_globally_on_web_routes_and_logs_out_inactive_user(): void
+    {
+        $admin = $this->createAdmin();
+        $hace65Minutos = time() - 3900; // 65 minutos atrás
+
+        // Al acceder a cualquier ruta web autenticada tras 65 min de inactividad, ChecarSesion en web group lo expulsa
+        $response = $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $hace65Minutos])
+            ->get('/');
+
+        $this->assertGuest();
+        $response->assertRedirect('/login');
+        $response->assertSessionHas('warning');
+        $this->assertStringContainsString('60 minutos', (string) session('warning'));
+    }
+
+    public function test_session_lifetime_env_configuration_is_strictly_enforced_by_middleware(): void
+    {
+        $admin = $this->createAdmin();
+
+        // Probar que si en .env / config el lifetime es 45 minutos, se aplica estrictamente
+        \Illuminate\Support\Facades\Config::set('session.lifetime', 45);
+
+        // Hace 40 minutos (aún dentro de los 45 min): permitido
+        $hace40Min = time() - (40 * 60);
+        $activa45 = $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $hace40Min])
+            ->get('/administrador/popups');
+        $activa45->assertOk();
+        $this->assertAuthenticated();
+
+        // Hace 46 minutos (excede los 45 min): expulsado con mensaje de 45 minutos
+        $hace46Min = time() - (46 * 60);
+        $expirada45 = $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $hace46Min])
+            ->get('/administrador/popups');
+        $this->assertGuest();
+        $expirada45->assertRedirect('/login');
+        $this->assertStringContainsString('45 minutos', (string) session('warning'));
+
+        // Probar que cuando es 60 minutos (valor oficial de .env), se aplica estrictamente
+        \Illuminate\Support\Facades\Config::set('session.lifetime', 60);
+
+        // Hace 55 minutos (dentro de los 60 min): permitido
+        $hace55Min = time() - (55 * 60);
+        $activa60 = $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $hace55Min])
+            ->get('/administrador/popups');
+        $activa60->assertOk();
+        $this->assertAuthenticated();
+
+        // Hace 61 minutos (excede los 60 min): expulsado con mensaje de 60 minutos
+        $hace61Min = time() - (61 * 60);
+        $expirada60 = $this->actingAs($admin)
+            ->withSession(['last_user_activity_time' => $hace61Min])
+            ->get('/administrador/popups');
+        $this->assertGuest();
+        $expirada60->assertRedirect('/login');
+        $this->assertStringContainsString('60 minutos', (string) session('warning'));
     }
 }
 

@@ -96,6 +96,7 @@ class ForgotPasswordController extends Controller
                     ? back()
                         ->with('status', '¡El enlace de recuperación ha sido enviado exitosamente a su correo electrónico!')
                         ->with('success_swal', 'El enlace de recuperación ha sido enviado exitosamente al correo: ' . $request->email)
+                        ->with('reset_email_sent', $request->email)
                     : back()
                         ->withInput($request->only('email', '_source'))
                         ->withErrors(['email' => trans($response)])

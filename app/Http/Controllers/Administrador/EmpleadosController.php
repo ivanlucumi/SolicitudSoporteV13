@@ -101,6 +101,7 @@ class EmpleadosController extends Controller
         $empleado->cedulaE = $request->input('cedula');
         $empleado->nameE = $request->input('nombre');
         $empleado->lastnameE = $request->input('apellido');
+        $empleado->genero = $request->input('genero');
         $empleado->cargo_titular = $request->input('cargo_titular');
         $empleado->ciudad_ubicacion_laboral = $request->input('ciudad_ubicacion_laboral');
         $empleado->fecha_expedicion = $request->input('fecha_expedicion');
@@ -212,6 +213,7 @@ class EmpleadosController extends Controller
         $empleado->cedulaE = $request->input('cedula');
         $empleado->nameE = $request->input('nombre');
         $empleado->lastnameE = $request->input('apellido');
+        $empleado->genero = $request->input('genero');
         $empleado->cargo_titular = $request->input('cargo_titular');
         $empleado->ciudad_ubicacion_laboral = $request->input('ciudad_ubicacion_laboral');
         $empleado->fecha_expedicion = $request->input('fecha_expedicion');

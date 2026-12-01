@@ -643,36 +643,8 @@
                         <div id="errorSeguimiento" class="input-feedback-msg error" style="display:none;"></div>
                     </div>
 
-                    <!-- Control de Seguridad Captcha (Mews) -->
-                    <div class="captcha-security-box">
-                        <label class="field-label justify-content-center mb-2" for="captcha">
-                            <span><i class="fa-solid fa-shield-halved text-primary me-1"></i> Ingrese los caracteres de la imagen de seguridad <span class="req-star">*</span></span>
-                        </label>
-                        
-                        <div class="captcha-flex-wrapper">
-                            <div class="captcha-img-container">
-                                <span class="captcha-img-span">{!! captcha_img() !!}</span>
-                            </div>
-                            <button type="button" class="btn-reload-captcha" id="reloadCaptcha" title="Cambiar código Captcha">
-                                <i class="fa-solid fa-arrows-rotate"></i>
-                            </button>
-                        </div>
-
-                        <input 
-                            id="captcha" 
-                            type="text" 
-                            class="custom-input captcha-input @error('captcha') is-invalid @enderror" 
-                            placeholder="CÓDIGO DE SEGURIDAD" 
-                            name="captcha" 
-                            maxlength="10" 
-                            required 
-                            autocomplete="off">
-
-                        @error('captcha')
-                            <div class="input-feedback-msg error justify-content-center mt-2"><i class="fa-solid fa-circle-xmark"></i> {{ $message }}</div>
-                        @enderror
-                        <div id="errorCaptcha" class="input-feedback-msg error justify-content-center mt-2" style="display:none;"></div>
-                    </div>
+                    <!-- Google reCAPTCHA v3 -->
+                    @recaptchaV3('ficha_consulta')
 
                     <!-- Nota de Asistencia -->
                     <p class="support-info-text">
@@ -811,10 +783,6 @@
                 validateField(this, 'errorSeguimiento', 'El código de seguimiento es obligatorio.');
             });
 
-            document.getElementById('captcha').addEventListener('blur', function() {
-                validateField(this, 'errorCaptcha', 'Ingrese el código de seguridad de la imagen.');
-            });
-
             // 5. Validación General antes del Envío
             form.addEventListener('submit', function (e) {
                 let isValid = true;
@@ -833,13 +801,6 @@
                 const segInput = document.getElementById('num_seguimiento');
                 if (!validateField(segInput, 'errorSeguimiento', 'El código de seguimiento es obligatorio.')) {
                     if (!firstInvalidElement) firstInvalidElement = segInput;
-                    isValid = false;
-                }
-
-                // Validar Captcha
-                const captchaInput = document.getElementById('captcha');
-                if (!validateField(captchaInput, 'errorCaptcha', 'Ingrese el código de seguridad de la imagen.')) {
-                    if (!firstInvalidElement) firstInvalidElement = captchaInput;
                     isValid = false;
                 }
 

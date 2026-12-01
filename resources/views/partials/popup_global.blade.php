@@ -358,7 +358,14 @@
   }
 
   function verificarPopupEnServidor() {
+    // Si el usuario lleva inactivo más de 2 minutos, suspender el sondeo para ahorrar recursos
+    var lastAct = parseInt(localStorage.getItem('siris_last_user_activity') || '0', 10);
+    if (lastAct && (Date.now() - lastAct > 120000)) {
+      return;
+    }
+
     fetch('{{ route('popup.activo.json') }}', {
+      credentials: 'omit',
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json'
@@ -414,5 +421,3 @@
   });
 })();
 </script>
-
-@include('partials.session_timeout')

@@ -70,15 +70,20 @@ class AppServiceProvider extends ServiceProvider
             // No bloquear el arranque si las migraciones aún no han sido ejecutadas
         }
 
-        // Validador global de captcha insensible a mayúsculas/minúsculas para el usuario
+        // Directiva Blade @recaptchaV3('accion', 'id_formulario') para invocar reCAPTCHA v3 en cualquier vista
+        \Illuminate\Support\Facades\Blade::directive('recaptchaV3', function ($expression) {
+            return "<?php echo \\App\\Services\\RecaptchaV3Service::render({$expression}); ?>";
+        });
+
+        // Validador global de captcha: delega a Google reCAPTCHA v3 (inactivo en local, activo en producción)
         \Illuminate\Support\Facades\Validator::extend('captcha', function ($attribute, $value, $parameters) {
-            if (config('captcha.disable')) {
-                return true;
-            }
-            if ($value === null || $value === '') {
-                return false;
-            }
-            return captcha_check(trim((string) $value));
+            $action = $parameters[0] ?? null;
+            $result = app(\App\Services\RecaptchaV3Service::class)->verify(
+                is_string($value) ? $value : null,
+                $action,
+                request()?->ip()
+            );
+            return $result['success'];
         });
     }
 }

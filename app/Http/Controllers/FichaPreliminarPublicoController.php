@@ -251,6 +251,10 @@ class FichaPreliminarPublicoController extends Controller
      */
     public function Ficha_Preliminar_store(Request $request)
     {
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
         $validator = Validator::make($request->all(), [
             'captcha'                 => 'required|captcha',
             'procesado'               => 'required',
@@ -560,6 +564,10 @@ class FichaPreliminarPublicoController extends Controller
      */
     public function Ficha_Preliminar_consulta_resultado(Request $request)
     {
+        if (!$request->filled('captcha') && $request->filled('g-recaptcha-response')) {
+            $request->merge(['captcha' => $request->input('g-recaptcha-response')]);
+        }
+
         $this->validate($request, [
             'captcha'                 => 'required|captcha',
             'numero_radicado_proceso' => 'required|numeric|digits:23',

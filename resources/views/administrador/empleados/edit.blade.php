@@ -190,9 +190,19 @@
           <input type="text" name="nombre" value="{{ $empleado->nameE }}" class="form-control" id="nameE" required>
         </div>
 
-        <div class="form-group-min">
-          <label for="lastnameE">Apellido(s) <span class="req">*</span></label>
-          <input type="text" name="apellido" value="{{ $empleado->lastnameE }}" class="form-control" id="lastnameE" required>
+        <div class="row">
+          <div class="col-md-6 form-group-min">
+            <label for="lastnameE">Apellido(s) <span class="req">*</span></label>
+            <input type="text" name="apellido" value="{{ $empleado->lastnameE }}" class="form-control" id="lastnameE" required>
+          </div>
+          <div class="col-md-6 form-group-min">
+            <label for="genero">Género</label>
+            <select name="genero" class="form-control" id="genero" style="border-radius: 0.6rem;">
+              <option value="">--- Seleccione Género ---</option>
+              <option value="HOMBRE" {{ (old('genero', $empleado->genero) == 'HOMBRE') ? 'selected' : '' }}>HOMBRE</option>
+              <option value="MUJER" {{ (old('genero', $empleado->genero) == 'MUJER') ? 'selected' : '' }}>MUJER</option>
+            </select>
+          </div>
         </div>
 
         <div class="form-group-min">

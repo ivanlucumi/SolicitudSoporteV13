@@ -62,9 +62,13 @@
         justify-content: center;
         align-items: center;
         padding: 20px 15px;
-        z-index: 9999;
+        z-index: 100;
         background-color: var(--bg-page);
         overflow-y: auto;
+    }
+
+    .swal2-container {
+        z-index: 20000 !important;
     }
 
     /* Tarjeta Principal Neumórfica */

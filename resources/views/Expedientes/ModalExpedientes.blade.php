@@ -286,6 +286,37 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- SECCIÓN 4: AUDITORÍA Y TRAZABILIDAD DE REGISTRO -->
+                    <div class="modal-section-card" style="border-left: 3px solid #004182; background: #f8fafc; margin-top: 15px;">
+                        <div class="modal-section-title" style="color: #004182;">
+                            <i class="fa fa-shield"></i> 4. Control de Auditoría & Trazabilidad
+                        </div>
+                        <div class="row" style="font-size: 12px; color: #475569;">
+                            <div class="col-xs-12 col-sm-6" style="margin-bottom: 6px;">
+                                <span style="font-weight: 600; color: #1e293b;">
+                                    <i class="fa fa-user" style="color: #004182;"></i> Registrado por:
+                                </span>
+                                <span class="badge" style="background: #004182; color: #ffffff; font-weight: 600; font-size: 11px; padding: 4px 8px; border-radius: 4px;">
+                                    {{ auth()->user()->name ?? 'Usuario' }} {{ auth()->user()->lastname ?? '' }}
+                                </span>
+                                <small class="text-muted" style="display: block; margin-top: 3px;">
+                                    Cédula: {{ auth()->user()->cedula ?? 'N/A' }} &bull; Correo: {{ auth()->user()->email ?? 'N/A' }}
+                                </small>
+                            </div>
+                            <div class="col-xs-12 col-sm-6" style="margin-bottom: 6px;">
+                                <span style="font-weight: 600; color: #1e293b;">
+                                    <i class="fa fa-clock-o" style="color: #004182;"></i> Fecha de Creación:
+                                </span>
+                                <strong style="color: #0f172a;">
+                                    {{ now()->format('d/m/Y H:i') }}
+                                </strong>
+                                <small class="text-muted" style="display: block; margin-top: 3px;">
+                                    Se generará un registro inmutable en la tabla de auditoría del sistema.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="modal-footer">

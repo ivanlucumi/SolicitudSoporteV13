@@ -180,32 +180,8 @@ ul li:hover {background: #ffffff52;}
                  <hr>
                  <div class="row">
                       <div class="form-group">
-                        <div align="center" class="col-xs-12" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
-                            <label for="captcha" style="font-weight: 600; color: #334155; margin-bottom: 8px; display: block;">
-                                <i class="fa fa-shield text-primary"></i> Código de Verificación de Seguridad <span class="text-danger">*</span>
-                            </label>
-                            <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px;">
-                                <span class="captcha-img-span" style="border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; display: inline-flex; background: #fff;">
-                                    {!! captcha_img('default') !!}
-                                </span>
-                                <button type="button" class="btn btn-default" id="reloadCaptcha" title="Cambiar código Captcha" style="height: 44px; width: 44px; border-radius: 6px;">
-                                    <i class="fa fa-refresh"></i>
-                                </button>
-                            </div>
-                            <input type="text" 
-                                   name="captcha" 
-                                   id="captcha" 
-                                   class="form-control" 
-                                   placeholder="Código de la imagen" 
-                                   required 
-                                   maxlength="10" 
-                                   autocomplete="off" 
-                                   style="max-width: 260px; margin: 0 auto; text-align: center; font-weight: 700; letter-spacing: 2px;">
-                            @if ($errors->has('captcha'))
-                            <span class="help-block text-danger" role="alert" style="display: block; margin-top: 6px;">
-                                <strong style="color:red">{{ $errors->first('captcha') }}</strong>
-                            </span>
-                            @endif
+                        <div class="col-xs-12" style="margin-bottom: 15px;">
+                            @recaptchaV3('teletrabajo_pasto')
                         </div>
                         <br>
                         <div>

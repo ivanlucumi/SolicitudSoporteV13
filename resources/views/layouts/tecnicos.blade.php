@@ -383,7 +383,6 @@ desired effect
 
 @stack('scripts')
 
-@include('partials.session_timeout')
 @include('partials.popup_global')
 
 </body>

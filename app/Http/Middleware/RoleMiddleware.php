@@ -55,16 +55,18 @@ abstract class RoleMiddleware
 
             if ($request->expectsJson()) {
                 return response()->json([
-                    'message' => 'Su sesión ha finalizado automáticamente por inactividad (60 minutos).',
+                    'message' => "Su sesión ha finalizado automáticamente por inactividad ({$maxIdleMinutes} minutos).",
                     'redirect' => route('login', [], false),
                 ], 401);
             }
 
             return redirect(route('login', [], false))
-                ->with('warning', 'Su sesión ha finalizado automáticamente tras 60 minutos de inactividad. Por favor, ingrese sus credenciales nuevamente.');
+                ->with('warning', "Su sesión ha finalizado automáticamente por inactividad ({$maxIdleMinutes} minutos). Por favor, ingrese sus credenciales nuevamente.");
         }
 
-        $request->session()->put('last_user_activity_time', time());
+        if (! $request->is('popup/activo') && ! $request->is('popup/activo/*')) {
+            $request->session()->put('last_user_activity_time', time());
+        }
 
         $user = $this->auth->user();
         $rol = (string) $user->rol;

@@ -70,10 +70,8 @@ class ExpedienteImport implements ToCollection, WithHeadingRow, WithChunkReading
             // Se remueve la validación ctype_digit para permitir texto y caracteres especiales en el radicado
             $sede = $row['sede'] ?? '';
 
-            $creado_por = null;
-            if(!empty($row['creado_por']) ){
-               $creado_por = substr($row['creado_por'], 0, 50);
-            }
+            $creado_por = !empty($row['creado_por']) ? substr($row['creado_por'], 0, 100) : $this->userName;
+            $creado_por_id = Auth::id() ?? ($this->historial?->user_id ?? null);
 
             try {
                 // Crear el expediente truncando las cadenas para evitar overflow en la BD
@@ -94,6 +92,7 @@ class ExpedienteImport implements ToCollection, WithHeadingRow, WithChunkReading
                     'fecha_archivo'      => isset($row['fecha_archivo']) ? $this->transformDate($row['fecha_archivo']) : null,
                     'observaciones'      => $row['observaciones'] ?? '',
                     'creado_por'         => $creado_por,
+                    'creado_por_id'      => $creado_por_id,
                     'estado'             => 'DISPONIBLE'
                 ]);
 

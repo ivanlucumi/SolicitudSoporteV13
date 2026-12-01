@@ -181,6 +181,14 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="row" style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--exp-border); font-size: 11.5px; color: #64748b;">
+                            <div class="col-xs-12 col-sm-6">
+                                <i class="fa fa-user-plus text-primary"></i> Creado por: <strong id="modal_creado_por" style="color: #1e293b;">-</strong>
+                            </div>
+                            <div class="col-xs-12 col-sm-6 text-right">
+                                <i class="fa fa-pencil text-warning"></i> Última edición: <strong id="modal_editado_por" style="color: #1e293b;">-</strong>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- DATOS DEL SOLICITANTE / FUNCIONARIO -->

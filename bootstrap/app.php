@@ -50,12 +50,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'expedientes'       => \App\Http\Middleware\EstadoExpedienteMiddleware::class,
         ]);
 
+        $middleware->web(append: [
+            \App\Http\Middleware\ChecarSesion::class,
+        ]);
+
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->expectsJson()) {
                 return null;
             }
 
-            session()->flash('warning', 'Su sesión ha finalizado automáticamente por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
+            $maxIdleMinutes = (int) config('session.lifetime', 60);
+            session()->flash('warning', "Su sesión ha finalizado automáticamente por inactividad ({$maxIdleMinutes} minutos). Por favor, ingrese sus credenciales nuevamente.");
 
             return route('login', [], false);
         });
@@ -96,8 +101,9 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             // Para cualquier otra ruta protegida que experimente expiración de sesión/CSRF tras inactividad
+            $maxIdleMinutes = (int) config('session.lifetime', 60);
             return redirect(route('login', [], false))
-                ->with('warning', 'Su sesión ha expirado por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
+                ->with('warning', "Su sesión ha expirado por inactividad ({$maxIdleMinutes} minutos). Por favor, ingrese sus credenciales nuevamente.");
         });
 
         // Manejo controlado de expiración de sesión CSRF (HTTP 419) con diagnóstico
@@ -132,8 +138,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
 
                 // Para cualquier otra ruta protegida que experimente expiración de sesión/CSRF tras inactividad
+                $maxIdleMinutes = (int) config('session.lifetime', 60);
                 return redirect(route('login', [], false))
-                    ->with('warning', 'Su sesión ha expirado por inactividad (60 minutos). Por favor, ingrese sus credenciales nuevamente.');
+                    ->with('warning', "Su sesión ha expirado por inactividad ({$maxIdleMinutes} minutos). Por favor, ingrese sus credenciales nuevamente.");
             }
 
             return null;

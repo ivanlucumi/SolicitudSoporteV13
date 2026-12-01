@@ -93,25 +93,23 @@ use App\Http\Controllers\Administrador\EscalafonConsejoController;
 //ESCALAFON ADMIN
 
 Route::get('despachos/importar/escalafon', [EscalafonConsejoController::class, 'vistaImport'])->name('despachos.import.view.escalafon');
-
 Route::post('despachos/importar.escalafon', [EscalafonConsejoController::class, 'importar'])->name('despachos.import.escalafon');
-    
-    
-    Route::get('despachos/index.escalafon', [EscalafonConsejoController::class, 'index'])->name('despachos.index.escalafon');
-    
-    
-    Route::get('despachos/show.escalafon', [EscalafonConsejoController::class, 'show'])->name('despachos.show.escalafon');
-    
-    //ensayo
-    Route::get('despachos/importar/escalafon/ed', [EscalafonConsejoController::class, 'vistaImport'])->name('despachos.import.escalafon.edit');
-    
-    Route::get('despachos/show.escalafon/edit/{id}', [EscalafonConsejoController::class, 'edit'])->name('despachos.show.escalafon.edit');
-    
-    Route::get('despachos/show.escalafon/delete/{id}', [EscalafonConsejoController::class, 'delete'])->name('despachos.show.escalafon.delete');
-    
-    Route::post('despachos/importar.escalafon/update', [EscalafonConsejoController::class, 'update'])->name('despachos.import.escalafon.update');
-    
-    Route::post('/despachos/escalafon/ajax/despacho/{id}', [EscalafonConsejoController::class, 'storeDespachoAjax'])->name('despachos.escalafon.despachosAjax');
+Route::get('despachos/escalafon/plantilla-excel', [EscalafonConsejoController::class, 'descargarPlantilla'])->name('despachos.escalafon.plantilla');
+Route::post('despachos/escalafon/limpiar-informacion', [EscalafonConsejoController::class, 'limpiarInformacion'])->name('despachos.escalafon.limpiar');
+
+Route::get('despachos/index.escalafon', [EscalafonConsejoController::class, 'index'])->name('despachos.index.escalafon');
+Route::get('despachos/create.escalafon', [EscalafonConsejoController::class, 'create'])->name('despachos.create.escalafon');
+Route::post('despachos/store.escalafon', [EscalafonConsejoController::class, 'store'])->name('despachos.store.escalafon');
+Route::get('despachos/show.escalafon', [EscalafonConsejoController::class, 'show'])->name('despachos.show.escalafon');
+
+Route::get('despachos/show.escalafon/edit/{id}', [EscalafonConsejoController::class, 'edit'])->name('despachos.show.escalafon.edit');
+Route::post('despachos/show.escalafon/update/{id}', [EscalafonConsejoController::class, 'update'])->name('despachos.show.escalafon.update');
+Route::get('despachos/show.escalafon/delete/{id}', [EscalafonConsejoController::class, 'delete'])->name('despachos.show.escalafon.delete');
+Route::delete('despachos/show.escalafon/delete/{id}', [EscalafonConsejoController::class, 'delete'])->name('despachos.show.escalafon.delete.destroy');
+Route::post('despachos/importar.escalafon/update', [EscalafonConsejoController::class, 'update'])->name('despachos.import.escalafon.update');
+
+Route::get('despachos/escalafon/descargar-directo/{cedula}', [EscalafonConsejoController::class, 'descargarDirecto'])->name('despachos.escalafon.descargar.directo');
+Route::get('/certificado/escalafon/descargar-directo/{cedula}', [EscalafonConsejoController::class, 'descargarDirecto'])->name('public.certificacion.escalafon.descargar.directo');
     
     
     

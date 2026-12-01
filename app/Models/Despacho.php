@@ -13,6 +13,9 @@ class Despacho extends Model
     //
     protected $table = "despachos";
     protected $primaryKey = 'codigoDespacho';
+    public $incrementing = false;
+    protected $keyType = 'string';
+
     protected $fillable = [
     	'codigoDespacho',
     	'nombreDespacho',
@@ -104,9 +107,25 @@ class Despacho extends Model
         }
     }
     
-      public function ciudad()
+    public function ciudad()
     {
-       return $this->belongsTo(Ciudad::class,'codCiudad');//* se utiliza elementos_solicitud porque es la tabla donde esta la relacion de solicitud y elementos */
+        return $this->belongsTo(Ciudad::class, 'codCiudad', 'codigoCiudad');
+    }
+
+    public function getCiudadNombreAttribute(): ?string
+    {
+        if ($this->relationLoaded('ciudad') && $this->getRelation('ciudad')) {
+            return $this->getRelation('ciudad')->nombreCiudad;
+        }
+        if ($this->ciudad) {
+            return $this->ciudad->nombreCiudad;
+        }
+        $cod = $this->codCiudad ?: (strlen((string)$this->codigoDespacho) >= 5 ? substr((string)$this->codigoDespacho, 0, 5) : null);
+        if ($cod) {
+            $c = Ciudad::where('codigoCiudad', $cod)->first();
+            return $c ? $c->nombreCiudad : null;
+        }
+        return null;
     }
     
     
@@ -122,7 +141,7 @@ class Despacho extends Model
     
     public function cargos()
     {
-        return $this->hasMany(Cargo::class);
+        return $this->hasMany(Cargo::class, 'despacho_judicial_id', 'codigoDespacho');
     }
     
 }

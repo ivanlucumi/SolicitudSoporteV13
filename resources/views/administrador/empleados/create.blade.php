@@ -189,9 +189,19 @@
           <input type="text" name="nombre" class="form-control" id="nombre" placeholder="Nombres completos" required>
         </div>
 
-        <div class="form-group-min">
-          <label for="apellido">Apellido(s) <span class="req">*</span></label>
-          <input type="text" name="apellido" class="form-control" id="apellido" placeholder="Apellidos completos" required>
+        <div class="row">
+          <div class="col-md-6 form-group-min">
+            <label for="apellido">Apellido(s) <span class="req">*</span></label>
+            <input type="text" name="apellido" class="form-control" id="apellido" placeholder="Apellidos completos" required>
+          </div>
+          <div class="col-md-6 form-group-min">
+            <label for="genero">Género</label>
+            <select name="genero" class="form-control" id="genero" style="border-radius: 0.6rem;">
+              <option value="">--- Seleccione Género ---</option>
+              <option value="HOMBRE">HOMBRE</option>
+              <option value="MUJER">MUJER</option>
+            </select>
+          </div>
         </div>
 
         <div class="form-group-min">

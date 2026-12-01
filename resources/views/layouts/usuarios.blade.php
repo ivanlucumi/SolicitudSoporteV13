@@ -321,7 +321,7 @@ desired effect
               <img src="/img/cerrar.png" href class="user-image" alt="User Image">
 
               <!-- hidden-xs hides the username on small devices so only the image appears. -->
-              <span class="hidden-xs">{!!"  ". auth()->user()->name."   ". auth()->user()->lastname!!}</span>
+              <span class="hidden-xs">{{ auth()->check() ? auth()->user()->name . " " . auth()->user()->lastname : 'Usuario' }}</span>
             </a>
             <ul class="dropdown-menu">
               <!-- The user image in the menu -->
@@ -404,7 +404,7 @@ desired effect
             </span>
           </a>
           <ul class="treeview-menu">
-              @if( auth()->user()->sede_ciudad == "76520")
+              @if( optional(auth()->user())->sede_ciudad == "76520")
                 <li class="{{ request()->routeIs('usuario.reservas.reserva.index') ? 'active' : '' }}"><a href="{!!route('usuario.reservas.reserva.index')!!}" ><i class="fa fa-pencil-square"></i> <span>Reservar de Salas Audiencia</span></a></li>
               @endif
            <li class="{{ request()->routeIs('usuario.consulta.reserva.sala') ? 'active' : '' }}"><a href="{!! route('usuario.consulta.reserva.sala')!!}"><i class=" fa fa-university" ></i> <span>Reserva Sala Audiencias</span></a></li>
@@ -424,14 +424,14 @@ desired effect
           <ul class="treeview-menu">
             
              <li class=" {{ request()->routeIs('usuario.elementos.almacen') ? 'active' : '' }}"><a href="{!! route('usuario.elementos.almacen')!!}"><i class=" fa fa-line-chart" ></i> <span>Solicitud Almac&eacute;n</span></a></li>
-            @if( auth()->user()->email == "siriscali@cendoj.ramajudicial.gov.co")
+            @if( optional(auth()->user())->email == "siriscali@cendoj.ramajudicial.gov.co")
             @endif
             <li class=" {{ request()->routeIs('usuario.elementos.almacen.historico') ? 'active' : '' }}"><a href="{!! route('usuario.elementos.almacen.historico')!!}"><i class=" fa fa-line-chart" ></i> <span>Hist&oacute;rico Almac&eacute;n</span></a></li>
             
             <li class="{{ request()->routeIs('usuario.descarga.formatos') ? 'active' : '' }}"><a href="{!!route('usuario.descarga.formatos')!!}" ><i class="fa fa-pencil-square" ></i> <span>Consulta Inventario y Formatos.</span></a></li>
           </ul>
         </li>
-        @if( auth()->user()->email == "siriscali@cendoj.ramajudicial.gov.co")
+        @if( optional(auth()->user())->email == "siriscali@cendoj.ramajudicial.gov.co")
         <li class="treeview {{ request()->routeIs('usuario.reportar.incidente') ? 'active' : '' }} {{ request()->routeIs('usuario.reportar.incidente') ? 'active' : '' }} {{ request()->routeIs('usuario.reportar.incidente') ? 'active' : '' }}">
           <a href="#"><i class="fa fa-newspaper-o " aria-hidden="true"></i> <span>Mantenimiento</span>
             <span class="pull-right-container">
@@ -494,7 +494,7 @@ desired effect
 
         <!--li ><a href="{!!route('usuario.digitalizacion.reporte')!!}"><i class="fa fa-pencil-square" readonly="true" disabled="disabled"></i> <span>Inventario Digitalizaci&oacute;n</span></a></li-->
         
-        @if( auth()->user()->requerimiento == "REQUERIMIENTO")
+        @if( optional(auth()->user())->requerimiento == "REQUERIMIENTO")
         <li><a href="{!!route('requerimientodespachos.create')!!}" ><i class="fa fa-area-chart"></i> <span>Requerimiento Despacho</span></a></li>
         
         <!--li><a href="{!!route('requerimientodespachos.index')!!}" ><i class="fa fa-area-chart"></i> <span>Requerimiento Oficina</span></a></li-->
@@ -502,7 +502,7 @@ desired effect
         <li><a href="{!!route('requerimientodespachos.create')!!}" ><i class="fa fa-area-chart"></i> <span>Requerimiento Despacho </span></a></li>
          
         @endif
-         @if( auth()->user()->email == "siriscali@cendoj.ramajudicial.gov.co")
+         @if( optional(auth()->user())->email == "siriscali@cendoj.ramajudicial.gov.co")
         <li class="treeview">
           <a href="#"><i class="fa fa-newspaper-o" aria-hidden="true"></i> <span>Remision Reparto OFJ</span>
             <span class="pull-right-container">
@@ -534,15 +534,15 @@ desired effect
         <!--li><a href="{!!route('usuario.optometria.agendamiento')!!}"><i class="fa fa-address-book"></i> <span>Jornada Bienestar</span></a></li-->
         <li><a href="{!!route('usuario.clasificados.index')!!}" ><i class="fa fa-newspaper-o"></i> <span>Clasificados</span></a></li>
         
-        @if( auth()->user()->tipo_rol == "OFICINA" ||  auth()->user()->email =="siriscali@cendoj.ramajudicial.gov.co")
+        @if( optional(auth()->user())->tipo_rol == "OFICINA" ||  optional(auth()->user())->email =="siriscali@cendoj.ramajudicial.gov.co")
         <li><a href="{!!route('usuario.seguimient.presencialidad.index')!!}" ><i class="fa fa-pencil-square"></i> <span>Atenci&oacute;n Publico</span></a></li>
         @endif
         
-        @if(  auth()->user()->email =="siriscali@cendoj.ramajudicial.gov.co")
+        @if(  optional(auth()->user())->email =="siriscali@cendoj.ramajudicial.gov.co")
         <li><a href="{!!route('usuario.seguimient.presencialidad.despacho.index')!!}" ><i class="fa fa-pencil-square"></i> <span>Atenci&oacute;n Publico D</span></a></li>
         @endif
         
-        @if(  auth()->user()->email =="siriscali@cendoj.ramajudicial.gov.co")
+        @if(  optional(auth()->user())->email =="siriscali@cendoj.ramajudicial.gov.co")
         <li><a href="{!!route('usuario.levantamineto.index')!!}" ><i class="fa fa-pencil-square"></i> <span>Formulario SGDE</span></a></li>
         <li><a href="{!!route('usuario.docuemntos.trabajo.remoto')!!}" ><i class="fa fa-pencil-square"></i> <span>Enviar Documento Formalizado</span></a></li>
         <li><a href="{!!route('usuario.informe.teletrabajo.index')!!}" ><i class="fa fa-pencil-square"></i> <span>Reporte Teletrabajo</span></a></li>
@@ -574,24 +574,24 @@ desired effect
         
         <li><a href="{!!route('consultar.usuario.vacunacion')!!}"><i class="fa fa-address-book"></i> <span>Agendamiento Vacuna</span></a></li-->
         
-        @if( auth()->user()->email == "siriscali@cendoj.ramajudicial.gov.co" ||  auth()->user()->email =="j01pccali@cendoj.ramajudicial.gov.co")
+        @if( optional(auth()->user())->email == "siriscali@cendoj.ramajudicial.gov.co" ||  optional(auth()->user())->email =="j01pccali@cendoj.ramajudicial.gov.co")
         <li><a href="{!!route('usuario.solicitud.notificacion')!!}" ><i class="fa fa-pencil-square"></i> <span>Solicitud Para Notificar</span></a></li>
         
         <li><a href="{!!route('usuario.historico.notificacion')!!}" ><i class="fa fa-eye"></i> <span>Historico Notificaciones</span></a></li>
         @endif
-        @if( auth()->user()->email == "sdisajcali@cendoj.ramajudicial.gov.co")
+        @if( optional(auth()->user())->email == "sdisajcali@cendoj.ramajudicial.gov.co")
         <li><a href="{!!route('usuario.solicitud.ingreso.autorizar')!!}" ><i class="fa fa-pencil-square"></i> <span>Autorizar Ingreso Archivo</span></a></li>
         @endif
-         @if( auth()->user()->email == "siriscali@cendoj.ramajudicial.gov.co")
+         @if( optional(auth()->user())->email == "siriscali@cendoj.ramajudicial.gov.co")
            
         <li><a href="{!!route('usuario.reservas.reserva.index')!!}" ><i class="fa fa-pencil-square"></i> <span>Reserva de Salas Audiencia</span></a></li>
         @endif
-         @if( auth()->user()->sede_ciudad == "76520")
+         @if( optional(auth()->user())->sede_ciudad == "76520")
            
         <li><a href="{!!route('usuario.reservas.reserva.index')!!}" ><i class="fa fa-pencil-square"></i> <span>Reserva de Salas Audiencia</span></a></li>
         
         @endif
-         @if( auth()->user()->lleno_form_dig  != "SI" )
+         @if( optional(auth()->user())->lleno_form_dig  != "SI" )
         <!--li><a href="{!!route('usuario.digitalizacion.despacho')!!}" ><i class="fa fa-check-square-o text-red" aria-hidden="true"></i> <span>Proceso de Digitalizaci&oacute;n </span></a></li-->
         @endif
         
@@ -601,7 +601,7 @@ desired effect
                 <span> Consejo Seccional</span>
             </a>
         </li>
-        @if( auth()->user()->email == "siriscali@cendoj.ramajudicial.gov.co" ||  auth()->user()->email == "root10@gmail.com")
+        @if( optional(auth()->user())->email == "siriscali@cendoj.ramajudicial.gov.co" ||  optional(auth()->user())->email == "root10@gmail.com")
         
         <li><a href="{!!route('consulta.escalafon.form')!!}" ><i class="fa fa-pencil-square"></i> <span>Certificado Escalaf&oacute;n</span></a></li>
         @endif

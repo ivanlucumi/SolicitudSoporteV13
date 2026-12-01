@@ -317,6 +317,22 @@
                                         <i class="fa fa-folder-open"></i> Principal ({{ $expediente->expedientesUnificados->count() }} unif.)
                                     </span>
                                 @endif
+
+                                @if(!empty($expediente->creado_por) || !empty($expediente->editado_por))
+                                    <div style="font-size: 10.5px; color: #64748b; margin-top: 5px; line-height: 1.3;">
+                                        @if(!empty($expediente->creado_por))
+                                            <span title="Creado por: {{ $expediente->creado_por }}{{ $expediente->created_at ? ' el ' . $expediente->created_at->format('d/m/Y H:i') : '' }}">
+                                                <i class="fa fa-user" style="color: #0284c7;"></i> {{ \Illuminate\Support\Str::limit($expediente->creado_por, 18) }}
+                                            </span>
+                                        @endif
+                                        @if(!empty($expediente->editado_por))
+                                            <br>
+                                            <span title="Última edición: {{ $expediente->editado_por }}{{ $expediente->updated_at ? ' el ' . $expediente->updated_at->format('d/m/Y H:i') : '' }}">
+                                                <i class="fa fa-pencil" style="color: #d97706;"></i> {{ \Illuminate\Support\Str::limit($expediente->editado_por, 18) }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
                             </th>
                             <th scope="row"> {{$expediente->ni}} </th>
                             <th scope="row">
@@ -662,6 +678,8 @@ $('a.expedientes_entregar').click(function (e) {
                 $('#form-almacenar-detenido #cuadernos').val(item.cuadernos || '');
                 $('#form-almacenar-detenido #folios').val(item.folios || '');
                 $('#form-almacenar-detenido #delito').val(item.delito || '');
+                $('#form-almacenar-detenido #modal_creado_por').text(item.creado_por || 'Registro Histórico');
+                $('#form-almacenar-detenido #modal_editado_por').text(item.editado_por || 'Sin modificaciones');
 
                 if (item.estado && item.estado !== 'DISPONIBLE') {
                     alert("Atención: El expediente seleccionado en esta ubicación física tiene estado '" + item.estado + "'.");

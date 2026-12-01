@@ -386,12 +386,23 @@ desired effect
         @endif
         
         
-        @if(  auth()->user()->email =="mfernandp@cendoj.ramajudicial.gov.co" ||  auth()->user()->email =="gmstdesajvalle3@cendoj.ramajudicial.gov.co" )
-             <li><a href="{!! route('admin.enviar.certificacion.form')!!}"><i class="fa fa-television" aria-hidden="true" ></i> <span>Certificaciones RH</span></a></li>
-             <li><a href="{!!route('admin.consulta.escalafon.form')!!}" ><i class="fa fa-pencil-square"></i> <span>Certificado Escalaf&oacute;n</span></a></li>
-             <li target="_blank"><a href="{{ route('admin.carnet.validador') }}"><i class="fa fa-qrcode" aria-hidden="true"></i> <span>Validador Carnets</span></a></li>
+        <li class="treeview {{ request()->is('*escalafon*') ? 'active' : '' }}">
+          <a href="#"><i class="fa fa-graduation-cap" aria-hidden="true"></i> <span>Escalafón Judicial</span>
+            <span class="pull-right-container">
+              <i class="fa fa-angle-left pull-right"></i>
+            </span>
+          </a>
+          <ul class="treeview-menu">
+            <li class="{{ request()->routeIs('despachos.index.escalafon') ? 'active' : '' }}"><a href="{!! route('despachos.index.escalafon') !!}"><i class="fa fa-list"></i> <span>Gestión Escalafón</span></a></li>
+            <li class="{{ request()->routeIs('despachos.create.escalafon') ? 'active' : '' }}"><a href="{!! route('despachos.create.escalafon') !!}"><i class="fa fa-plus-circle"></i> <span>Nuevo Registro Manual</span></a></li>
+            <li class="{{ request()->routeIs('despachos.import.view.escalafon') ? 'active' : '' }}"><a href="{!! route('despachos.import.view.escalafon') !!}"><i class="fa fa-file-excel-o"></i> <span>Cargue Masivo Excel</span></a></li>
+            <li class="{{ request()->routeIs('admin.consulta.escalafon.form') ? 'active' : '' }}"><a href="{!! route('admin.consulta.escalafon.form') !!}"><i class="fa fa-search"></i> <span>Consulta y Certificado</span></a></li>
+          </ul>
+        </li>
 
-       
+        @if( auth()->user()->email =="mfernandp@cendoj.ramajudicial.gov.co" || auth()->user()->email =="gmstdesajvalle3@cendoj.ramajudicial.gov.co" || auth()->user()->rol == 1 || auth()->user()->administrador )
+             <li><a href="{!! route('admin.enviar.certificacion.form')!!}"><i class="fa fa-television" aria-hidden="true" ></i> <span>Certificaciones RH</span></a></li>
+             <li target="_blank"><a href="{{ route('admin.carnet.validador') }}"><i class="fa fa-qrcode" aria-hidden="true"></i> <span>Validador Carnets</span></a></li>
         @endif
         
         

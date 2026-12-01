@@ -1118,35 +1118,7 @@
                         <div class="section-divider-line"></div>
                     </div>
 
-                    <div class="captcha-security-box">
-                        <label class="field-label justify-content-center mb-2" for="captcha">
-                            <span><i class="fa-solid fa-robot text-primary me-1"></i> Ingrese los caracteres que observa en la imagen <span class="req-star">*</span></span>
-                        </label>
-                        
-                        <div class="captcha-flex-wrapper">
-                            <div class="captcha-img-container">
-                                <span class="captcha-img-span">{!! captcha_img() !!}</span>
-                            </div>
-                            <button type="button" class="btn-reload-captcha" id="reloadCaptcha" title="Cambiar código Captcha">
-                                <i class="fa-solid fa-arrows-rotate"></i>
-                            </button>
-                        </div>
-
-                        <input 
-                            id="captcha" 
-                            type="text" 
-                            class="custom-input captcha-input @error('captcha') is-invalid @enderror" 
-                            placeholder="CÓDIGO DE SEGURIDAD" 
-                            name="captcha" 
-                            maxlength="10" 
-                            required 
-                            autocomplete="off">
-
-                        @error('captcha')
-                            <div class="input-feedback-msg error justify-content-center mt-2"><i class="fa-solid fa-circle-xmark"></i> {{ $message }}</div>
-                        @enderror
-                        <div id="errorCaptcha" class="input-feedback-msg error justify-content-center mt-2" style="display:none;"></div>
-                    </div>
+                    @recaptchaV3('ficha_preliminar')
 
                     <!-- Nota de Asistencia y Tiempos de Respuesta -->
                     <p class="support-info-text">
@@ -1515,9 +1487,6 @@
             document.getElementById('telefono').addEventListener('blur', function() {
                 validateField(this, 'errorTelefono', 'El teléfono celular de contacto es obligatorio.');
             });
-            document.getElementById('captcha').addEventListener('blur', function() {
-                validateField(this, 'errorCaptcha', 'Ingrese el texto de la imagen de seguridad.');
-            });
 
             // 9. Envío Desacoplado con Fetch/AJAX (Base de Datos primero, Modal y Correo después)
             form.addEventListener('submit', function (e) {
@@ -1591,13 +1560,6 @@
                 const telInput = document.getElementById('telefono');
                 if (!validateField(telInput, 'errorTelefono', 'El celular de contacto es obligatorio.')) {
                     if (!firstInvalidElement) firstInvalidElement = telInput;
-                    isValid = false;
-                }
-
-                // Validar Captcha
-                const captchaInput = document.getElementById('captcha');
-                if (!validateField(captchaInput, 'errorCaptcha', 'Ingrese el código de seguridad de la imagen.')) {
-                    if (!firstInvalidElement) firstInvalidElement = captchaInput;
                     isValid = false;
                 }
 
@@ -1688,7 +1650,7 @@
                         document.getElementById('cantidad').innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> 0 de 23 dígitos';
                         document.getElementById('fileNamePreview').style.display = 'none';
                         document.getElementById('dropzoneContainer').className = 'file-upload-card';
-                        document.getElementById('reloadCaptcha').click();
+                        if (window.refreshRecaptchaV3) window.refreshRecaptchaV3(form);
 
                         // Restaurar el botón de envío
                         btnSubmit.disabled = false;
@@ -1730,7 +1692,7 @@
                             background: '#ffffff'
                         });
                     }
-                    document.getElementById('reloadCaptcha').click();
+                    if (window.refreshRecaptchaV3) window.refreshRecaptchaV3(form);
                 });
             });
 

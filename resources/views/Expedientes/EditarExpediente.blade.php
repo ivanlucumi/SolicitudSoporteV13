@@ -108,7 +108,9 @@
             </h2>
             <div style="font-size: 13px; color: #cbd5e1; margin-top: 4px;">
                 Radicado: <strong style="color: #ffffff;">{{ $expRadicado }}</strong> 
-                @if($expNi !== '') | NI: <strong style="color: #ffffff;">{{ $expNi }}</strong> @endif
+                @if($expNi !== '')
+                    | NI: <strong style="color: #ffffff;">{{ $expNi }}</strong>
+                @endif
                 | Estado: 
                 @if($expEstado == 'EN PRESTAMO')
                     <span class="badge-modern badge-modern-danger">En Préstamo</span>
@@ -124,6 +126,60 @@
                 <i class="fa fa-arrow-left"></i> Volver a Expedientes
             </a>
         </div>
+    </div>
+
+    <!-- BARRA RESUMEN DE AUDITORÍA -->
+    <div style="background: #ffffff; border: 1px solid var(--exp-border); border-radius: var(--exp-radius); padding: 14px 20px; margin-bottom: 20px; box-shadow: var(--exp-shadow-sm); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 36px; height: 36px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 16px;">
+                <i class="fa fa-user-plus"></i>
+            </div>
+            <div>
+                <small style="color: #64748b; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; display: block;">Creado Por</small>
+                <strong style="color: #0f172a; font-size: 13px;">{{ $expediente->creado_por ?: 'Registro Histórico / Importación' }}</strong>
+                @if($expediente->created_at)
+                    <span style="color: #64748b; font-size: 11.5px; margin-left: 6px;">
+                        <i class="fa fa-calendar"></i> {{ $expediente->created_at->format('d/m/Y H:i') }}
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 36px; height: 36px; border-radius: 50%; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 16px;">
+                <i class="fa fa-pencil-square-o"></i>
+            </div>
+            <div>
+                <small style="color: #64748b; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; display: block;">Última Edición Por</small>
+                @if(!empty($expediente->editado_por))
+                    <strong style="color: #0f172a; font-size: 13px;">{{ $expediente->editado_por }}</strong>
+                    @if($expediente->updated_at)
+                        <span style="color: #64748b; font-size: 11.5px; margin-left: 6px;">
+                            <i class="fa fa-clock-o"></i> {{ $expediente->updated_at->format('d/m/Y H:i') }}
+                        </span>
+                    @endif
+                @else
+                    <span style="color: #94a3b8; font-size: 13px; font-style: italic;">Sin ediciones registradas</span>
+                @endif
+            </div>
+        </div>
+
+        @if(!empty($expediente->unificado_por))
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 50%; background: #f3e8ff; color: #9333ea; display: flex; align-items: center; justify-content: center; font-size: 16px;">
+                    <i class="fa fa-link"></i>
+                </div>
+                <div>
+                    <small style="color: #64748b; font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; display: block;">Unificado Por</small>
+                    <strong style="color: #0f172a; font-size: 13px;">{{ $expediente->unificado_por }}</strong>
+                    @if($expediente->fecha_unificacion)
+                        <span style="color: #64748b; font-size: 11.5px; margin-left: 6px;">
+                            <i class="fa fa-calendar"></i> {{ \Carbon\Carbon::parse($expediente->fecha_unificacion)->format('d/m/Y H:i') }}
+                        </span>
+                    @endif
+                </div>
+            </div>
+        @endif
     </div>
 
     <!-- CARD FORM -->
@@ -419,6 +475,95 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- SECCIÓN 4: AUDITORÍA & HISTORIAL DE MODIFICACIONES -->
+            @php
+                $tieneAuditorias = $expediente->relationLoaded('auditorias') && $expediente->auditorias->isNotEmpty();
+                $conteoAuditorias = $expediente->relationLoaded('auditorias') ? $expediente->auditorias->count() : 0;
+            @endphp
+            <div class="modal-section-card" style="margin-top: 20px;">
+                <div class="modal-section-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>
+                        <i class="fa fa-history"></i> 4. Auditoría & Trazabilidad de Cambios
+                    </span>
+                    <span class="badge" style="background: #004182; color: #ffffff; font-weight: 600; font-size: 11px;">
+                        {{ $conteoAuditorias }} registro(s)
+                    </span>
+                </div>
+
+                @if($tieneAuditorias)
+                    <div class="table-responsive" style="margin-top: 10px; max-height: 280px; overflow-y: auto;">
+                        <table class="table table-bordered table-hover" style="font-size: 12px; margin-bottom: 0;">
+                            <thead style="background: #f1f5f9; color: #1e293b;">
+                                <tr>
+                                    <th style="width: 140px;">Fecha / Hora</th>
+                                    <th style="width: 110px;">Acción</th>
+                                    <th>Usuario Responsable</th>
+                                    <th>Detalle de Modificaciones</th>
+                                    <th style="width: 100px;">IP</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($expediente->auditorias as $audit)
+                                    <tr>
+                                        <td>
+                                            <i class="fa fa-calendar-o text-muted"></i> {{ $audit->created_at?->format('d/m/Y H:i') }}
+                                        </td>
+                                        <td>
+                                            @if($audit->accion === 'CREACION')
+                                                <span class="badge-modern badge-modern-success" style="font-size: 10px; padding: 2px 6px;">CREACIÓN</span>
+                                            @elseif($audit->accion === 'EDICION')
+                                                <span class="badge-modern badge-modern-primary" style="font-size: 10px; padding: 2px 6px;">EDICIÓN</span>
+                                            @elseif($audit->accion === 'UNIFICACION')
+                                                <span class="badge-modern badge-modern-purple" style="font-size: 10px; padding: 2px 6px;">UNIFICACIÓN</span>
+                                            @else
+                                                <span class="badge-modern badge-modern-muted" style="font-size: 10px; padding: 2px 6px;">{{ $audit->accion }}</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <strong style="color: #0f172a;">{{ $audit->usuario_nombre ?: 'SISTEMA' }}</strong>
+                                        </td>
+                                        <td>
+                                            @if(!empty($audit->cambios) && is_array($audit->cambios))
+                                                <div style="font-size: 11px; line-height: 1.5;">
+                                                    @foreach($audit->cambios as $campo => $detalle)
+                                                        @php
+                                                            $nomCampo = ucwords(str_replace('_', ' ', $campo));
+                                                            $ant = is_array($detalle) && isset($detalle['anterior']) ? (string)$detalle['anterior'] : '';
+                                                            $nue = is_array($detalle) && isset($detalle['nuevo']) ? (string)$detalle['nuevo'] : '';
+                                                        @endphp
+                                                        <div>
+                                                            <strong style="color: #475569;">{{ $nomCampo }}:</strong>
+                                                            @if($ant !== '')
+                                                                <span style="color: #dc2626; text-decoration: line-through;">{{ \Illuminate\Support\Str::limit($ant, 40) }}</span> &rarr;
+                                                            @endif
+                                                            <span style="color: #16a34a; font-weight: 600;">{{ \Illuminate\Support\Str::limit($nue, 40) }}</span>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @else
+                                                <span class="text-muted" style="font-style: italic;">Sin detalle de campos</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ $audit->ip ?: '-' }}</small>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <div style="padding: 16px; background: #f8fafc; border: 1px dashed var(--exp-border); border-radius: var(--exp-radius-sm); text-align: center; color: #64748b; font-size: 12.5px;">
+                        <i class="fa fa-info-circle" style="color: #0284c7; font-size: 16px; margin-right: 4px;"></i>
+                        Este expediente fue registrado originalmente por <strong>{{ $expediente->creado_por ?: 'Registro Histórico' }}</strong>
+                        @if($expediente->created_at)
+                            el {{ $expediente->created_at->format('d/m/Y H:i') }}
+                        @endif.
+                        Cualquier cambio que guarde ahora quedará registrado con detalle exacto en esta sección.
+                    </div>
+                @endif
             </div>
 
             <!-- BOTONES DE ACCIÓN -->

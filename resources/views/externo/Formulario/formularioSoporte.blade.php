@@ -559,13 +559,6 @@ desired effect
                                                         @endphp
                                                        @endif  required> NO</label>
                                             </div>
-                                            <div class="col-xs-6 col-sm-4 mt-3">
-                                                <label><input class="form-check-input" type="radio" id="cbox3" value="NO_APLICA" name="elementos_de_soporte" onclick="no_requerid()" @if ($soporte->elementos_de_soporte =="NO_APLICA")
-                                                        @php
-                                                            echo 'checked'
-                                                        @endphp
-                                                       @endif  required> NO APLICA</label>
-                                            </div>
                                       </div>
                                     
                         <HR>

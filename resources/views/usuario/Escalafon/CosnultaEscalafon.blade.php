@@ -200,19 +200,20 @@
         @foreach($registros as $r)
 
         @php
-            if ($r->persona_propietario_id == $empleado->id) {
-                $persona = $r->propietario;
+            if ($empleado && $r->persona_propietario_id == $empleado->id) {
+                $persona = $r->propietario ?? $empleado;
                 $tipoVinculacion = 'PROPIEDAD';
                 $badgeClass = 'bg-success';
-            } elseif ($r->persona_provisional_id == $empleado->id) {
-                $persona = $r->provisional;
+            } elseif ($empleado && $r->persona_provisional_id == $empleado->id) {
+                $persona = $r->provisional ?? $empleado;
                 $tipoVinculacion = 'PROVISIONAL';
                 $badgeClass = 'bg-warning text-dark';
             } else {
-                $persona = null;
-                $tipoVinculacion = '';
+                $persona = $r->propietario ?? $r->provisional ?? $empleado;
+                $tipoVinculacion = $r->provisional ? 'PROVISIONAL' : 'PROPIEDAD';
                 $badgeClass = 'bg-secondary';
             }
+            $personaCedula = $persona->cedulaE ?? ($empleado->cedulaE ?? '');
         @endphp
 
         <div class="col-xs-12">
@@ -310,7 +311,7 @@
                                 <i class="bi bi-calendar-event"></i>
                                 <div>
                                     <label>Fecha Acto</label>
-                                    <p>{{ optional($r->escalafon->fecha_acto)->format('d/m/Y') }}</p>
+                                    <p>{{ optional(optional($r->escalafon)->fecha_acto)->format('d/m/Y') ?? '' }}</p>
                                 </div>
                             </div>
                         </div>
@@ -324,18 +325,34 @@
 
                 {{-- FOOTER --}}
                 <div class="card-footer text-center bg-white pb-4">
+                    @if($tipoVinculacion === 'PROPIEDAD')
+                    <div class="d-flex justify-content-center flex-wrap gap-3">
+                        <a href="{{ route('public.certificacion.escalafon.descargar.directo', $personaCedula) }}"
+                           class="btn btn-descargar" style="background:#16a34a; border-color:#16a34a;" target="_blank">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Descargar Certificado (PDF)
+                        </a>
 
-                    <a href="{{ route('certificacion.escalafon.descargar.url', [
-                            'cedula' => $persona->cedulaE,
-                            'email' => $email
-                        ]) }}"
-                       class="btn btn-descargar">
-                    
-                        <i class="bi bi-download"></i>
-                        Enviar Certificado
-                    
-                    </a>
-
+                        @if(!empty($email))
+                        <a href="{{ route('certificacion.escalafon.descargar.url', [
+                                'cedula' => $personaCedula,
+                                'email' => $email
+                            ]) }}"
+                           class="btn btn-descargar" style="background:#0f2a44;">
+                            <i class="bi bi-envelope-fill me-1"></i> Enviar Certificado a {{ $email }}
+                        </a>
+                        @else
+                        <button type="button" class="btn btn-descargar" style="background:#0f2a44;" 
+                                onclick="enviarCorreoPrompt('{{ $personaCedula }}')">
+                            <i class="bi bi-envelope-fill me-1"></i> Enviar Certificado al Correo
+                        </button>
+                        @endif
+                    </div>
+                    @else
+                    <div class="alert alert-warning text-center mx-auto" style="max-width: 650px; border-radius: 8px; font-weight: 600; background: #fef3c7; color: #92400e; border: 1px solid #fde68a; padding: 14px 20px;">
+                        <i class="bi bi-info-circle-fill me-2" style="font-size: 18px;"></i>
+                        La certificación de escalafón de carrera judicial solo se expide a funcionarios nombrados en <strong>PROPIEDAD</strong>. Los nombramientos en provisionalidad no generan certificado de escalafón.
+                    </div>
+                    @endif
                 </div>
 <br>
             
@@ -372,6 +389,30 @@ document.addEventListener('DOMContentLoaded', function () {
 
 @endif
 </div>
+
+<script>
+function enviarCorreoPrompt(cedula) {
+    Swal.fire({
+        title: 'Enviar Certificado al Correo',
+        text: 'Ingrese la dirección de correo electrónico a la que desea recibir el certificado:',
+        input: 'email',
+        inputPlaceholder: 'su_correo@dominio.com',
+        showCancelButton: true,
+        confirmButtonText: 'Enviar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#0f2a44',
+        inputValidator: (value) => {
+            if (!value) {
+                return '¡Debe ingresar un correo electrónico!';
+            }
+        }
+    }).then((result) => {
+        if (result.isConfirmed && result.value) {
+            window.location.href = "{{ url('/usuarios/certificado/escalafon/descargar') }}/" + cedula + "?email=" + encodeURIComponent(result.value);
+        }
+    });
+}
+</script>
 
 <!-- Estilos personalizados y animaciones mejoradas -->
 <style>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Administrador;
 
 use App\Http\Controllers\Controller;
 use App\Models\NotificacionPopup;
+use App\Services\PublicHtmlStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -58,30 +59,19 @@ class NotificacionPopupController extends Controller
             'url_enlace.url'  => 'Ingrese una URL válida (ej: https://ejemplo.com).',
         ]);
 
+        $storage = app(PublicHtmlStorageService::class);
+
         $nombreImagen = null;
         if ($request->hasFile('imagen')) {
-            $file = $request->file('imagen');
-            $dirImagenes = public_path('uploads/popups/images');
-            if (!File::exists($dirImagenes)) {
-                File::makeDirectory($dirImagenes, 0775, true);
-            }
-            $extension = $file->getClientOriginalExtension() ?: 'png';
-            $nombreImagen = 'popup_' . date('Ymd_His') . '_' . Str::random(8) . '.' . strtolower($extension);
-            $file->move($dirImagenes, $nombreImagen);
+            $nombreImagen = $storage->storeUploadedFile($request->file('imagen'), 'uploads/popups/images', 'popup');
         }
 
         $nombreDocumento = null;
         $nombreDocOriginal = null;
         if ($request->hasFile('documento')) {
             $file = $request->file('documento');
-            $dirDocs = public_path('uploads/popups/documents');
-            if (!File::exists($dirDocs)) {
-                File::makeDirectory($dirDocs, 0775, true);
-            }
             $nombreDocOriginal = $file->getClientOriginalName();
-            $extension = $file->getClientOriginalExtension() ?: 'pdf';
-            $nombreDocumento = 'doc_' . date('Ymd_His') . '_' . Str::random(8) . '.' . strtolower($extension);
-            $file->move($dirDocs, $nombreDocumento);
+            $nombreDocumento = $storage->storeUploadedFile($file, 'uploads/popups/documents', 'doc');
         }
 
         $activo = $request->boolean('activo', true);
@@ -136,38 +126,31 @@ class NotificacionPopupController extends Controller
             'url_texto_boton'  => 'nullable|string|max:80',
         ]);
 
+        $storage = app(PublicHtmlStorageService::class);
+
         $nombreImagen = $popup->imagen;
         if ($request->hasFile('imagen')) {
-            // Eliminar imagen anterior si existía
-            if ($popup->imagen && File::exists(public_path('uploads/popups/images/' . $popup->imagen))) {
-                @File::delete(public_path('uploads/popups/images/' . $popup->imagen));
+            if ($popup->imagen) {
+                $storage->delete('uploads/popups/images/' . $popup->imagen);
+                if (File::exists(public_path('uploads/popups/images/' . $popup->imagen))) {
+                    @File::delete(public_path('uploads/popups/images/' . $popup->imagen));
+                }
             }
-            $file = $request->file('imagen');
-            $dirImagenes = public_path('uploads/popups/images');
-            if (!File::exists($dirImagenes)) {
-                File::makeDirectory($dirImagenes, 0775, true);
-            }
-            $extension = $file->getClientOriginalExtension() ?: 'png';
-            $nombreImagen = 'popup_' . date('Ymd_His') . '_' . Str::random(8) . '.' . strtolower($extension);
-            $file->move($dirImagenes, $nombreImagen);
+            $nombreImagen = $storage->storeUploadedFile($request->file('imagen'), 'uploads/popups/images', 'popup');
         }
 
         $nombreDocumento = $popup->documento;
         $nombreDocOriginal = $popup->documento_nombre_original;
         if ($request->hasFile('documento')) {
-            // Eliminar documento anterior si existía
-            if ($popup->documento && File::exists(public_path('uploads/popups/documents/' . $popup->documento))) {
-                @File::delete(public_path('uploads/popups/documents/' . $popup->documento));
+            if ($popup->documento) {
+                $storage->delete('uploads/popups/documents/' . $popup->documento);
+                if (File::exists(public_path('uploads/popups/documents/' . $popup->documento))) {
+                    @File::delete(public_path('uploads/popups/documents/' . $popup->documento));
+                }
             }
             $file = $request->file('documento');
-            $dirDocs = public_path('uploads/popups/documents');
-            if (!File::exists($dirDocs)) {
-                File::makeDirectory($dirDocs, 0775, true);
-            }
             $nombreDocOriginal = $file->getClientOriginalName();
-            $extension = $file->getClientOriginalExtension() ?: 'pdf';
-            $nombreDocumento = 'doc_' . date('Ymd_His') . '_' . Str::random(8) . '.' . strtolower($extension);
-            $file->move($dirDocs, $nombreDocumento);
+            $nombreDocumento = $storage->storeUploadedFile($file, 'uploads/popups/documents', 'doc');
         }
 
         $activo = $request->boolean('activo', false);
@@ -264,12 +247,20 @@ class NotificacionPopupController extends Controller
     {
         $popup = NotificacionPopup::findOrFail($id);
 
-        if ($popup->imagen && File::exists(public_path('uploads/popups/images/' . $popup->imagen))) {
-            @File::delete(public_path('uploads/popups/images/' . $popup->imagen));
+        $storage = app(PublicHtmlStorageService::class);
+
+        if ($popup->imagen) {
+            $storage->delete('uploads/popups/images/' . $popup->imagen);
+            if (File::exists(public_path('uploads/popups/images/' . $popup->imagen))) {
+                @File::delete(public_path('uploads/popups/images/' . $popup->imagen));
+            }
         }
 
-        if ($popup->documento && File::exists(public_path('uploads/popups/documents/' . $popup->documento))) {
-            @File::delete(public_path('uploads/popups/documents/' . $popup->documento));
+        if ($popup->documento) {
+            $storage->delete('uploads/popups/documents/' . $popup->documento);
+            if (File::exists(public_path('uploads/popups/documents/' . $popup->documento))) {
+                @File::delete(public_path('uploads/popups/documents/' . $popup->documento));
+            }
         }
 
         $popup->delete();

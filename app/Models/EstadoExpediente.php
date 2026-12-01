@@ -12,27 +12,30 @@ class EstadoExpediente extends Model
     protected $table = "estado_expedientes";
 
     protected $fillable = [
-    'id',
-    'radicado',
-    'ni',
-    'cedula_procesado',
-    'nombre_procesado',
-    'delito',
-    'sede',
-    'almacenado_en',
-    'no_caja',
-    'cuadernos',
-    'folios',
-    'tipo_expediente',
-    'fecha_digitalizado',
-    'asunto_archivo',
-    'fecha_archivo',
-    'observaciones',
-    'estado',
-    'creado_por',
-    'expediente_padre_id',
-    'fecha_unificacion',
-    'unificado_por'
+        'id',
+        'radicado',
+        'ni',
+        'cedula_procesado',
+        'nombre_procesado',
+        'delito',
+        'sede',
+        'almacenado_en',
+        'no_caja',
+        'cuadernos',
+        'folios',
+        'tipo_expediente',
+        'fecha_digitalizado',
+        'asunto_archivo',
+        'fecha_archivo',
+        'observaciones',
+        'estado',
+        'creado_por',
+        'creado_por_id',
+        'editado_por',
+        'editado_por_id',
+        'expediente_padre_id',
+        'fecha_unificacion',
+        'unificado_por'
     ];
 
     protected static function booted()
@@ -206,6 +209,64 @@ class EstadoExpediente extends Model
     public function expedientesUnificados()
     {
         return $this->hasMany(EstadoExpediente::class, 'expediente_padre_id');
+    }
+
+    /**
+     * Historial de auditoría y trazabilidad de cambios del expediente.
+     */
+    public function auditorias(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(EstadoExpedienteAuditoria::class, 'expediente_id')->latest();
+    }
+
+    /**
+     * Usuario que creó el expediente originalmente.
+     */
+    public function creador(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creado_por_id');
+    }
+
+    /**
+     * Usuario que realizó la última edición del expediente.
+     */
+    public function editor(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'editado_por_id');
+    }
+
+    /**
+     * Registra un evento de auditoría de forma segura y estructurada.
+     */
+    public function registrarAuditoria(string $accion, array $cambios = [], $user = null, $request = null): ?EstadoExpedienteAuditoria
+    {
+        if (! class_exists(EstadoExpedienteAuditoria::class)) {
+            return null;
+        }
+
+        try {
+            $currentUser = $user ?? auth()->user();
+            $currentRequest = $request ?? (request() instanceof \Illuminate\Http\Request ? request() : null);
+
+            $nombre = 'SISTEMA';
+            if ($currentUser) {
+                $nombreCompleto = trim(($currentUser->name ?? '') . ' ' . ($currentUser->lastname ?? ''));
+                $nombre = !empty($nombreCompleto) ? $nombreCompleto : ($currentUser->email ?? 'SISTEMA');
+            }
+
+            return $this->auditorias()->create([
+                'radicado'       => $this->radicado,
+                'accion'         => strtoupper($accion),
+                'user_id'        => $currentUser?->id,
+                'usuario_nombre' => $nombre,
+                'cambios'        => !empty($cambios) ? $cambios : null,
+                'ip'             => $currentRequest?->ip(),
+                'user_agent'     => $currentRequest ? substr((string)$currentRequest->userAgent(), 0, 500) : null,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('No se pudo registrar la auditoría del expediente: ' . $e->getMessage());
+            return null;
+        }
     }
 
     public static function Delitos()

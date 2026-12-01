@@ -43,9 +43,7 @@ class LoginController extends Controller
     {
         AuthDiagnosticLogger::logPageView($request, 'login');
 
-        // Genera el captcha sincronizado en la misma sesión HTTP sin peticiones secundarias
-        $captchaData = app('captcha')->create('default', true);
-        $captchaImage = $captchaData['img'] ?? null;
+        $captchaImage = null;
 
         return response()
             ->view('auth.login', ['captchaImage' => $captchaImage])
@@ -73,6 +71,7 @@ class LoginController extends Controller
     {
         if ($request->hasSession()) {
             $request->session()->forget('url.intended');
+            $request->session()->put('last_user_activity_time', time());
         }
 
         if (RoleHome::requiresPasswordChange($user)) {

@@ -79,9 +79,13 @@ $isResetActive = session('status') || session('success_swal') || session('error_
         justify-content: center;
         align-items: center;
         padding: 20px 16px;
-        z-index: 9999;
+        z-index: 100;
         background-color: var(--bg-page);
         overflow-y: auto;
+    }
+
+    .swal2-container {
+        z-index: 20000 !important;
     }
 
     /* Tarjeta Principal Institucional (Sin Degradados) */
@@ -855,51 +859,8 @@ $isResetActive = session('status') || session('success_swal') || session('error_
                             @endif
                         </div>
 
-                        <!-- Captcha Mews Seguro -->
-                        <div class="captcha-card">
-                            <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-body); margin-bottom: 8px;">
-                                <i class="fas fa-shield-alt" style="color: var(--brand-primary); margin-right: 4px;"></i>
-                                Código de Verificación de Seguridad:
-                            </label>
-
-                            <div class="captcha-row">
-                                <div class="captcha-display" title="Código captcha">
-                                    <span class="captcha-img-span">
-                                        @if(!empty($captchaImage))
-                                            <img src="{{ $captchaImage }}" alt="Código de verificación Captcha">
-                                        @else
-                                            {!! captcha_img('default') !!}
-                                        @endif
-                                    </span>
-                                </div>
-                                <button type="button" 
-                                        class="btn-reload-captcha-2026 btn-reload-trigger" 
-                                        id="reloadCaptcha" 
-                                        title="Generar nuevo código de verificación"
-                                        aria-label="Actualizar código captcha">
-                                    <i class="fas fa-sync-alt"></i>
-                                </button>
-                            </div>
-
-                            <input id="captcha" 
-                                   type="text" 
-                                   name="captcha" 
-                                   placeholder="Digite el código aquí" 
-                                   class="form-control-2026 input-captcha-2026 @if(!$isResetActive && $errors->has('captcha')) is-invalid @endif" 
-                                   required 
-                                   autocomplete="off"
-                                   autocapitalize="none"
-                                   autocorrect="off"
-                                   spellcheck="false"
-                                   maxlength="10">
-
-                            @if (!$isResetActive && $errors->has('captcha'))
-                                <div class="form-error-inline">
-                                    <i class="fas fa-exclamation-circle"></i>
-                                    <span>{{ $errors->first('captcha') }}</span>
-                                </div>
-                            @endif
-                        </div>
+                        <!-- Google reCAPTCHA v3 -->
+                        @recaptchaV3('login', 'formLogin')
 
                         <!-- Fila de Opciones: Recordar Sesión & Olvido -->
                         <div class="login-options-row">
@@ -933,6 +894,16 @@ $isResetActive = session('status') || session('success_swal') || session('error_
                         <i class="fas fa-info-circle"></i>
                         <p>Si la cuenta se encuentra registrada y activa, se enviará de inmediato un enlace seguro con vigencia temporal a su buzón institucional.</p>
                     </div>
+
+                    @if(session('success_swal') || session('status'))
+                        <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; margin-bottom: 18px; color: #166534; font-size: 12.5px; line-height: 1.5;" role="alert">
+                            <i class="fas fa-envelope-open-text" style="color: #16a34a; font-size: 17px; margin-top: 2px; flex-shrink: 0;"></i>
+                            <div>
+                                <strong>{{ session('success_swal') ?? session('status') }}</strong><br>
+                                <span>Si no logra visualizar el correo en su bandeja de entrada, por favor revise las carpetas de <strong>Spam</strong>, <strong>Correo no deseado</strong> u <strong>Otros</strong>.</span>
+                            </div>
+                        </div>
+                    @endif
 
                     <form id="formResetPassword" method="POST" action="{{ route('password.email', [], false) }}" novalidate>
                         @csrf
@@ -968,51 +939,8 @@ $isResetActive = session('status') || session('success_swal') || session('error_
                             @endif
                         </div>
 
-                        <!-- Captcha Mews Sincronizado -->
-                        <div class="captcha-card">
-                            <label style="display: block; font-size: 12px; font-weight: 600; color: var(--text-body); margin-bottom: 8px;">
-                                <i class="fas fa-shield-alt" style="color: var(--brand-primary); margin-right: 4px;"></i>
-                                Código de Verificación de Seguridad:
-                            </label>
-
-                            <div class="captcha-row">
-                                <div class="captcha-display" title="Código captcha">
-                                    <span class="captcha-img-span">
-                                        @if(!empty($captchaImage))
-                                            <img src="{{ $captchaImage }}" alt="Código de verificación Captcha">
-                                        @else
-                                            {!! captcha_img('default') !!}
-                                        @endif
-                                    </span>
-                                </div>
-                                <button type="button" 
-                                        class="btn-reload-captcha-2026 btn-reload-trigger" 
-                                        id="reloadCaptchaReset" 
-                                        title="Generar nuevo código de verificación"
-                                        aria-label="Actualizar código captcha">
-                                    <i class="fas fa-sync-alt"></i>
-                                </button>
-                            </div>
-
-                            <input id="reset_captcha" 
-                                   type="text" 
-                                   name="captcha" 
-                                   placeholder="Digite el código aquí" 
-                                   class="form-control-2026 input-captcha-2026 @if($isResetActive && $errors->has('captcha')) is-invalid @endif" 
-                                   required 
-                                   autocomplete="off"
-                                   autocapitalize="none"
-                                   autocorrect="off"
-                                   spellcheck="false"
-                                   maxlength="10">
-
-                            @if ($isResetActive && $errors->has('captcha'))
-                                <div class="form-error-inline">
-                                    <i class="fas fa-exclamation-circle"></i>
-                                    <span>{{ $errors->first('captcha') }}</span>
-                                </div>
-                            @endif
-                        </div>
+                        <!-- Google reCAPTCHA v3 -->
+                        @recaptchaV3('password_reset', 'formResetPassword')
 
                         <!-- Botón Enviar Enlace -->
                         <button type="submit" id="btnSubmitReset" class="btn-auth-primary">
@@ -1305,25 +1233,31 @@ $isResetActive = session('status') || session('success_swal') || session('error_
 @if(session('success_swal') || session('status'))
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            var mensajeEnvio = @json(session('success_swal') ?? session('status'));
             Swal.fire({
                 icon: 'success',
-                title: '¡Correo Enviado con Éxito!',
+                title: '¡Correo de Recuperación Enviado!',
                 html: `
                     <div style="font-size: 14px; color: #1e293b; line-height: 1.6; text-align: center; padding: 5px 0;">
                         <p style="margin-bottom: 12px; font-weight: 600; color: #004182;">
-                            {{ session('success_swal') ?? session('status') }}
+                            ${mensajeEnvio}
                         </p>
-                        <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #166534; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left;">
-                            <i class="fas fa-check-circle" style="color: #16a34a; font-size: 18px; flex-shrink: 0;"></i>
-                            <span>Hemos enviado las instrucciones para restablecer su contraseña. Revise su bandeja de entrada o la carpeta de spam.</span>
+                        <div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #166534; display: flex; align-items: flex-start; gap: 10px; text-align: left; margin-bottom: 10px;">
+                            <i class="fas fa-check-circle" style="color: #16a34a; font-size: 18px; margin-top: 2px; flex-shrink: 0;"></i>
+                            <span>Hemos enviado las instrucciones y el enlace temporal para restablecer su contraseña a su correo electrónico.</span>
+                        </div>
+                        <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #92400e; display: flex; align-items: flex-start; gap: 10px; text-align: left;">
+                            <i class="fas fa-exclamation-triangle" style="color: #d97706; font-size: 18px; margin-top: 2px; flex-shrink: 0;"></i>
+                            <span><strong>¿No encuentra el correo?</strong> En caso de no lograr verlo en su Bandeja de Entrada en los próximos minutos, por favor revise su carpeta de <strong>Spam</strong>, <strong>Correo no deseado</strong>, <strong>Otros</strong> o <strong>Promociones</strong>.</span>
                         </div>
                     </div>
                 `,
                 confirmButtonText: '<i class="fas fa-sign-in-alt" style="margin-right: 6px;"></i> Iniciar Sesión',
                 confirmButtonColor: '#004182',
                 showCancelButton: true,
-                cancelButtonText: 'Permanecer aquí',
-                cancelButtonColor: '#64748b'
+                cancelButtonText: 'Entendido',
+                cancelButtonColor: '#64748b',
+                allowOutsideClick: false
             }).then(function (result) {
                 if (result.isConfirmed) {
                     var tabLogin = document.getElementById('tabLogin');

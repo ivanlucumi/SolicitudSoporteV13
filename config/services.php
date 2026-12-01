@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'recaptcha_v3' => [
+        'site_key'    => env('RECAPTCHA_V3_SITE_KEY', ''),
+        'secret_key'  => env('RECAPTCHA_V3_SECRET_KEY', ''),
+        'min_score'   => (float) env('RECAPTCHA_V3_MIN_SCORE', 0.5),
+        'enabled'     => filter_var(env('RECAPTCHA_V3_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'force_local' => filter_var(env('RECAPTCHA_V3_FORCE_LOCAL', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];
