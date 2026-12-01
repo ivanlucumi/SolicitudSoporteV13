@@ -26,16 +26,16 @@ class TraitData extends \Google\Model
    * @var string
    */
   public $commitTime;
+  protected $jsonTraitType = JsonTrait::class;
+  protected $jsonTraitDataType = '';
   /**
-   * Optional in write requests (e.g. ReportStateAndNotification). If set,
-   * represents the provider version timestamp of the existing trait in the
-   * database. The server will perform optimistic locking validation if this
-   * field is present and the experiment is enabled. It will not be persisted to
-   * the database.
+   * The custom timestamp supplied by the provider during a
+   * ReportStateAndNotification update (if provided). This field is returned as
+   * part of the `QueryResponse`.
    *
    * @var string
    */
-  public $providerVersionTime;
+  public $providerUpdateTime;
   /**
    * The Provider Home API trait payload.
    *
@@ -61,24 +61,38 @@ class TraitData extends \Google\Model
     return $this->commitTime;
   }
   /**
-   * Optional in write requests (e.g. ReportStateAndNotification). If set,
-   * represents the provider version timestamp of the existing trait in the
-   * database. The server will perform optimistic locking validation if this
-   * field is present and the experiment is enabled. It will not be persisted to
-   * the database.
+   * Contains the dynamic JSON trait payload.
    *
-   * @param string $providerVersionTime
+   * @param JsonTrait $jsonTrait
    */
-  public function setProviderVersionTime($providerVersionTime)
+  public function setJsonTrait(JsonTrait $jsonTrait)
   {
-    $this->providerVersionTime = $providerVersionTime;
+    $this->jsonTrait = $jsonTrait;
+  }
+  /**
+   * @return JsonTrait
+   */
+  public function getJsonTrait()
+  {
+    return $this->jsonTrait;
+  }
+  /**
+   * The custom timestamp supplied by the provider during a
+   * ReportStateAndNotification update (if provided). This field is returned as
+   * part of the `QueryResponse`.
+   *
+   * @param string $providerUpdateTime
+   */
+  public function setProviderUpdateTime($providerUpdateTime)
+  {
+    $this->providerUpdateTime = $providerUpdateTime;
   }
   /**
    * @return string
    */
-  public function getProviderVersionTime()
+  public function getProviderUpdateTime()
   {
-    return $this->providerVersionTime;
+    return $this->providerUpdateTime;
   }
   /**
    * The Provider Home API trait payload.

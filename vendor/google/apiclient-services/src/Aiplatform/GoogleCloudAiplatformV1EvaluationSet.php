@@ -34,12 +34,26 @@ class GoogleCloudAiplatformV1EvaluationSet extends \Google\Collection
    * @var string
    */
   public $displayName;
+  protected $encryptionSpecType = GoogleCloudAiplatformV1EncryptionSpec::class;
+  protected $encryptionSpecDataType = '';
   /**
    * Required. The EvaluationItems that are part of this dataset.
    *
    * @var string[]
    */
   public $evaluationItems;
+  /**
+   * Optional. The labels with user-defined metadata to organize your
+   * EvaluationSets. An EvaluationSet can have at most 64 labels. Label keys
+   * must be 1 to 63 characters (Unicode code points) long and must start with a
+   * lowercase letter. Label values can be empty and can be at most 63
+   * characters long. Keys and values can each be at most 128 bytes when encoded
+   * in UTF-8, and can only contain lowercase letters, numeric characters,
+   * underscores and dashes. International characters are allowed.
+   *
+   * @var string[]
+   */
+  public $labels;
   /**
    * Optional. Metadata for the EvaluationSet.
    *
@@ -111,6 +125,23 @@ class GoogleCloudAiplatformV1EvaluationSet extends \Google\Collection
     return $this->displayName;
   }
   /**
+   * Optional. Customer-managed encryption key spec for this EvaluationSet. If
+   * set, this EvaluationSet and its sub-resources will be secured by this key.
+   *
+   * @param GoogleCloudAiplatformV1EncryptionSpec $encryptionSpec
+   */
+  public function setEncryptionSpec(GoogleCloudAiplatformV1EncryptionSpec $encryptionSpec)
+  {
+    $this->encryptionSpec = $encryptionSpec;
+  }
+  /**
+   * @return GoogleCloudAiplatformV1EncryptionSpec
+   */
+  public function getEncryptionSpec()
+  {
+    return $this->encryptionSpec;
+  }
+  /**
    * Required. The EvaluationItems that are part of this dataset.
    *
    * @param string[] $evaluationItems
@@ -125,6 +156,28 @@ class GoogleCloudAiplatformV1EvaluationSet extends \Google\Collection
   public function getEvaluationItems()
   {
     return $this->evaluationItems;
+  }
+  /**
+   * Optional. The labels with user-defined metadata to organize your
+   * EvaluationSets. An EvaluationSet can have at most 64 labels. Label keys
+   * must be 1 to 63 characters (Unicode code points) long and must start with a
+   * lowercase letter. Label values can be empty and can be at most 63
+   * characters long. Keys and values can each be at most 128 bytes when encoded
+   * in UTF-8, and can only contain lowercase letters, numeric characters,
+   * underscores and dashes. International characters are allowed.
+   *
+   * @param string[] $labels
+   */
+  public function setLabels($labels)
+  {
+    $this->labels = $labels;
+  }
+  /**
+   * @return string[]
+   */
+  public function getLabels()
+  {
+    return $this->labels;
   }
   /**
    * Optional. Metadata for the EvaluationSet.

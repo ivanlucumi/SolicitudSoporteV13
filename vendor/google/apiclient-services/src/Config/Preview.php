@@ -132,10 +132,10 @@ class Preview extends \Google\Collection
    */
   public $createTime;
   /**
-   * Optional. Optional deployment reference. If specified, the preview will be
-   * performed using the provided deployment's current state and use any
-   * relevant fields from the deployment unless explicitly specified in the
-   * preview create request.
+   * Optional. Deployment reference. If specified, the preview will be performed
+   * using the provided deployment's current state and use any relevant fields
+   * from the deployment unless explicitly specified in the preview create
+   * request.
    *
    * @var string
    */
@@ -147,9 +147,8 @@ class Preview extends \Google\Collection
    */
   public $errorCode;
   /**
-   * Output only. Link to tf-error.ndjson file, which contains the full list of
-   * the errors encountered during a Terraform preview. Format:
-   * `gs://{bucket}/{object}`.
+   * Output only. Link to the error log file, which contains the full list of
+   * the errors encountered during a preview. Format: `gs://{bucket}/{object}`.
    *
    * @var string
    */
@@ -303,10 +302,10 @@ class Preview extends \Google\Collection
     return $this->createTime;
   }
   /**
-   * Optional. Optional deployment reference. If specified, the preview will be
-   * performed using the provided deployment's current state and use any
-   * relevant fields from the deployment unless explicitly specified in the
-   * preview create request.
+   * Optional. Deployment reference. If specified, the preview will be performed
+   * using the provided deployment's current state and use any relevant fields
+   * from the deployment unless explicitly specified in the preview create
+   * request.
    *
    * @param string $deployment
    */
@@ -343,9 +342,8 @@ class Preview extends \Google\Collection
     return $this->errorCode;
   }
   /**
-   * Output only. Link to tf-error.ndjson file, which contains the full list of
-   * the errors encountered during a Terraform preview. Format:
-   * `gs://{bucket}/{object}`.
+   * Output only. Link to the error log file, which contains the full list of
+   * the errors encountered during a preview. Format: `gs://{bucket}/{object}`.
    *
    * @param string $errorLogs
    */

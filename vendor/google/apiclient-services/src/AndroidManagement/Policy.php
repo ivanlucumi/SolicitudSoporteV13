@@ -96,6 +96,22 @@ class Policy extends \Google\Collection
    */
   public const AUTOFILL_POLICY_AUTOFILL_DISABLED = 'AUTOFILL_DISABLED';
   /**
+   * Unspecified. Defaults to BACKUP_SERVICE_DISABLED.
+   */
+  public const BACKUP_SERVICE_BACKUP_SERVICE_UNSPECIFIED = 'BACKUP_SERVICE_UNSPECIFIED';
+  /**
+   * Backup service is disabled. The user is not allowed to change this setting.
+   * A NonComplianceDetail with API_LEVEL is reported if the Android version is
+   * less than 8 on a fully managed device.
+   */
+  public const BACKUP_SERVICE_BACKUP_SERVICE_DISABLED = 'BACKUP_SERVICE_DISABLED';
+  /**
+   * The user can enable or disable the backup service. A NonComplianceDetail
+   * with API_LEVEL is reported if the Android version is less than 8 on a fully
+   * managed device.
+   */
+  public const BACKUP_SERVICE_BACKUP_SERVICE_USER_CHOICE = 'BACKUP_SERVICE_USER_CHOICE';
+  /**
    * If camera_disabled is true, this is equivalent to CAMERA_ACCESS_DISABLED.
    * Otherwise, this is equivalent to CAMERA_ACCESS_USER_CHOICE.
    */
@@ -141,6 +157,11 @@ class Policy extends \Google\Collection
    * providers.
    */
   public const CREDENTIAL_PROVIDER_POLICY_DEFAULT_CREDENTIAL_PROVIDER_DEFAULT_DISALLOWED_EXCEPT_SYSTEM = 'CREDENTIAL_PROVIDER_DEFAULT_DISALLOWED_EXCEPT_SYSTEM';
+  /**
+   * Apps with credentialProviderPolicy unspecified are allowed to act as a
+   * credential provider.
+   */
+  public const CREDENTIAL_PROVIDER_POLICY_DEFAULT_CREDENTIAL_PROVIDER_DEFAULT_ALLOWED = 'CREDENTIAL_PROVIDER_DEFAULT_ALLOWED';
   /**
    * Policy not specified. If no policy is specified for a permission at any
    * level, then the PROMPT behavior is used by default.
@@ -408,6 +429,13 @@ class Policy extends \Google\Collection
    */
   public $autofillPolicy;
   /**
+   * Optional. Controls whether the backup service is disabled. Supported only
+   * on fully managed devices running Android 8 and above.
+   *
+   * @var string
+   */
+  public $backupService;
+  /**
    * This field has no effect.
    *
    * @deprecated
@@ -485,6 +513,8 @@ class Policy extends \Google\Collection
    * @var bool
    */
   public $credentialsConfigDisabled;
+  protected $crossDevicePoliciesType = CrossDevicePolicies::class;
+  protected $crossDevicePoliciesDataType = '';
   protected $crossProfilePoliciesType = CrossProfilePolicies::class;
   protected $crossProfilePoliciesDataType = '';
   /**
@@ -514,6 +544,8 @@ class Policy extends \Google\Collection
   protected $deviceOwnerLockScreenInfoDataType = '';
   protected $deviceRadioStateType = DeviceRadioState::class;
   protected $deviceRadioStateDataType = '';
+  protected $deviceWidePoliciesType = DeviceWidePolicies::class;
+  protected $deviceWidePoliciesDataType = '';
   protected $displaySettingsType = DisplaySettings::class;
   protected $displaySettingsDataType = '';
   /**
@@ -620,7 +652,9 @@ class Policy extends \Google\Collection
    */
   public $microphoneAccess;
   /**
-   * The minimum allowed Android API level.
+   * The minimum allowed Android API level. A NonComplianceDetail with
+   * OS_NOT_PERMITTED is reported if the Android API level of the device is
+   * lower than this value.
    *
    * @var int
    */
@@ -839,6 +873,8 @@ class Policy extends \Google\Collection
    * @var bool
    */
   public $tetheringConfigDisabled;
+  protected $unifiedUpdatePolicyType = UnifiedUpdatePolicy::class;
+  protected $unifiedUpdatePolicyDataType = '';
   /**
    * Whether user uninstallation of applications is disabled. This prevents apps
    * from being uninstalled, even those removed using applications
@@ -975,7 +1011,8 @@ class Policy extends \Google\Collection
     return $this->adjustVolumeDisabled;
   }
   /**
-   * Advanced security settings. In most cases, setting these is not needed.
+   * Optional. Advanced security settings. In most cases, setting these is not
+   * needed.
    *
    * @param AdvancedSecurityOverrides $advancedSecurityOverrides
    */
@@ -1168,6 +1205,26 @@ class Policy extends \Google\Collection
     return $this->autofillPolicy;
   }
   /**
+   * Optional. Controls whether the backup service is disabled. Supported only
+   * on fully managed devices running Android 8 and above.
+   *
+   * Accepted values: BACKUP_SERVICE_UNSPECIFIED, BACKUP_SERVICE_DISABLED,
+   * BACKUP_SERVICE_USER_CHOICE
+   *
+   * @param self::BACKUP_SERVICE_* $backupService
+   */
+  public function setBackupService($backupService)
+  {
+    $this->backupService = $backupService;
+  }
+  /**
+   * @return self::BACKUP_SERVICE_*
+   */
+  public function getBackupService()
+  {
+    return $this->backupService;
+  }
+  /**
    * This field has no effect.
    *
    * @deprecated
@@ -1358,7 +1415,8 @@ class Policy extends \Google\Collection
    *
    * Accepted values: CREDENTIAL_PROVIDER_POLICY_DEFAULT_UNSPECIFIED,
    * CREDENTIAL_PROVIDER_DEFAULT_DISALLOWED,
-   * CREDENTIAL_PROVIDER_DEFAULT_DISALLOWED_EXCEPT_SYSTEM
+   * CREDENTIAL_PROVIDER_DEFAULT_DISALLOWED_EXCEPT_SYSTEM,
+   * CREDENTIAL_PROVIDER_DEFAULT_ALLOWED
    *
    * @param self::CREDENTIAL_PROVIDER_POLICY_DEFAULT_* $credentialProviderPolicyDefault
    */
@@ -1390,7 +1448,23 @@ class Policy extends \Google\Collection
     return $this->credentialsConfigDisabled;
   }
   /**
-   * Cross-profile policies applied on the device.
+   * Optional. Policies controlling cross-device communication.
+   *
+   * @param CrossDevicePolicies $crossDevicePolicies
+   */
+  public function setCrossDevicePolicies(CrossDevicePolicies $crossDevicePolicies)
+  {
+    $this->crossDevicePolicies = $crossDevicePolicies;
+  }
+  /**
+   * @return CrossDevicePolicies
+   */
+  public function getCrossDevicePolicies()
+  {
+    return $this->crossDevicePolicies;
+  }
+  /**
+   * Optional. Cross-profile policies applied on the device.
    *
    * @param CrossProfilePolicies $crossProfilePolicies
    */
@@ -1483,8 +1557,8 @@ class Policy extends \Google\Collection
     return $this->defaultPermissionPolicy;
   }
   /**
-   * Covers controls for device connectivity such as Wi-Fi, USB data access,
-   * keyboard/mouse connections, and more.
+   * Optional. Covers controls for device connectivity such as Wi-Fi, USB data
+   * access, keyboard/mouse connections, and more.
    *
    * @param DeviceConnectivityManagement $deviceConnectivityManagement
    */
@@ -1500,7 +1574,7 @@ class Policy extends \Google\Collection
     return $this->deviceConnectivityManagement;
   }
   /**
-   * The device owner information to be shown on the lock screen.
+   * Optional. The device owner information to be shown on the lock screen.
    *
    * @param UserFacingMessage $deviceOwnerLockScreenInfo
    */
@@ -1516,7 +1590,8 @@ class Policy extends \Google\Collection
     return $this->deviceOwnerLockScreenInfo;
   }
   /**
-   * Covers controls for radio state such as Wi-Fi, bluetooth, and more.
+   * Optional. Covers controls for radio state such as Wi-Fi, bluetooth, and
+   * more.
    *
    * @param DeviceRadioState $deviceRadioState
    */
@@ -1530,6 +1605,22 @@ class Policy extends \Google\Collection
   public function getDeviceRadioState()
   {
     return $this->deviceRadioState;
+  }
+  /**
+   * Optional. Policies controlling the device on company-owned devices.
+   *
+   * @param DeviceWidePolicies $deviceWidePolicies
+   */
+  public function setDeviceWidePolicies(DeviceWidePolicies $deviceWidePolicies)
+  {
+    $this->deviceWidePolicies = $deviceWidePolicies;
+  }
+  /**
+   * @return DeviceWidePolicies
+   */
+  public function getDeviceWidePolicies()
+  {
+    return $this->deviceWidePolicies;
   }
   /**
    * Optional. Controls for the display settings.
@@ -1745,9 +1836,9 @@ class Policy extends \Google\Collection
     return $this->kioskCustomLauncherEnabled;
   }
   /**
-   * Settings controlling the behavior of a device in kiosk mode. To enable
-   * kiosk mode, set kioskCustomLauncherEnabled to true or specify an app in the
-   * policy with installType KIOSK.
+   * Optional. Settings controlling the behavior of a device in kiosk mode. To
+   * enable kiosk mode, set kioskCustomLauncherEnabled to true or specify an app
+   * in the policy with the KIOSK role.
    *
    * @param KioskCustomization $kioskCustomization
    */
@@ -1838,7 +1929,9 @@ class Policy extends \Google\Collection
     return $this->microphoneAccess;
   }
   /**
-   * The minimum allowed Android API level.
+   * The minimum allowed Android API level. A NonComplianceDetail with
+   * OS_NOT_PERMITTED is reported if the Android API level of the device is
+   * lower than this value.
    *
    * @param int $minimumApiLevel
    */
@@ -2029,9 +2122,9 @@ class Policy extends \Google\Collection
     return $this->outgoingCallsDisabled;
   }
   /**
-   * Password requirement policies. Different policies can be set for work
-   * profile or fully managed devices by setting the password_scope field in the
-   * policy.
+   * Optional. Password requirement policies. Different policies can be set for
+   * work profile or fully managed devices by setting the password_scope field
+   * in the policy.
    *
    * @param PasswordRequirements[] $passwordPolicies
    */
@@ -2514,7 +2607,9 @@ class Policy extends \Google\Collection
    * Mainline updates) are automatically downloaded and require a device reboot
    * to be installed. Refer to the mainline section in Manage system updates
    * (https://developer.android.com/work/dpc/system-updates#mainline) for
-   * further details.
+   * further details.If this policy is set, it takes precedence over
+   * unifiedUpdatePolicy for OEM OS updates. For more information, see
+   * unifiedUpdatePolicy.
    *
    * @param SystemUpdate $systemUpdate
    */
@@ -2548,6 +2643,29 @@ class Policy extends \Google\Collection
   public function getTetheringConfigDisabled()
   {
     return $this->tetheringConfigDisabled;
+  }
+  /**
+   * Optional. The Unified Update Control policy, for controlling updates of
+   * software components on the device. Supported only on company-owned
+   * devices.The targets OS_UPDATE_WITH_API_LEVEL_CHANGE and
+   * OS_UPDATE_WITHOUT_API_LEVEL_CHANGE are supported only on devices where the
+   * OEM has integrated with Unified Update Controls, and are ignored otherwise.
+   * If systemUpdate is set, then that policy takes precedence and the targets
+   * OS_UPDATE_WITH_API_LEVEL_CHANGE and OS_UPDATE_WITHOUT_API_LEVEL_CHANGE are
+   * ignored here.
+   *
+   * @param UnifiedUpdatePolicy $unifiedUpdatePolicy
+   */
+  public function setUnifiedUpdatePolicy(UnifiedUpdatePolicy $unifiedUpdatePolicy)
+  {
+    $this->unifiedUpdatePolicy = $unifiedUpdatePolicy;
+  }
+  /**
+   * @return UnifiedUpdatePolicy
+   */
+  public function getUnifiedUpdatePolicy()
+  {
+    return $this->unifiedUpdatePolicy;
   }
   /**
    * Whether user uninstallation of applications is disabled. This prevents apps
@@ -2589,7 +2707,7 @@ class Policy extends \Google\Collection
     return $this->unmuteMicrophoneDisabled;
   }
   /**
-   * Configuration of device activity logging.
+   * Optional. Configuration of device activity logging.
    *
    * @param UsageLog $usageLog
    */

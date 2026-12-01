@@ -20,37 +20,39 @@ namespace Google\Service\Aiplatform;
 class GoogleCloudAiplatformV1AgentTool extends \Google\Model
 {
   /**
-   * Optional. The headers for the MCP server, such as for authentication. Only
-   * applicable when `type` is `mcp_server`.
+   * Optional. Not used; the tool is resolved from `name` via Agent Registry.
    *
    * @var string[]
    */
   public $headers;
   /**
-   * Optional. The name of the MCP server. Only applicable when `type` is
-   * `mcp_server`.
+   * Optional. The tool's Google Cloud resource name, used to resolve the tool.
+   * Applicable when `type` is `mcp_server` or `endpoint` (a tool registered in
+   * Agent Registry), for example
+   * `projects/{project}/locations/{location}/.../mcpServers/{id}` or
+   * `projects/{project}/locations/{location}/.../endpoints/{id}`.
    *
    * @var string
    */
   public $name;
   /**
-   * Required. The type of the tool. Supported types: * `code_execution` *
-   * `filesystem` * `google_search` * `mcp_server` * `url_context`
+   * Required. The type of the tool. Supported types: * `audio_generation` *
+   * `endpoint` * `google_search` * `image_generation` * `mcp_server` *
+   * `speech_generation` * `url_context` * `video_generation`
    *
    * @var string
    */
   public $type;
   /**
-   * Optional. The URL for the MCP server endpoint. Only applicable when `type`
-   * is `mcp_server`.
+   * Optional. The runtime reference is resolved from `name` via Agent Registry
+   * (`GetMcpServer` / `GetEndpoint`), so this is not required.
    *
    * @var string
    */
   public $url;
 
   /**
-   * Optional. The headers for the MCP server, such as for authentication. Only
-   * applicable when `type` is `mcp_server`.
+   * Optional. Not used; the tool is resolved from `name` via Agent Registry.
    *
    * @param string[] $headers
    */
@@ -66,8 +68,11 @@ class GoogleCloudAiplatformV1AgentTool extends \Google\Model
     return $this->headers;
   }
   /**
-   * Optional. The name of the MCP server. Only applicable when `type` is
-   * `mcp_server`.
+   * Optional. The tool's Google Cloud resource name, used to resolve the tool.
+   * Applicable when `type` is `mcp_server` or `endpoint` (a tool registered in
+   * Agent Registry), for example
+   * `projects/{project}/locations/{location}/.../mcpServers/{id}` or
+   * `projects/{project}/locations/{location}/.../endpoints/{id}`.
    *
    * @param string $name
    */
@@ -83,8 +88,9 @@ class GoogleCloudAiplatformV1AgentTool extends \Google\Model
     return $this->name;
   }
   /**
-   * Required. The type of the tool. Supported types: * `code_execution` *
-   * `filesystem` * `google_search` * `mcp_server` * `url_context`
+   * Required. The type of the tool. Supported types: * `audio_generation` *
+   * `endpoint` * `google_search` * `image_generation` * `mcp_server` *
+   * `speech_generation` * `url_context` * `video_generation`
    *
    * @param string $type
    */
@@ -100,8 +106,8 @@ class GoogleCloudAiplatformV1AgentTool extends \Google\Model
     return $this->type;
   }
   /**
-   * Optional. The URL for the MCP server endpoint. Only applicable when `type`
-   * is `mcp_server`.
+   * Optional. The runtime reference is resolved from `name` via Agent Registry
+   * (`GetMcpServer` / `GetEndpoint`), so this is not required.
    *
    * @param string $url
    */

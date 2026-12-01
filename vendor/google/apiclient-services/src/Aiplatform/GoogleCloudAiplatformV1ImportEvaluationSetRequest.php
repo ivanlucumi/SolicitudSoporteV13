@@ -33,6 +33,8 @@ class GoogleCloudAiplatformV1ImportEvaluationSetRequest extends \Google\Model
   protected $gcsSourceDataType = '';
   protected $inlineSourceType = GoogleCloudAiplatformV1ImportEvaluationSetRequestInlineSource::class;
   protected $inlineSourceDataType = '';
+  protected $interactionsSourceType = GoogleCloudAiplatformV1ImportEvaluationSetRequestInteractionsSource::class;
+  protected $interactionsSourceDataType = '';
 
   /**
    * Source for loading Agent Engine sessions.
@@ -101,8 +103,9 @@ class GoogleCloudAiplatformV1ImportEvaluationSetRequest extends \Google\Model
     return $this->evaluationSet;
   }
   /**
-   * Required. The Cloud Storage location where the resulting EvaluationItem
-   * payloads will be stored.
+   * Optional. The Cloud Storage location where the resulting EvaluationItem
+   * payloads will be stored. Required for every source except `harbor_dataset`,
+   * which must not set it.
    *
    * @param GoogleCloudAiplatformV1GcsDestination $gcsDestination
    */
@@ -148,6 +151,22 @@ class GoogleCloudAiplatformV1ImportEvaluationSetRequest extends \Google\Model
   public function getInlineSource()
   {
     return $this->inlineSource;
+  }
+  /**
+   * Optional. Source for importing Interactions API interactions.
+   *
+   * @param GoogleCloudAiplatformV1ImportEvaluationSetRequestInteractionsSource $interactionsSource
+   */
+  public function setInteractionsSource(GoogleCloudAiplatformV1ImportEvaluationSetRequestInteractionsSource $interactionsSource)
+  {
+    $this->interactionsSource = $interactionsSource;
+  }
+  /**
+   * @return GoogleCloudAiplatformV1ImportEvaluationSetRequestInteractionsSource
+   */
+  public function getInteractionsSource()
+  {
+    return $this->interactionsSource;
   }
 }
 

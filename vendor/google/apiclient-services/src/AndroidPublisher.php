@@ -44,6 +44,7 @@ class AndroidPublisher extends \Google\Service
   public $applications_deviceTierConfigs;
   public $applications_tracks_releases;
   public $apprecovery;
+  public $appsigning;
   public $appstoreappsreview;
   public $appstorecatalog_recentappviews;
   public $appstorecatalog_recentupdateevents;
@@ -268,6 +269,36 @@ class AndroidPublisher extends \Google\Service
                 'versionCode' => [
                   'location' => 'query',
                   'type' => 'string',
+                ],
+              ],
+            ],
+          ]
+        ]
+    );
+    $this->appsigning = new AndroidPublisher\Resource\Appsigning(
+        $this,
+        $this->serviceName,
+        'appsigning',
+        [
+          'methods' => [
+            'enrollApp' => [
+              'path' => 'androidpublisher/v3/applications/{name}/appSigning:enrollApp',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'name' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'rotateAppSigningKey' => [
+              'path' => 'androidpublisher/v3/applications/{name}/appSigning:rotateAppSigningKey',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'name' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
                 ],
               ],
             ],
@@ -2747,7 +2778,22 @@ class AndroidPublisher extends \Google\Service
         'subscriptionsv2',
         [
           'methods' => [
-            'cancel' => [
+            'activateoffertargeting' => [
+              'path' => 'androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{purchaseToken}:activateOfferTargeting',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'packageName' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+                'purchaseToken' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'cancel' => [
               'path' => 'androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:cancel',
               'httpMethod' => 'POST',
               'parameters' => [
@@ -2757,6 +2803,36 @@ class AndroidPublisher extends \Google\Service
                   'required' => true,
                 ],
                 'token' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'cancelplantransition' => [
+              'path' => 'androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:cancelPlanTransition',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'packageName' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+                'token' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'deactivateoffertargeting' => [
+              'path' => 'androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{purchaseToken}:deactivateOfferTargeting',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'packageName' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+                'purchaseToken' => [
                   'location' => 'path',
                   'type' => 'string',
                   'required' => true,
@@ -2794,6 +2870,21 @@ class AndroidPublisher extends \Google\Service
               ],
             ],'revoke' => [
               'path' => 'androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:revoke',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'packageName' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+                'token' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'scheduleplantransition' => [
+              'path' => 'androidpublisher/v3/applications/{packageName}/purchases/subscriptionsv2/tokens/{token}:schedulePlanTransition',
               'httpMethod' => 'POST',
               'parameters' => [
                 'packageName' => [

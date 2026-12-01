@@ -17,9 +17,8 @@
 
 namespace Google\Service\CustomerEngagementSuite;
 
-class SessionOutput extends \Google\Collection
+class SessionOutput extends \Google\Model
 {
-  protected $collection_key = 'context';
   /**
    * Output audio from the CES agent.
    *
@@ -28,24 +27,26 @@ class SessionOutput extends \Google\Collection
   public $audio;
   protected $citationsType = Citations::class;
   protected $citationsDataType = '';
-  /**
-   * Context messages for external supervision guardrails.
-   *
-   * @var array[]
-   */
-  public $context;
   protected $diagnosticInfoType = SessionOutputDiagnosticInfo::class;
   protected $diagnosticInfoDataType = '';
   protected $endSessionType = EndSession::class;
   protected $endSessionDataType = '';
   protected $googleSearchSuggestionsType = GoogleSearchSuggestions::class;
   protected $googleSearchSuggestionsDataType = '';
+  protected $imageType = Image::class;
+  protected $imageDataType = '';
   /**
    * Custom payload with structured output from the CES agent.
    *
    * @var array[]
    */
   public $payload;
+  /**
+   * Intermediate progress update from the CES agent.
+   *
+   * @var string
+   */
+  public $progress;
   /**
    * Output text from the CES agent.
    *
@@ -103,22 +104,6 @@ class SessionOutput extends \Google\Collection
     return $this->citations;
   }
   /**
-   * Context messages for external supervision guardrails.
-   *
-   * @param array[] $context
-   */
-  public function setContext($context)
-  {
-    $this->context = $context;
-  }
-  /**
-   * @return array[]
-   */
-  public function getContext()
-  {
-    return $this->context;
-  }
-  /**
    * Optional. Diagnostic information contains execution details during the
    * processing of the input. Only populated in the last SessionOutput (with
    * `turn_completed=true`) for each turn.
@@ -170,6 +155,22 @@ class SessionOutput extends \Google\Collection
     return $this->googleSearchSuggestions;
   }
   /**
+   * Output image from the CES agent.
+   *
+   * @param Image $image
+   */
+  public function setImage(Image $image)
+  {
+    $this->image = $image;
+  }
+  /**
+   * @return Image
+   */
+  public function getImage()
+  {
+    return $this->image;
+  }
+  /**
    * Custom payload with structured output from the CES agent.
    *
    * @param array[] $payload
@@ -184,6 +185,22 @@ class SessionOutput extends \Google\Collection
   public function getPayload()
   {
     return $this->payload;
+  }
+  /**
+   * Intermediate progress update from the CES agent.
+   *
+   * @param string $progress
+   */
+  public function setProgress($progress)
+  {
+    $this->progress = $progress;
+  }
+  /**
+   * @return string
+   */
+  public function getProgress()
+  {
+    return $this->progress;
   }
   /**
    * Output text from the CES agent.

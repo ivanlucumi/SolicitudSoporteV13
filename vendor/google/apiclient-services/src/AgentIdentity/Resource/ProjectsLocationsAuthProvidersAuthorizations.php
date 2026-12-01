@@ -20,6 +20,10 @@ namespace Google\Service\AgentIdentity\Resource;
 use Google\Service\AgentIdentity\AgentidentityEmpty;
 use Google\Service\AgentIdentity\Authorization;
 use Google\Service\AgentIdentity\ListAuthorizationsResponse;
+use Google\Service\AgentIdentity\Policy;
+use Google\Service\AgentIdentity\SetIamPolicyRequest;
+use Google\Service\AgentIdentity\TestIamPermissionsRequest;
+use Google\Service\AgentIdentity\TestIamPermissionsResponse;
 
 /**
  * The "authorizations" collection of methods.
@@ -32,11 +36,11 @@ use Google\Service\AgentIdentity\ListAuthorizationsResponse;
 class ProjectsLocationsAuthProvidersAuthorizations extends \Google\Service\Resource
 {
   /**
-   * Deletes a single Authorization. (authorizations.delete)
+   * Deletes a single authorization. (authorizations.delete)
    *
-   * @param string $name Required. The name of the Authorization to delete.
-   * Format: projects/{project}/locations/{location}/authProviders/{auth_provider}
-   * /authorizations/{authorization}
+   * @param string $name Required. The resource name of the authorization to
+   * delete. Format: projects/{project}/locations/{location}/authProviders/{auth_p
+   * rovider}/authorizations/{authorization}
    * @param array $optParams Optional parameters.
    *
    * @opt_param string requestId Optional. An optional request ID to identify
@@ -60,9 +64,9 @@ class ProjectsLocationsAuthProvidersAuthorizations extends \Google\Service\Resou
     return $this->call('delete', [$params], AgentidentityEmpty::class);
   }
   /**
-   * Gets details of a single Authorization. (authorizations.get)
+   * Gets details of a single authorization. (authorizations.get)
    *
-   * @param string $name Required. Name of the resource
+   * @param string $name Required. The resource name of the authorization.
    * @param array $optParams Optional parameters.
    * @return Authorization
    * @throws \Google\Service\Exception
@@ -74,7 +78,38 @@ class ProjectsLocationsAuthProvidersAuthorizations extends \Google\Service\Resou
     return $this->call('get', [$params], Authorization::class);
   }
   /**
-   * Lists Authorizations in a given project and location.
+   * Gets the access control policy for a resource. Returns an empty policy if the
+   * resource exists and does not have a policy set. (authorizations.getIamPolicy)
+   *
+   * @param string $resource REQUIRED: The resource for which the policy is being
+   * requested. See [Resource
+   * names](https://cloud.google.com/apis/design/resource_names) for the
+   * appropriate value for this field.
+   * @param array $optParams Optional parameters.
+   *
+   * @opt_param int options.requestedPolicyVersion Optional. The maximum policy
+   * version that will be used to format the policy. Valid values are 0, 1, and 3.
+   * Requests specifying an invalid value will be rejected. Requests for policies
+   * with any conditional role bindings must specify version 3. Policies with no
+   * conditional role bindings may specify any valid value or leave the field
+   * unset. The policy in the response might use the policy version that you
+   * specified, or it might use a lower policy version. For example, if you
+   * specify version 3, but the policy has no conditional role bindings, the
+   * response uses version 1. To learn which resources support conditions in their
+   * IAM policies, see the [IAM
+   * documentation](https://cloud.google.com/iam/help/conditions/resource-
+   * policies).
+   * @return Policy
+   * @throws \Google\Service\Exception
+   */
+  public function getIamPolicy($resource, $optParams = [])
+  {
+    $params = ['resource' => $resource];
+    $params = array_merge($params, $optParams);
+    return $this->call('getIamPolicy', [$params], Policy::class);
+  }
+  /**
+   * Lists authorizations in a given project and location.
    * (authorizations.listProjectsLocationsAuthProvidersAuthorizations)
    *
    * @param string $parent Required. The parent resource where the search is
@@ -89,7 +124,7 @@ class ProjectsLocationsAuthProvidersAuthorizations extends \Google\Service\Resou
    * to ordering by authorization_id in ascending order.
    * @opt_param int pageSize Optional. Requested page size. Server may return
    * fewer items than requested. If unspecified, server will pick an appropriate
-   * default.
+   * default. The maximum page size is 1000.
    * @opt_param string pageToken Optional. A page token, received from a previous
    * `ListAuthorizations` call. Provide this to retrieve the subsequent page. When
    * paginating, all other parameters provided to `ListAuthorizations` must match
@@ -102,6 +137,49 @@ class ProjectsLocationsAuthProvidersAuthorizations extends \Google\Service\Resou
     $params = ['parent' => $parent];
     $params = array_merge($params, $optParams);
     return $this->call('list', [$params], ListAuthorizationsResponse::class);
+  }
+  /**
+   * Sets the access control policy on the specified resource. Replaces any
+   * existing policy. Can return `NOT_FOUND`, `INVALID_ARGUMENT`, and
+   * `PERMISSION_DENIED` errors. (authorizations.setIamPolicy)
+   *
+   * @param string $resource REQUIRED: The resource for which the policy is being
+   * specified. See [Resource
+   * names](https://cloud.google.com/apis/design/resource_names) for the
+   * appropriate value for this field.
+   * @param SetIamPolicyRequest $postBody
+   * @param array $optParams Optional parameters.
+   * @return Policy
+   * @throws \Google\Service\Exception
+   */
+  public function setIamPolicy($resource, SetIamPolicyRequest $postBody, $optParams = [])
+  {
+    $params = ['resource' => $resource, 'postBody' => $postBody];
+    $params = array_merge($params, $optParams);
+    return $this->call('setIamPolicy', [$params], Policy::class);
+  }
+  /**
+   * Returns permissions that a caller has on the specified resource. If the
+   * resource does not exist, this will return an empty set of permissions, not a
+   * `NOT_FOUND` error. Note: This operation is designed to be used for building
+   * permission-aware UIs and command-line tools, not for authorization checking.
+   * This operation may "fail open" without warning.
+   * (authorizations.testIamPermissions)
+   *
+   * @param string $resource REQUIRED: The resource for which the policy detail is
+   * being requested. See [Resource
+   * names](https://cloud.google.com/apis/design/resource_names) for the
+   * appropriate value for this field.
+   * @param TestIamPermissionsRequest $postBody
+   * @param array $optParams Optional parameters.
+   * @return TestIamPermissionsResponse
+   * @throws \Google\Service\Exception
+   */
+  public function testIamPermissions($resource, TestIamPermissionsRequest $postBody, $optParams = [])
+  {
+    $params = ['resource' => $resource, 'postBody' => $postBody];
+    $params = array_merge($params, $optParams);
+    return $this->call('testIamPermissions', [$params], TestIamPermissionsResponse::class);
   }
 }
 

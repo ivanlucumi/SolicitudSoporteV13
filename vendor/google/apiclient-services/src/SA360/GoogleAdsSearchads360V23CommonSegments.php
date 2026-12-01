@@ -131,6 +131,12 @@ class GoogleAdsSearchads360V23CommonSegments extends \Google\Collection
    * Google TV
    */
   public const AD_NETWORK_TYPE_GOOGLE_TV = 'GOOGLE_TV';
+  /**
+   * This network is used for Google Owned channels such as Discover feed,
+   * Gmail, YouTube. Demand Gen stats are attributed to more granular network
+   * types such as GMAIL, DISCOVER, MAPS, YOUTUBE; this value is only used for
+   * historical data.
+   */
   public const AD_NETWORK_TYPE_GOOGLE_OWNED_CHANNELS = 'GOOGLE_OWNED_CHANNELS';
   /**
    * Gmail
@@ -307,6 +313,31 @@ class GoogleAdsSearchads360V23CommonSegments extends \Google\Collection
    * Other device types.
    */
   public const DEVICE_OTHER = 'OTHER';
+  /**
+   * Not specified.
+   */
+  public const MOBILE_DEVICE_PLATFORM_UNSPECIFIED = 'UNSPECIFIED';
+  /**
+   * Used for return value only. Represents value unknown in this version. Non-
+   * mobile and non-desktop devices will fall into this segment.
+   */
+  public const MOBILE_DEVICE_PLATFORM_UNKNOWN = 'UNKNOWN';
+  /**
+   * Android devices.
+   */
+  public const MOBILE_DEVICE_PLATFORM_ANDROID = 'ANDROID';
+  /**
+   * iOS devices.
+   */
+  public const MOBILE_DEVICE_PLATFORM_IOS = 'IOS';
+  /**
+   * Mobile devices that are not Android or iOS devices.
+   */
+  public const MOBILE_DEVICE_PLATFORM_OTHER_MOBILE = 'OTHER_MOBILE';
+  /**
+   * Desktop devices.
+   */
+  public const MOBILE_DEVICE_PLATFORM_DESKTOP = 'DESKTOP';
   /**
    * Not specified.
    */
@@ -504,6 +535,12 @@ class GoogleAdsSearchads360V23CommonSegments extends \Google\Collection
   public $hour;
   protected $keywordType = GoogleAdsSearchads360V23CommonKeyword::class;
   protected $keywordDataType = '';
+  /**
+   * Mobile device platform to which metrics apply.
+   *
+   * @var string
+   */
+  public $mobileDevicePlatform;
   /**
    * Month as represented by the date of the first day of a month. Formatted as
    * yyyy-MM-dd.
@@ -825,6 +862,21 @@ class GoogleAdsSearchads360V23CommonSegments extends \Google\Collection
    * @var string
    */
   public $verticalAdsListingRegion;
+  /**
+   * Integer value specifying the user rating of the vertical ads listing as a
+   * number from 1 to 5, where 5 is the best. The value will always be within
+   * this range.
+   *
+   * @var string
+   */
+  public $verticalAdsListingUserRating;
+  /**
+   * The name of the venue for the vertical ads listing, for example, the venue
+   * for a concert event.
+   *
+   * @var string
+   */
+  public $verticalAdsListingVenue;
   /**
    * A specific partner account within a Partner Center (for example, Hotel
    * Center) that supplies inventory feed data for Vertical Ads.
@@ -1152,6 +1204,24 @@ class GoogleAdsSearchads360V23CommonSegments extends \Google\Collection
   public function getKeyword()
   {
     return $this->keyword;
+  }
+  /**
+   * Mobile device platform to which metrics apply.
+   *
+   * Accepted values: UNSPECIFIED, UNKNOWN, ANDROID, IOS, OTHER_MOBILE, DESKTOP
+   *
+   * @param self::MOBILE_DEVICE_PLATFORM_* $mobileDevicePlatform
+   */
+  public function setMobileDevicePlatform($mobileDevicePlatform)
+  {
+    $this->mobileDevicePlatform = $mobileDevicePlatform;
+  }
+  /**
+   * @return self::MOBILE_DEVICE_PLATFORM_*
+   */
+  public function getMobileDevicePlatform()
+  {
+    return $this->mobileDevicePlatform;
   }
   /**
    * Month as represented by the date of the first day of a month. Formatted as
@@ -2015,6 +2085,41 @@ class GoogleAdsSearchads360V23CommonSegments extends \Google\Collection
   public function getVerticalAdsListingRegion()
   {
     return $this->verticalAdsListingRegion;
+  }
+  /**
+   * Integer value specifying the user rating of the vertical ads listing as a
+   * number from 1 to 5, where 5 is the best. The value will always be within
+   * this range.
+   *
+   * @param string $verticalAdsListingUserRating
+   */
+  public function setVerticalAdsListingUserRating($verticalAdsListingUserRating)
+  {
+    $this->verticalAdsListingUserRating = $verticalAdsListingUserRating;
+  }
+  /**
+   * @return string
+   */
+  public function getVerticalAdsListingUserRating()
+  {
+    return $this->verticalAdsListingUserRating;
+  }
+  /**
+   * The name of the venue for the vertical ads listing, for example, the venue
+   * for a concert event.
+   *
+   * @param string $verticalAdsListingVenue
+   */
+  public function setVerticalAdsListingVenue($verticalAdsListingVenue)
+  {
+    $this->verticalAdsListingVenue = $verticalAdsListingVenue;
+  }
+  /**
+   * @return string
+   */
+  public function getVerticalAdsListingVenue()
+  {
+    return $this->verticalAdsListingVenue;
   }
   /**
    * A specific partner account within a Partner Center (for example, Hotel

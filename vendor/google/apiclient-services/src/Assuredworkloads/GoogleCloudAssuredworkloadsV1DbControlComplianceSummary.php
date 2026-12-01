@@ -92,17 +92,32 @@ class GoogleCloudAssuredworkloadsV1DbControlComplianceSummary extends \Google\Co
    */
   public $isFakeControl;
   /**
-   * Identifier. The name of the control compliance summary.
+   * Identifier. The resource name of the control compliance summary. Format: `o
+   * rganizations/{organization}/locations/{location}/dbFrameworkComplianceRepor
+   * ts/{db_framework_compliance_report}/dbControlComplianceSummaries/{db_contro
+   * l_compliance_summary}`
    *
    * @var string
    */
   public $name;
+  /**
+   * Output only. Number of organization policy findings for this control.
+   *
+   * @var string
+   */
+  public $orgPolicyFindingCount;
   /**
    * Output only. The overall evaluation status of the control.
    *
    * @var string
    */
   public $overallEvaluationState;
+  /**
+   * Output only. Number of resource findings for this control.
+   *
+   * @var string
+   */
+  public $resourceFindingCount;
   protected $similarControlsType = GoogleCloudAssuredworkloadsV1SimilarControls::class;
   protected $similarControlsDataType = 'array';
   /**
@@ -229,7 +244,10 @@ class GoogleCloudAssuredworkloadsV1DbControlComplianceSummary extends \Google\Co
     return $this->isFakeControl;
   }
   /**
-   * Identifier. The name of the control compliance summary.
+   * Identifier. The resource name of the control compliance summary. Format: `o
+   * rganizations/{organization}/locations/{location}/dbFrameworkComplianceRepor
+   * ts/{db_framework_compliance_report}/dbControlComplianceSummaries/{db_contro
+   * l_compliance_summary}`
    *
    * @param string $name
    */
@@ -243,6 +261,22 @@ class GoogleCloudAssuredworkloadsV1DbControlComplianceSummary extends \Google\Co
   public function getName()
   {
     return $this->name;
+  }
+  /**
+   * Output only. Number of organization policy findings for this control.
+   *
+   * @param string $orgPolicyFindingCount
+   */
+  public function setOrgPolicyFindingCount($orgPolicyFindingCount)
+  {
+    $this->orgPolicyFindingCount = $orgPolicyFindingCount;
+  }
+  /**
+   * @return string
+   */
+  public function getOrgPolicyFindingCount()
+  {
+    return $this->orgPolicyFindingCount;
   }
   /**
    * Output only. The overall evaluation status of the control.
@@ -262,6 +296,22 @@ class GoogleCloudAssuredworkloadsV1DbControlComplianceSummary extends \Google\Co
   public function getOverallEvaluationState()
   {
     return $this->overallEvaluationState;
+  }
+  /**
+   * Output only. Number of resource findings for this control.
+   *
+   * @param string $resourceFindingCount
+   */
+  public function setResourceFindingCount($resourceFindingCount)
+  {
+    $this->resourceFindingCount = $resourceFindingCount;
+  }
+  /**
+   * @return string
+   */
+  public function getResourceFindingCount()
+  {
+    return $this->resourceFindingCount;
   }
   /**
    * The list of similar controls.

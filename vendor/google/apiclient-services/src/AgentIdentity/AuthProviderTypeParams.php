@@ -21,15 +21,19 @@ class AuthProviderTypeParams extends \Google\Model
 {
   protected $apiKeyType = ApiKeyParams::class;
   protected $apiKeyDataType = '';
+  protected $connectorReferenceAuthProviderType = ConnectorReferenceAuthProvider::class;
+  protected $connectorReferenceAuthProviderDataType = '';
   protected $geAuthProviderType = GeminiEnterpriseAuthProviderParams::class;
   protected $geAuthProviderDataType = '';
   protected $threeLeggedOauthType = ThreeLeggedOAuth::class;
   protected $threeLeggedOauthDataType = '';
   protected $twoLeggedOauthType = TwoLeggedOAuth::class;
   protected $twoLeggedOauthDataType = '';
+  protected $xaaAuthProviderType = CrossAppAccessAuthProvider::class;
+  protected $xaaAuthProviderDataType = '';
 
   /**
-   * ApiKey AuthProvider type parameters.
+   * Parameters for API key authentication.
    *
    * @param ApiKeyParams $apiKey
    */
@@ -45,7 +49,23 @@ class AuthProviderTypeParams extends \Google\Model
     return $this->apiKey;
   }
   /**
-   * GeminiEnterprise auth_provider type parameters.
+   * Parameters for Connector Reference authentication.
+   *
+   * @param ConnectorReferenceAuthProvider $connectorReferenceAuthProvider
+   */
+  public function setConnectorReferenceAuthProvider(ConnectorReferenceAuthProvider $connectorReferenceAuthProvider)
+  {
+    $this->connectorReferenceAuthProvider = $connectorReferenceAuthProvider;
+  }
+  /**
+   * @return ConnectorReferenceAuthProvider
+   */
+  public function getConnectorReferenceAuthProvider()
+  {
+    return $this->connectorReferenceAuthProvider;
+  }
+  /**
+   * Parameters for Gemini Enterprise authentication.
    *
    * @param GeminiEnterpriseAuthProviderParams $geAuthProvider
    */
@@ -61,7 +81,7 @@ class AuthProviderTypeParams extends \Google\Model
     return $this->geAuthProvider;
   }
   /**
-   * ThreeLeggedOAuth AuthProvider type parameters.
+   * Parameters for 3-legged OAuth (3LO) authentication.
    *
    * @param ThreeLeggedOAuth $threeLeggedOauth
    */
@@ -77,7 +97,7 @@ class AuthProviderTypeParams extends \Google\Model
     return $this->threeLeggedOauth;
   }
   /**
-   * TwoLeggedOAuth AuthProvider type parameters.
+   * Parameters for 2-legged OAuth (2LO) authentication.
    *
    * @param TwoLeggedOAuth $twoLeggedOauth
    */
@@ -91,6 +111,22 @@ class AuthProviderTypeParams extends \Google\Model
   public function getTwoLeggedOauth()
   {
     return $this->twoLeggedOauth;
+  }
+  /**
+   * Parameters for Cross-App Access authentication.
+   *
+   * @param CrossAppAccessAuthProvider $xaaAuthProvider
+   */
+  public function setXaaAuthProvider(CrossAppAccessAuthProvider $xaaAuthProvider)
+  {
+    $this->xaaAuthProvider = $xaaAuthProvider;
+  }
+  /**
+   * @return CrossAppAccessAuthProvider
+   */
+  public function getXaaAuthProvider()
+  {
+    return $this->xaaAuthProvider;
   }
 }
 

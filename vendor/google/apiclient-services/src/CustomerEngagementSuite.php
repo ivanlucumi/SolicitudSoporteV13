@@ -44,6 +44,7 @@ class CustomerEngagementSuite extends \Google\Service
   public $projects_locations;
   public $projects_locations_apps;
   public $projects_locations_apps_agents;
+  public $projects_locations_apps_assistantSessions;
   public $projects_locations_apps_changelogs;
   public $projects_locations_apps_conversations;
   public $projects_locations_apps_deployments;
@@ -170,6 +171,16 @@ class CustomerEngagementSuite extends \Google\Service
               ],
             ],'exportApp' => [
               'path' => 'v1/{+name}:exportApp',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'name' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'generateOnboardingSuggestions' => [
+              'path' => 'v1/{+name}:generateOnboardingSuggestions',
               'httpMethod' => 'POST',
               'parameters' => [
                 'name' => [
@@ -348,6 +359,36 @@ class CustomerEngagementSuite extends \Google\Service
                 'updateMask' => [
                   'location' => 'query',
                   'type' => 'string',
+                ],
+              ],
+            ],
+          ]
+        ]
+    );
+    $this->projects_locations_apps_assistantSessions = new CustomerEngagementSuite\Resource\ProjectsLocationsAppsAssistantSessions(
+        $this,
+        $this->serviceName,
+        'assistantSessions',
+        [
+          'methods' => [
+            'cancelAssistantTurn' => [
+              'path' => 'v1/{+name}:cancelAssistantTurn',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'name' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'streamChatAiAssistant' => [
+              'path' => 'v1/{+name}:streamChatAiAssistant',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'name' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
                 ],
               ],
             ],
@@ -589,6 +630,16 @@ class CustomerEngagementSuite extends \Google\Service
                   'required' => true,
                 ],
               ],
+            ],'stream' => [
+              'path' => 'v1/{+tenant}/message:stream',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'tenant' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
             ],
           ]
         ]
@@ -781,6 +832,16 @@ class CustomerEngagementSuite extends \Google\Service
           'methods' => [
             'send' => [
               'path' => 'v1/{+tenant}/message:send',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'tenant' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'stream' => [
+              'path' => 'v1/{+tenant}/message:stream',
               'httpMethod' => 'POST',
               'parameters' => [
                 'tenant' => [
@@ -1107,6 +1168,20 @@ class CustomerEngagementSuite extends \Google\Service
                   'type' => 'string',
                 ],
               ],
+            ],'patch' => [
+              'path' => 'v1/{+name}',
+              'httpMethod' => 'PATCH',
+              'parameters' => [
+                'name' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+                'updateMask' => [
+                  'location' => 'query',
+                  'type' => 'string',
+                ],
+              ],
             ],'restore' => [
               'path' => 'v1/{+name}:restore',
               'httpMethod' => 'POST',
@@ -1129,6 +1204,16 @@ class CustomerEngagementSuite extends \Google\Service
           'methods' => [
             'send' => [
               'path' => 'v1/{+tenant}/message:send',
+              'httpMethod' => 'POST',
+              'parameters' => [
+                'tenant' => [
+                  'location' => 'path',
+                  'type' => 'string',
+                  'required' => true,
+                ],
+              ],
+            ],'stream' => [
+              'path' => 'v1/{+tenant}/message:stream',
               'httpMethod' => 'POST',
               'parameters' => [
                 'tenant' => [

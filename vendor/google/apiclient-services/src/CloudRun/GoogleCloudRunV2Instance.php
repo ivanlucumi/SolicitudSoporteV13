@@ -319,6 +319,8 @@ class GoogleCloudRunV2Instance extends \Google\Collection
    * @var string
    */
   public $restartPolicy;
+  protected $sandboxesType = GoogleCloudRunV2SandboxConfiguration::class;
+  protected $sandboxesDataType = '';
   /**
    * Output only. Reserved for future use.
    *
@@ -329,6 +331,12 @@ class GoogleCloudRunV2Instance extends \Google\Collection
    * @var string
    */
   public $serviceAccount;
+  /**
+   * Optional. Enables SSH access to the Instance.
+   *
+   * @var bool
+   */
+  public $sshEnabled;
   protected $terminalConditionType = GoogleCloudRunV2Condition::class;
   protected $terminalConditionDataType = '';
   /**
@@ -902,6 +910,22 @@ class GoogleCloudRunV2Instance extends \Google\Collection
     return $this->restartPolicy;
   }
   /**
+   * Optional. Configuration for sandboxes.
+   *
+   * @param GoogleCloudRunV2SandboxConfiguration $sandboxes
+   */
+  public function setSandboxes(GoogleCloudRunV2SandboxConfiguration $sandboxes)
+  {
+    $this->sandboxes = $sandboxes;
+  }
+  /**
+   * @return GoogleCloudRunV2SandboxConfiguration
+   */
+  public function getSandboxes()
+  {
+    return $this->sandboxes;
+  }
+  /**
    * Output only. Reserved for future use.
    *
    * @param bool $satisfiesPzs
@@ -930,6 +954,22 @@ class GoogleCloudRunV2Instance extends \Google\Collection
   public function getServiceAccount()
   {
     return $this->serviceAccount;
+  }
+  /**
+   * Optional. Enables SSH access to the Instance.
+   *
+   * @param bool $sshEnabled
+   */
+  public function setSshEnabled($sshEnabled)
+  {
+    $this->sshEnabled = $sshEnabled;
+  }
+  /**
+   * @return bool
+   */
+  public function getSshEnabled()
+  {
+    return $this->sshEnabled;
   }
   /**
    * Output only. The Condition of this Instance, containing its readiness

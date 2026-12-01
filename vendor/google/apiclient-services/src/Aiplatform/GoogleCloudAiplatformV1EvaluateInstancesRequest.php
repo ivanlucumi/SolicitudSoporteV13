@@ -20,6 +20,22 @@ namespace Google\Service\Aiplatform;
 class GoogleCloudAiplatformV1EvaluateInstancesRequest extends \Google\Collection
 {
   protected $collection_key = 'metrics';
+  /**
+   * Optional. Allows judge model calls to be made in a region other than the
+   * request location. The service picks the region for each judge model call as
+   * follows: 1. If this flag is true and the model is a fully-qualified
+   * publisher model name (`projects/{project}/locations/{location}/publishers/{
+   * publisher}/models/{model}`), the call is made in `{location}`. 2. If this
+   * flag is true and the model is given by ID only, or is chosen by the service
+   * (for example, for predefined metrics), the call is made in the model
+   * family's default location: `global` for Gemini models, or a fixed regional
+   * endpoint for supported partner models. 3. Otherwise, the call is made in
+   * the request location. Without this flag, the location in a fully-qualified
+   * model name is ignored.
+   *
+   * @var bool
+   */
+  public $allowCrossRegionModel;
   protected $autoraterConfigType = GoogleCloudAiplatformV1AutoraterConfig::class;
   protected $autoraterConfigDataType = '';
   protected $bleuInputType = GoogleCloudAiplatformV1BleuInput::class;
@@ -100,6 +116,32 @@ class GoogleCloudAiplatformV1EvaluateInstancesRequest extends \Google\Collection
   protected $trajectorySingleToolUseInputType = GoogleCloudAiplatformV1TrajectorySingleToolUseInput::class;
   protected $trajectorySingleToolUseInputDataType = '';
 
+  /**
+   * Optional. Allows judge model calls to be made in a region other than the
+   * request location. The service picks the region for each judge model call as
+   * follows: 1. If this flag is true and the model is a fully-qualified
+   * publisher model name (`projects/{project}/locations/{location}/publishers/{
+   * publisher}/models/{model}`), the call is made in `{location}`. 2. If this
+   * flag is true and the model is given by ID only, or is chosen by the service
+   * (for example, for predefined metrics), the call is made in the model
+   * family's default location: `global` for Gemini models, or a fixed regional
+   * endpoint for supported partner models. 3. Otherwise, the call is made in
+   * the request location. Without this flag, the location in a fully-qualified
+   * model name is ignored.
+   *
+   * @param bool $allowCrossRegionModel
+   */
+  public function setAllowCrossRegionModel($allowCrossRegionModel)
+  {
+    $this->allowCrossRegionModel = $allowCrossRegionModel;
+  }
+  /**
+   * @return bool
+   */
+  public function getAllowCrossRegionModel()
+  {
+    return $this->allowCrossRegionModel;
+  }
   /**
    * Optional. Autorater config used for evaluation. Not applicable for
    * predefined metrics (PredefinedMetricSpec); the server uses its own model
